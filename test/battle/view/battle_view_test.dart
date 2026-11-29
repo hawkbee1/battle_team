@@ -978,7 +978,7 @@ void main() {
         'zoom', (tester) async {
       await pump(tester);
       final above = world.cameras.first as TopDownCamera
-        ..target = Vector3(900, 0, -900)
+        ..target = Vector3(900, 0, 900)
         ..distance = 321;
 
       await tester.tap(find.byTooltip('Centre on commander'));

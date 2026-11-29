@@ -37,7 +37,7 @@ const UnitKind infantryKind = (
   far: 'assets/3d_models/infantry_far.glb',
   sizeM: 1.8,
   byLength: false,
-  frontYaw: math.pi,
+  frontYaw: 0,
   tintParts: {0, 1, 3},
 );
 

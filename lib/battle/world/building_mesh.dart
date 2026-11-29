@@ -140,20 +140,20 @@ List<BuildingArrays> buildingArrays({
     final south = north + cellSizeM;
     final roof = top.roof;
     batch.quad(
-      Vector3(west, roof, -north),
-      Vector3(east, roof, -north),
-      Vector3(east, roof, -south),
-      Vector3(west, roof, -south),
+      Vector3(west, roof, north),
+      Vector3(east, roof, north),
+      Vector3(east, roof, south),
+      Vector3(west, roof, south),
       Vector3(0, 1, 0),
       top.look.roof,
     );
     if (slabM != null) {
       final under = roof - slabM;
       batch.quad(
-        Vector3(west, under, -north),
-        Vector3(west, under, -south),
-        Vector3(east, under, -south),
-        Vector3(east, under, -north),
+        Vector3(west, under, north),
+        Vector3(west, under, south),
+        Vector3(east, under, south),
+        Vector3(east, under, north),
         Vector3(0, -1, 0),
         top.look.walls,
       );
@@ -178,17 +178,17 @@ List<BuildingArrays> buildingArrays({
         bottom = math.min(heightAt(a.$1, a.$2), heightAt(b.$1, b.$2)) - sinkM;
       }
       batch.quad(
-        Vector3(a.$1, roof, -a.$2),
-        Vector3(b.$1, roof, -b.$2),
-        Vector3(b.$1, bottom, -b.$2),
-        Vector3(a.$1, bottom, -a.$2),
+        Vector3(a.$1, roof, a.$2),
+        Vector3(b.$1, roof, b.$2),
+        Vector3(b.$1, bottom, b.$2),
+        Vector3(a.$1, bottom, a.$2),
         out,
         top.look.walls,
       );
     }
 
-    side(x, y - 1, (west, north), (east, north), Vector3(0, 0, 1));
-    side(x, y + 1, (west, south), (east, south), Vector3(0, 0, -1));
+    side(x, y - 1, (west, north), (east, north), Vector3(0, 0, -1));
+    side(x, y + 1, (west, south), (east, south), Vector3(0, 0, 1));
     side(x - 1, y, (west, north), (west, south), Vector3(-1, 0, 0));
     side(x + 1, y, (east, north), (east, south), Vector3(1, 0, 0));
   }

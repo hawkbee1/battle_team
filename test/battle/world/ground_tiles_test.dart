@@ -102,9 +102,9 @@ void main() {
       final cells = grid.cellsOf((level: 0, x: 0, y: 0));
 
       // Above the tile: only the height counts.
-      expect(grid.distanceTo(cells, Vector3(300, 50, -300), flat), 50);
+      expect(grid.distanceTo(cells, Vector3(300, 50, 300), flat), 50);
       // East of it, on the ground: from its east edge (cell 64's centre).
-      expect(grid.distanceTo(cells, Vector3(745, 0, -300), flat), 100);
+      expect(grid.distanceTo(cells, Vector3(745, 0, 300), flat), 100);
     });
   });
 
@@ -115,7 +115,7 @@ void main() {
 
     test('asks for the roots first when nothing is live', () {
       final cut = selector.select(
-        eye: Vector3(500, 2, -500),
+        eye: Vector3(500, 2, 500),
         fovY: fov,
         heightAt: flat,
         isLive: (_) => false,
@@ -132,7 +132,7 @@ void main() {
       final roots = grid.roots.toSet();
 
       final cut = selector.select(
-        eye: Vector3(500, 2, -500),
+        eye: Vector3(500, 2, 500),
         fovY: fov,
         heightAt: flat,
         isLive: roots.contains,
@@ -142,7 +142,7 @@ void main() {
     });
 
     test('is fine near the eye, coarse far away, and covers the map once', () {
-      final eye = Vector3(500, 2, -500);
+      final eye = Vector3(500, 2, 500);
 
       final cut = selector.select(
         eye: eye,
@@ -178,7 +178,7 @@ void main() {
     test('a wider view asks for less detail', () {
       int tiles(double fovY) => selector
           .select(
-            eye: Vector3(500, 300, -2500),
+            eye: Vector3(500, 300, 2500),
             fovY: fovY,
             heightAt: flat,
             isLive: (_) => true,
@@ -205,13 +205,13 @@ void main() {
       expect(arrays.indices.length, 64 * 64 * 6 + rim * 6);
       expect(arrays.indices.reduce(math.max), inner + rim - 1);
       // The first vertex is the first cell's centre, at its height.
-      expect(arrays.positions.sublist(0, 3), [5, 0, -5]);
+      expect(arrays.positions.sublist(0, 3), [5, 0, 5]);
       // Cell (3, 2): 3 east, 2 south.
       const v = 2 * 65 + 3;
-      expect(arrays.positions.sublist(v * 3, v * 3 + 3), [35, 7, -25]);
+      expect(arrays.positions.sublist(v * 3, v * 3 + 3), [35, 7, 25]);
       // The skirt's first vertex hangs a quad below the first vertex, with
       // its shade and its place in the textures.
-      expect(arrays.positions.sublist(inner * 3, inner * 3 + 3), [5, -10, -5]);
+      expect(arrays.positions.sublist(inner * 3, inner * 3 + 3), [5, -10, 5]);
       expect(
         arrays.colors.sublist(inner * 4, inner * 4 + 4),
         arrays.colors.sublist(0, 4),
@@ -232,7 +232,7 @@ void main() {
         [for (var v = 0; v < 3; v++) arrays.positions[v * 3]],
         [5, 25, 45],
       );
-      expect(arrays.positions.sublist((cols - 1) * 3, cols * 3), [995, 99, -5]);
+      expect(arrays.positions.sublist((cols - 1) * 3, cols * 3), [995, 99, 5]);
     });
 
     test("a vertex reads the textures at the centre of its cell's texel", () {
@@ -245,7 +245,7 @@ void main() {
       // A coarse tile reads the same texel for the same cell.
       final coarse = groundTileArrays(map, grid, (level: 1, x: 0, y: 0));
       const w = 1 * 51 + 2;
-      expect(coarse.positions.sublist(w * 3, w * 3 + 3), [45, 8, -25]);
+      expect(coarse.positions.sublist(w * 3, w * 3 + 3), [45, 8, 25]);
       expect(coarse.texCoords[w * 2], closeTo(4.5 / 100, 1e-6));
       expect(coarse.texCoords[w * 2 + 1], closeTo(2.5 / 100, 1e-6));
     });
@@ -259,14 +259,14 @@ void main() {
       // Cells 128 to 192 of the map, in the page of cells 128 to 256.
       final arrays = groundTileArrays(long, grid, (level: 0, x: 0, y: 2));
 
-      expect(arrays.positions.sublist(0, 3), [5, 0, -1285]);
+      expect(arrays.positions.sublist(0, 3), [5, 0, 1285]);
       expect(arrays.texCoords[0], closeTo(0.5 / 100, 1e-6));
       expect(arrays.texCoords[1], closeTo(0.5 / 129, 1e-6));
       // The last row of the root above is the first of this one: the same
       // cells, at the same place in the world.
       final above = groundTileArrays(long, grid, (level: 0, x: 0, y: 1));
       const last = 64 * 65;
-      expect(above.positions.sublist(last * 3, last * 3 + 3), [5, 0, -1285]);
+      expect(above.positions.sublist(last * 3, last * 3 + 3), [5, 0, 1285]);
       expect(above.texCoords[last * 2 + 1], closeTo(128.5 / 129, 1e-6));
     });
 
@@ -445,7 +445,7 @@ void main() {
 
     test('gives the chunks of the square around the eye', () {
       // 500 m east, 500 m south: chunks are 160 m wide.
-      final chunks = chunksAround(grid, Vector3(500, 50, -500), 100, cells: 16);
+      final chunks = chunksAround(grid, Vector3(500, 50, 500), 100, cells: 16);
 
       expect(chunks, [
         for (var y = 2; y <= 3; y++)
@@ -454,7 +454,7 @@ void main() {
     });
 
     test("stops at the map's edge", () {
-      final chunks = chunksAround(grid, Vector3(1990, 0, -990), 5000);
+      final chunks = chunksAround(grid, Vector3(1990, 0, 990), 5000);
 
       expect(chunks, [
         for (var y = 0; y <= 1; y++)
@@ -464,7 +464,7 @@ void main() {
     });
 
     test('holds every chunk within the range', () {
-      final eye = Vector3(733, 20, -411);
+      final eye = Vector3(733, 20, 411);
       final around = chunksAround(grid, eye, 300, cells: 16).toSet();
 
       for (var y = 0; y < 7; y++) {

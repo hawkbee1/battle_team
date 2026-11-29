@@ -104,8 +104,8 @@ class _BattleViewState extends State<BattleView> {
   void initState() {
     super.initState();
     final surface = widget.world.surface;
-    final centre = Vector3(surface.widthM / 2, 0, -surface.depthM / 2);
-    centre.y = surface.heightAt(centre.x, -centre.z);
+    final centre = Vector3(surface.widthM / 2, 0, surface.depthM / 2);
+    centre.y = surface.heightAt(centre.x, centre.z);
     _topDown = TopDownCamera(target: centre, distance: 700);
     widget.world.useCamera(_topDown);
     final cubit = context.read<BattleCubit>();
@@ -165,7 +165,7 @@ class _BattleViewState extends State<BattleView> {
     if (mine.isNotEmpty) _centred = true;
     final sum =
         points.fold(Vector3.zero(), (a, b) => a + b) / points.length.toDouble();
-    sum.y = widget.world.surface.heightAt(sum.x, -sum.z);
+    sum.y = widget.world.surface.heightAt(sum.x, sum.z);
     _topDown
       ..target = sum
       ..distance = 120;
@@ -213,7 +213,7 @@ class _BattleViewState extends State<BattleView> {
   /// its zoom.
   void _centreOn(Position at) {
     final point = worldOf(at);
-    point.y = widget.world.surface.heightAt(point.x, -point.z);
+    point.y = widget.world.surface.heightAt(point.x, point.z);
     _topDown.target = point;
     _frame.value++;
   }

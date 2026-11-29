@@ -14,7 +14,6 @@ import 'package:battle_team/battle/world/glide.dart';
 import 'package:battle_team/battle/world/ground_material.dart';
 import 'package:battle_team/battle/world/ground_streamer.dart';
 import 'package:battle_team/battle/world/live_shots.dart';
-import 'package:battle_team/battle/world/map_edge.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/unit_instances.dart';
@@ -34,8 +33,8 @@ import 'package:vector_math/vector_math.dart';
 /// moment each (`LiveShots` keeps their lives; this class only draws them).
 /// Units are drawn at their size, as instances of their models (POC: see
 /// `UnitInstances`), each tinted in its team's colour (`teamColor`) and on a
-/// disc with a rim that show from above. Cliffs climb around the map on its
-/// four sides, under a sky and a far haze of the battle's weather.
+/// disc with a rim that show from above, under a sky and a far haze of the
+/// battle's weather.
 /// {@endtemplate}
 class SceneBattleWorld implements BattleWorld {
   /// {@macro scene_battle_world}
@@ -92,7 +91,7 @@ class SceneBattleWorld implements BattleWorld {
   /// stands on there.
   Vector3 _drawnAt(_Unit unit) {
     final at = unit.glide.at(_clock);
-    return at..y = surface.heightAt(at.x, -at.z);
+    return at..y = surface.heightAt(at.x, at.z);
   }
 
   /// The points [unit] goes through from where it is drawn, [from], to
@@ -143,7 +142,7 @@ class SceneBattleWorld implements BattleWorld {
     for (final unit in units) {
       final to = spread[unit.unitId];
       if (to == null) continue;
-      to.y = surface.heightAt(to.x, -to.z);
+      to.y = surface.heightAt(to.x, to.z);
       // Only units with a position are spread.
       final position = unit.position!;
       final drawn = _units[unit.unitId] ??= _Unit(
@@ -186,41 +185,12 @@ class SceneBattleWorld implements BattleWorld {
   void useCamera(BattleCamera camera) {
     _camera = camera;
     _insideUnit = camera.insideUnit;
-    _addEdge();
-  }
-
-  bool _edgeAdded = false;
-
-  /// Adds the cliffs around the map to the scene, the first time.
-  void _addEdge() {
-    if (_edgeAdded) return;
-    _edgeAdded = true;
-    final material = PhysicallyBasedMaterial()
-      ..roughnessFactor = 0.95
-      ..doubleSided = true;
-    final node = Node(name: 'map_edge');
-    for (final side in edgeCliffArrays(map)) {
-      node.add(
-        Node(
-          mesh: Mesh(
-            MeshGeometry.fromArrays(
-              positions: side.positions,
-              normals: side.normals,
-              colors: side.colors,
-              indices: side.indices,
-            ),
-            material,
-          ),
-        ),
-      );
-    }
-    scene.add(node);
   }
 
   late final GradientSkySource _sky = GradientSkySource(
     // The sun where the ground's shading puts the light: high in the
     // north-west.
-    sunDirection: Vector3(-1, 2, 1),
+    sunDirection: Vector3(-1, 2, -1),
   );
 
   @override
@@ -420,7 +390,7 @@ class SceneBattleWorld implements BattleWorld {
 
   Vector3 _onGround(Position position) {
     final world = worldOf(position);
-    return world..y = surface.heightAt(world.x, -world.z);
+    return world..y = surface.heightAt(world.x, world.z);
   }
 
   /// Puts the nodes of [wanted] on the ground, each made by [make] for its

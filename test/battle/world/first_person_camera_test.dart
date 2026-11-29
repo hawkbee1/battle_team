@@ -58,7 +58,7 @@ void main() {
 
       expect(eyes.forward.x, closeTo(0, 1e-9));
       expect(eyes.forward.y, closeTo(0, 1e-9));
-      expect(eyes.forward.z, closeTo(1, 1e-9));
+      expect(eyes.forward.z, closeTo(-1, 1e-9));
       expect(eyes.insideUnit, 'u-1');
       expect(eyes.fovY, FirstPersonLook.fovY);
       expect(eyes.near, FirstPersonLook.near);
@@ -71,7 +71,7 @@ void main() {
 
       final up = camera(pitch: math.pi / 4);
       expect(up.forward.y, closeTo(math.sqrt1_2, 1e-6));
-      expect(up.forward.z, closeTo(math.sqrt1_2, 1e-6));
+      expect(up.forward.z, closeTo(-math.sqrt1_2, 1e-6));
     });
 
     test('decision 5 a drag looks around: right turns east, up looks up', () {
@@ -148,26 +148,26 @@ void main() {
       final eyes = camera();
       final view = eyes.view(size);
 
-      final ahead = view.project(eyes.position + Vector3(0, 0, 50))!;
+      final ahead = view.project(eyes.position + Vector3(0, 0, -50))!;
       expect(ahead.dx, closeTo(400, 1e-6));
       expect(ahead.dy, closeTo(300, 1e-6));
       // East is on the right, the ground below the horizon.
       expect(
-        view.project(eyes.position + Vector3(10, 0, 50))!.dx,
+        view.project(eyes.position + Vector3(10, 0, -50))!.dx,
         greaterThan(400),
       );
       expect(
-        view.project(Vector3(eyes.position.x, 4, eyes.position.z + 50))!.dy,
+        view.project(Vector3(eyes.position.x, 4, eyes.position.z - 50))!.dy,
         greaterThan(300),
       );
       // Behind the eyes is nowhere.
-      expect(view.project(eyes.position + Vector3(0, 0, -50)), isNull);
+      expect(view.project(eyes.position + Vector3(0, 0, 50)), isNull);
     });
   });
 
   group(BattleCamera, () {
     test('M7.4 the top-down camera is outside every unit', () {
-      final camera = TopDownCamera(target: Vector3(500, 0, -500));
+      final camera = TopDownCamera(target: Vector3(500, 0, 500));
 
       expect(camera.insideUnit, isNull);
       expect(camera.near, 1);

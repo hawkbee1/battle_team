@@ -444,7 +444,7 @@ class GroundStreamer {
         Vector3(
           east,
           surface.heightAt(east, south) - model.baseY * scale,
-          -south,
+          south,
         ),
         Quaternion.axisAngle(Vector3(0, 1, 0), look.yaw),
         Vector3.all(scale),

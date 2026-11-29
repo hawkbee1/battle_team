@@ -20,9 +20,9 @@ void main() {
   });
 
   group('worldOf', () {
-    test('puts east on +X, up on +Y and north on +Z', () {
-      expect(worldOf(const Position(1000, 2000, 300)), Vector3(10, 3, -20));
-      expect(positionOf(Vector3(10, 3, -20)), const Position(1000, 2000, 300));
+    test('puts east on +X, up on +Y and south on +Z', () {
+      expect(worldOf(const Position(1000, 2000, 300)), Vector3(10, 3, 20));
+      expect(positionOf(Vector3(10, 3, 20)), const Position(1000, 2000, 300));
     });
   });
 
@@ -32,7 +32,7 @@ void main() {
       () {
         // East stays east, north is toward smaller y, up stays up.
         expect(directionOf(Vector3(1, 0, 0)), Direction.of(1, 0, 0));
-        expect(directionOf(Vector3(0, 0, 1)), Direction.of(0, -1, 0));
+        expect(directionOf(Vector3(0, 0, -1)), Direction.of(0, -1, 0));
         expect(directionOf(Vector3(0, 1, 0)), Direction.of(0, 0, 1));
       },
     );
@@ -87,18 +87,15 @@ void main() {
     });
 
     test('finds where a ray from above meets the ground', () {
-      final hit = surface.hit(Vector3(505, 500, -55), Vector3(0, -1, 0))!;
+      final hit = surface.hit(Vector3(505, 500, 55), Vector3(0, -1, 0))!;
 
       expect(hit.x, closeTo(505, 1e-6));
       expect(hit.y, closeTo(surface.heightAt(505, 55), 0.5));
     });
 
     test('finds nothing off the map or looking up', () {
-      expect(surface.hit(Vector3(505, 500, -55), Vector3(0, 1, 0)), isNull);
-      expect(
-        surface.hit(Vector3(-200, 500, -55), Vector3(-0.1, -1, 0)),
-        isNull,
-      );
+      expect(surface.hit(Vector3(505, 500, 55), Vector3(0, 1, 0)), isNull);
+      expect(surface.hit(Vector3(-200, 500, 55), Vector3(-0.1, -1, 0)), isNull);
     });
   });
 
@@ -155,7 +152,7 @@ void main() {
       expect(arrays.indices.length, 499 * 499 * 6);
       expect(arrays.positions[0], 1);
       expect(arrays.positions[1], closeTo(map.heightM(0), 1e-4));
-      expect(arrays.positions[2], -1);
+      expect(arrays.positions[2], 1);
       expect(arrays.colors[3], 1);
     });
 

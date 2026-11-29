@@ -50,17 +50,17 @@ class TopDownCamera implements BattleCamera {
   Vector3 get forward => Vector3(
     math.sin(heading) * math.cos(pitch),
     -math.sin(pitch),
-    math.cos(heading) * math.cos(pitch),
+    -math.cos(heading) * math.cos(pitch),
   );
 
   @override
   Vector3 get position => target - forward * distance;
 
   /// The ground direction to the right of the view.
-  Vector3 get right => Vector3(math.cos(heading), 0, -math.sin(heading));
+  Vector3 get right => Vector3(math.cos(heading), 0, math.sin(heading));
 
   /// The ground direction to the top of the view.
-  Vector3 get ahead => Vector3(math.sin(heading), 0, math.cos(heading));
+  Vector3 get ahead => Vector3(math.sin(heading), 0, -math.cos(heading));
 
   /// Moves the target by [delta] screen pixels in a view of [size], the
   /// ground following the finger.

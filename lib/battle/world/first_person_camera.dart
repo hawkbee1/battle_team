@@ -90,7 +90,7 @@ class FirstPersonCamera implements BattleCamera {
   Vector3 get forward => Vector3(
     math.sin(_yaw) * math.cos(_pitch),
     math.sin(_pitch),
-    math.cos(_yaw) * math.cos(_pitch),
+    -math.cos(_yaw) * math.cos(_pitch),
   );
 
   @override

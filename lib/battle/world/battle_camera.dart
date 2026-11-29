@@ -10,8 +10,8 @@ import 'package:vector_math/vector_math.dart';
 /// `FirstPersonCamera` swap without the renderer or the view's taps and
 /// labels knowing which one is active.
 ///
-/// The world is flutter_scene's: left-handed, +Y up, east on +X and north on
-/// +Z (see `worldOf`).
+/// The world is flutter_scene's: right-handed, +Y up, east on +X and south on
+/// +Z, so a camera looks north along -Z (see `worldOf`).
 /// {@endtemplate}
 abstract interface class BattleCamera {
   /// The eye.
@@ -45,8 +45,8 @@ extension BattleCameraProjection on BattleCamera {
 /// {@template view_projection}
 /// A camera as the renderer sees it, for a screen of [size]: world points
 /// to screen positions and back, matching flutter_scene's
-/// `PerspectiveCamera` (left-handed, +Y up, the right of the view is
-/// `up × forward`).
+/// `PerspectiveCamera` (right-handed, +Y up, the right of the view is
+/// `forward × up`).
 /// {@endtemplate}
 class ViewProjection {
   /// {@macro view_projection}
@@ -57,8 +57,8 @@ class ViewProjection {
     required this.size,
   }) : position = position.clone(),
        forward = forward.normalized() {
-    right = Vector3(0, 1, 0).cross(this.forward).normalized();
-    up = this.forward.cross(right);
+    right = this.forward.cross(Vector3(0, 1, 0)).normalized();
+    up = right.cross(this.forward);
   }
 
   /// The eye.

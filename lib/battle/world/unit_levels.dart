@@ -78,7 +78,7 @@ double headingYaw(
   double still = 0.05,
 }) {
   final east = to.x - from.x;
-  final north = to.z - from.z;
-  if (east * east + north * north < still * still) return otherwise;
-  return math.atan2(east, north);
+  final south = to.z - from.z;
+  if (east * east + south * south < still * still) return otherwise;
+  return math.atan2(east, south);
 }

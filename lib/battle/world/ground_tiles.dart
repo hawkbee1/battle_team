@@ -121,14 +121,14 @@ class GroundGrid {
       (cells.x0 + 0.5) * cellSizeM,
       (cells.x1 + 0.5) * cellSizeM,
     );
-    final south = (-eye.z).clamp(
+    final south = eye.z.clamp(
       (cells.y0 + 0.5) * cellSizeM,
       (cells.y1 + 0.5) * cellSizeM,
     );
     return Vector3(
       east - eye.x,
       heightAt(east, south) - eye.y,
-      -south - eye.z,
+      south - eye.z,
     ).length;
   }
 }
@@ -262,7 +262,7 @@ GroundTileArrays groundTileArrays(
   final positions = Float32List(count * 3);
   final texCoords = Float32List(count * 2);
   final colors = Float32List(count * 4);
-  final light = Vector3(-1, 2, 1)..normalize();
+  final light = Vector3(-1, 2, -1)..normalize();
 
   double height(int x, int y) => map.heightM(
     y.clamp(0, map.depth - 1) * map.width + x.clamp(0, map.width - 1),
@@ -276,10 +276,10 @@ GroundTileArrays groundTileArrays(
       positions
         ..[v * 3] = (x + 0.5) * cell
         ..[v * 3 + 1] = height(x, y)
-        ..[v * 3 + 2] = -(y + 0.5) * cell;
+        ..[v * 3 + 2] = (y + 0.5) * cell;
       final dEast = height(x + step, y) - height(x - step, y);
       final dNorth = height(x, y - step) - height(x, y + step);
-      final normal = Vector3(-dEast, 2 * step * cell, -dNorth)..normalize();
+      final normal = Vector3(-dEast, 2 * step * cell, dNorth)..normalize();
       final shade = 0.55 + 0.45 * math.max(0, normal.dot(light));
       colors
         ..[v * 4] = shade
@@ -440,7 +440,7 @@ List<ChunkId> chunksAround(
   int last(double at, int count) =>
       math.min((count - 1) ~/ cells, ((at + rangeM) / side).floor());
   return [
-    for (var y = first(-eye.z); y <= last(-eye.z, grid.depth); y++)
+    for (var y = first(eye.z); y <= last(eye.z, grid.depth); y++)
       for (var x = first(eye.x); x <= last(eye.x, grid.width); x++)
         (x: x, y: y),
   ];

@@ -7,21 +7,21 @@ import 'package:vector_math/vector_math.dart';
 
 /// Where a battle [position] is in the 3D world.
 ///
-/// flutter_scene is left-handed with +Y up, and a camera looking along +Z
-/// has +X on its right. The world puts east on +X, up on +Y and north on +Z,
-/// so that a camera looking north sees east on its right. A battle position
-/// counts metres east, south and up of the map's north-west corner.
+/// flutter_scene is right-handed with +Y up, and a camera looks along -Z
+/// with +X on its right. The world puts east on +X, up on +Y and south on
+/// +Z, so that a camera looking north sees east on its right. A battle
+/// position counts metres east, south and up of the map's north-west corner,
+/// so it maps to the world as it is: (x, z, y).
 Vector3 worldOf(Position position) =>
-    Vector3(position.x, position.z, -position.y);
+    Vector3(position.x, position.z, position.y);
 
 /// The battle position of the world point [world].
 Position positionOf(Vector3 world) =>
-    Position.metres(world.x, -world.z, world.y);
+    Position.metres(world.x, world.z, world.y);
 
 /// The battle direction of the world vector [world], the way [positionOf]
 /// turns a point: what a first-person shot is aimed along.
-Direction directionOf(Vector3 world) =>
-    Direction.of(world.x, -world.z, world.y);
+Direction directionOf(Vector3 world) => Direction.of(world.x, world.z, world.y);
 
 /// Where to draw units that stand on the same spot: [placed] by ID, those
 /// within [near] metres of each other on a ring of [radius] metres around
@@ -162,18 +162,18 @@ class TerrainSurface {
     final step = direction.normalized() * (cell / 4);
     final reach = 4 * (widthM + depthM);
     var point = origin.clone();
-    var above = point.y - heightAt(point.x, -point.z);
+    var above = point.y - heightAt(point.x, point.z);
     for (var travelled = 0.0; travelled < reach; travelled += cell / 4) {
       final next = point + step;
-      final nextAbove = next.y - heightAt(next.x, -next.z);
+      final nextAbove = next.y - heightAt(next.x, next.z);
       if (above > 0 && nextAbove <= 0) {
         final t = above / (above - nextAbove);
         final ground = point + step * t;
         final inside =
             ground.x >= 0 &&
             ground.x <= widthM &&
-            -ground.z >= 0 &&
-            -ground.z <= depthM;
+            ground.z >= 0 &&
+            ground.z <= depthM;
         return inside ? ground : null;
       }
       point = next;
@@ -200,7 +200,7 @@ TerrainArrays terrainArrays(MapData map) {
   final depth = map.depth;
   final positions = Float32List(width * depth * 3);
   final colors = Float32List(width * depth * 4);
-  final light = Vector3(-1, 2, 1)..normalize();
+  final light = Vector3(-1, 2, -1)..normalize();
   for (var y = 0; y < depth; y++) {
     for (var x = 0; x < width; x++) {
       final i = y * width + x;
@@ -210,7 +210,7 @@ TerrainArrays terrainArrays(MapData map) {
       positions
         ..[i * 3] = east
         ..[i * 3 + 1] = height
-        ..[i * 3 + 2] = -south;
+        ..[i * 3 + 2] = south;
       // The slope from the neighbours: east and north rises.
       final dEast =
           surface.groundAt(east + cell, south) -
@@ -218,7 +218,7 @@ TerrainArrays terrainArrays(MapData map) {
       final dNorth =
           surface.groundAt(east, south - cell) -
           surface.groundAt(east, south + cell);
-      final normal = Vector3(-dEast, 2 * cell, -dNorth)..normalize();
+      final normal = Vector3(-dEast, 2 * cell, dNorth)..normalize();
       final shade = 0.55 + 0.45 * math.max(0, normal.dot(light));
       final name = map.spec.terrainIndex[map.terrain[i]];
       final (r, g, b) = terrainColors[name] ?? (0.5, 0.5, 0.5);

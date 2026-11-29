@@ -21,7 +21,7 @@ void main() {
     });
 
     test('goes along its route at an even speed, and stops at its end', () {
-      // 30 m east, then 10 m north (+Z), in 4 s: 10 m a second.
+      // 30 m east, then 10 m south (+Z), in 4 s: 10 m a second.
       final glide = Glide(Vector3.zero())
         ..retarget(
           [Vector3.zero(), Vector3(30, 0, 0), Vector3(30, 6, 10)],

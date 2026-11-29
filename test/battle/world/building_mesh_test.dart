@@ -65,8 +65,8 @@ void main() {
       final zs = [for (var v = 0; v < 20; v++) vertex(mesh, v).z];
       expect(xs.reduce((a, b) => a < b ? a : b), 20);
       expect(xs.reduce((a, b) => a > b ? a : b), 30);
-      expect(zs.reduce((a, b) => a < b ? a : b), -40);
-      expect(zs.reduce((a, b) => a > b ? a : b), -30);
+      expect(zs.reduce((a, b) => a < b ? a : b), 30);
+      expect(zs.reduce((a, b) => a > b ? a : b), 40);
       // The roof 6 m up, the walls half a metre into the ground.
       expect(ys.reduce((a, b) => a > b ? a : b), 6);
       expect(ys.reduce((a, b) => a < b ? a : b), -0.5);
