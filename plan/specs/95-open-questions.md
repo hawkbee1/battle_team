@@ -66,6 +66,9 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [x] **Q-UNIT-24** A commander's final blow that takes its target prisoner or turns it (COMBAT-38): does it earn the kill's XP and money (UNIT-05, ECO-18), or only the hit's? → decision 223 (the kill's XP, not its money)
 - [x] **Q-UNIT-25** Do hits on an HQ and its destruction earn XP (UNIT-05), or only money (ECO-18, HQ-04)? → decision 224 (2 XP a hit, 10 for the destruction)
 - [ ] **Q-UNIT-26** What exactly does the test unit hold (decision 239, UNIT-44), and where is it allowed? Assumed (M7): one battle setting `test_units` (default off, never on in a public war) allows buying it; it has every action of UNIT-38, the scout's observe, the medic's heal, the engineer's build and repair, a radio, and the best sight and range values of the roster; it moves as infantry (a unit has one movement class); its price is 0 w€. Written in `data/units.yaml` (M7.2): a soldier's stats with the scout's 300 m sight; one weapon slot, the rifle by default (the longest range a unit carries and still moves loaded), the six weapon types allowed; the roles of the engineer, scout, medic and radio.
+- [ ] **Q-UNIT-27** Which unit types can be bought in the first test release, and how do the others become available? Designer, 2026-11-29 (thinking, not decided): at first only the commander, the soldier, the jeep, the engineer, the scout, the radio and the artillery; the other types are unlocked over time. Open: what unlocks a type (a new release of the game, the war, the account), and whether a locked type stays in `data/units.yaml`.
+- [ ] **Q-UNIT-28** Is the scout on a motorbike? It is on foot today (`data/units.yaml`). Designer, 2026-11-29: probably a motorbike. Open: its movement class, armour type, speed and weight, and whether it keeps `capture`, `push` and `observe` (UNIT-34, UNIT-38).
+- [ ] **Q-UNIT-29** Is the artillery a bazooka? It is a tracked gun today (`tracked`, `light_vehicle`, weapon `artillery`, a bombard attack: COMBAT-55). Designer, 2026-11-29: probably a bazooka. Open: whether it becomes a unit on foot, and whether it keeps the `artillery` weapon's range and splash or carries `anti_tank`.
 
 ## Relics and victory (30)
 - [x] **Q-REL-01** Name and lore of the relics. → decision 96
@@ -105,6 +108,7 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [x] **Q-SOC-17** What happens to a trainee's section when the chief refuses it? → decision 153
 - [x] **Q-SOC-18** How does a guild's level rise, and what maximum size does each level give (SOC-47)? → decision 221
 - [ ] **Q-SOC-19** When a player reaches the gold threshold of a track, does the player hold the bronze and silver medals of that track too (SOC-26, SOC-29)? Assumed: yes, each tier reached is a medal of its own, so their points add up (1 + 3 + 10). War and game medals use the same thresholds: war medals count what the player did in that war, game medals what the player did in every war.
+- [ ] **Q-SOC-20** Teams inspired by an animal. Designer, 2026-11-29 (thinking, not decided): each team has an animal (slugs, spiders, …) and every unit type has that animal's look (a slug commander, a slug engineer…), for a more folkloric world, with skins bought by players on top (SOC-27). Open: is the animal only a look (decision 106), who gives a team its animal, and is a skin a variant of the team's animal or another animal?
 
 ## HQ and storage (50)
 - [x] **Q-HQ-01** Can any team unit push the HQ? → decision 109 (yes)
@@ -171,6 +175,7 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [x] **Q-CBT-37** Is a weapon taken from storage or picked up loaded? → decision 187 (unloaded; a new unit's default weapon comes loaded)
 - [x] **Q-CBT-38** What does a section learn when one of its units is hit by a shooter it does not see? → decision 234 (the hit and its damage, not the shooter nor where the shot came from)
 - [x] **Q-CBT-39** What does a section learn of a shot whose shooter or target it does not see, when neither is its own unit? → decision 237 (no clue about what it does not see: an unseen shooter's hit shows the hit and damage only; a seen shooter at an unseen target shows as firing, outcome unknown; an unseen dropped weapon is not shown)
+- [ ] **Q-CBT-40** Pounding a place. Designer, 2026-11-29: the artillery should be able to point at a place on the map and pound it. Today an order fires one bombard shot at a position (COMBAT-55). Open: is pounding one shot per order, or an order that keeps firing at that place until AP, a new order or something else stops it?
 
 ## Section AI and automation (80)
 - [x] **Q-AI-01** ~~A player unit with no order: stays still, or follows a simple behaviour?~~ Dropped by the designer (2026-10-31).
