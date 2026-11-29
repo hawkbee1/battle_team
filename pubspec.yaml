@@ -53,9 +53,9 @@ flutter:
     - assets/3d_models/
     # The battle's sounds, synthesized by tool/sounds/generate_sounds.dart.
     - assets/sounds/
-    # A built map of battle_map (maps/built), for the battle. Its data is
-    # under the ODbL 1.0 and the Licence Ouverte 2.0: its attribution shows
-    # on screen (the battle's credits).
+    # The built maps of battle_map (maps/built), one folder per map and per
+    # tile, for the battle. Their data is under the ODbL 1.0 and the Licence
+    # Ouverte 2.0: a map's attribution shows on screen (the battle's credits).
     - assets/maps/saint_lo_1km/
     - assets/maps/saint_lo_1km/tiles/0_0/
     - assets/maps/saint_lo_1km/tiles/0_1/
@@ -142,6 +142,131 @@ flutter:
     - assets/maps/saint_lo/tiles/3_17/
     - assets/maps/saint_lo/tiles/3_18/
     - assets/maps/saint_lo/tiles/3_19/
+    - assets/maps/arlay/
+    - assets/maps/arlay/tiles/0_0/
+    - assets/maps/arlay/tiles/0_1/
+    - assets/maps/arlay/tiles/0_2/
+    - assets/maps/arlay/tiles/0_3/
+    - assets/maps/arlay/tiles/1_0/
+    - assets/maps/arlay/tiles/1_1/
+    - assets/maps/arlay/tiles/1_2/
+    - assets/maps/arlay/tiles/1_3/
+    - assets/maps/arlay/tiles/2_0/
+    - assets/maps/arlay/tiles/2_1/
+    - assets/maps/arlay/tiles/2_2/
+    - assets/maps/arlay/tiles/2_3/
+    - assets/maps/arlay/tiles/3_0/
+    - assets/maps/arlay/tiles/3_1/
+    - assets/maps/arlay/tiles/3_2/
+    - assets/maps/arlay/tiles/3_3/
+    - assets/maps/arlay/tiles/4_0/
+    - assets/maps/arlay/tiles/4_1/
+    - assets/maps/arlay/tiles/4_2/
+    - assets/maps/arlay/tiles/4_3/
+    - assets/maps/arlay/tiles/5_0/
+    - assets/maps/arlay/tiles/5_1/
+    - assets/maps/arlay/tiles/5_2/
+    - assets/maps/arlay/tiles/5_3/
+    - assets/maps/charezier/
+    - assets/maps/charezier/tiles/0_0/
+    - assets/maps/charezier/tiles/0_1/
+    - assets/maps/charezier/tiles/0_2/
+    - assets/maps/charezier/tiles/0_3/
+    - assets/maps/charezier/tiles/1_0/
+    - assets/maps/charezier/tiles/1_1/
+    - assets/maps/charezier/tiles/1_2/
+    - assets/maps/charezier/tiles/1_3/
+    - assets/maps/charezier/tiles/2_0/
+    - assets/maps/charezier/tiles/2_1/
+    - assets/maps/charezier/tiles/2_2/
+    - assets/maps/charezier/tiles/2_3/
+    - assets/maps/charezier/tiles/3_0/
+    - assets/maps/charezier/tiles/3_1/
+    - assets/maps/charezier/tiles/3_2/
+    - assets/maps/charezier/tiles/3_3/
+    - assets/maps/charezier/tiles/4_0/
+    - assets/maps/charezier/tiles/4_1/
+    - assets/maps/charezier/tiles/4_2/
+    - assets/maps/charezier/tiles/4_3/
+    - assets/maps/charezier/tiles/5_0/
+    - assets/maps/charezier/tiles/5_1/
+    - assets/maps/charezier/tiles/5_2/
+    - assets/maps/charezier/tiles/5_3/
+    - assets/maps/la_trinite/
+    - assets/maps/la_trinite/tiles/0_0/
+    - assets/maps/la_trinite/tiles/0_1/
+    - assets/maps/la_trinite/tiles/0_2/
+    - assets/maps/la_trinite/tiles/0_3/
+    - assets/maps/la_trinite/tiles/1_0/
+    - assets/maps/la_trinite/tiles/1_1/
+    - assets/maps/la_trinite/tiles/1_2/
+    - assets/maps/la_trinite/tiles/1_3/
+    - assets/maps/la_trinite/tiles/2_0/
+    - assets/maps/la_trinite/tiles/2_1/
+    - assets/maps/la_trinite/tiles/2_2/
+    - assets/maps/la_trinite/tiles/2_3/
+    - assets/maps/la_trinite/tiles/3_0/
+    - assets/maps/la_trinite/tiles/3_1/
+    - assets/maps/la_trinite/tiles/3_2/
+    - assets/maps/la_trinite/tiles/3_3/
+    - assets/maps/la_trinite/tiles/4_0/
+    - assets/maps/la_trinite/tiles/4_1/
+    - assets/maps/la_trinite/tiles/4_2/
+    - assets/maps/la_trinite/tiles/4_3/
+    - assets/maps/la_trinite/tiles/5_0/
+    - assets/maps/la_trinite/tiles/5_1/
+    - assets/maps/la_trinite/tiles/5_2/
+    - assets/maps/la_trinite/tiles/5_3/
+    - assets/maps/vescles/
+    - assets/maps/vescles/tiles/0_0/
+    - assets/maps/vescles/tiles/0_1/
+    - assets/maps/vescles/tiles/0_2/
+    - assets/maps/vescles/tiles/0_3/
+    - assets/maps/vescles/tiles/1_0/
+    - assets/maps/vescles/tiles/1_1/
+    - assets/maps/vescles/tiles/1_2/
+    - assets/maps/vescles/tiles/1_3/
+    - assets/maps/vescles/tiles/2_0/
+    - assets/maps/vescles/tiles/2_1/
+    - assets/maps/vescles/tiles/2_2/
+    - assets/maps/vescles/tiles/2_3/
+    - assets/maps/vescles/tiles/3_0/
+    - assets/maps/vescles/tiles/3_1/
+    - assets/maps/vescles/tiles/3_2/
+    - assets/maps/vescles/tiles/3_3/
+    - assets/maps/vescles/tiles/4_0/
+    - assets/maps/vescles/tiles/4_1/
+    - assets/maps/vescles/tiles/4_2/
+    - assets/maps/vescles/tiles/4_3/
+    - assets/maps/vescles/tiles/5_0/
+    - assets/maps/vescles/tiles/5_1/
+    - assets/maps/vescles/tiles/5_2/
+    - assets/maps/vescles/tiles/5_3/
+    - assets/maps/vieux/
+    - assets/maps/vieux/tiles/0_0/
+    - assets/maps/vieux/tiles/0_1/
+    - assets/maps/vieux/tiles/0_2/
+    - assets/maps/vieux/tiles/0_3/
+    - assets/maps/vieux/tiles/1_0/
+    - assets/maps/vieux/tiles/1_1/
+    - assets/maps/vieux/tiles/1_2/
+    - assets/maps/vieux/tiles/1_3/
+    - assets/maps/vieux/tiles/2_0/
+    - assets/maps/vieux/tiles/2_1/
+    - assets/maps/vieux/tiles/2_2/
+    - assets/maps/vieux/tiles/2_3/
+    - assets/maps/vieux/tiles/3_0/
+    - assets/maps/vieux/tiles/3_1/
+    - assets/maps/vieux/tiles/3_2/
+    - assets/maps/vieux/tiles/3_3/
+    - assets/maps/vieux/tiles/4_0/
+    - assets/maps/vieux/tiles/4_1/
+    - assets/maps/vieux/tiles/4_2/
+    - assets/maps/vieux/tiles/4_3/
+    - assets/maps/vieux/tiles/5_0/
+    - assets/maps/vieux/tiles/5_1/
+    - assets/maps/vieux/tiles/5_2/
+    - assets/maps/vieux/tiles/5_3/
     # The unit types' data: the first-person view looks from the top of the
     # unit's hit volume (decision 235). The same file as the plan's.
     - plan/data/units.yaml
