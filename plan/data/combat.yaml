@@ -146,7 +146,7 @@ weapon_swap:
 
 ap:
   # AP recovery rate: ap.recovery_delay_s in data/battle.yaml (decisions 168, 172, 238).
-  at_zero: act_at_regen_rate    # decision 56: movement continues at the AP recovery speed; paid actions wait for enough AP
+  at_zero: refuse               # decision 245: an order beyond the unit's AP is refused, moves included; only a weapon makes an order wait
   # An action that is not in the unit's units.yaml `actions` is refused (decision 132).
   costs_ap: [shot, move, push, pickup_weapon, role_actions]
   time_only: [reload, unload, swap_weapon, land, take_off]   # decisions 55, 68
