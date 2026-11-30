@@ -9,10 +9,12 @@ import 'package:battle_team/authentication/widgets/log_out_button.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/cubit/battle_entry_cubit.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
+import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/relic_pot.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/view/browser_context_menu.dart';
+import 'package:battle_team/battle/widgets/aim_hint_label.dart';
 import 'package:battle_team/battle/widgets/order_preview.dart';
 import 'package:battle_team/battle/widgets/place_menu_sheet.dart';
 import 'package:battle_team/battle/widgets/relic_pots.dart';
@@ -105,6 +107,9 @@ class _BattleViewState extends State<BattleView> {
   final _frame = ValueNotifier<int>(0);
   final _focus = FocusNode();
   final _hidden = <_Overlay>{};
+  // The cost under the pointer while an action is aimed: where, and what.
+  final _hint = ValueNotifier<({Offset at, AimHint hint})?>(null);
+  Offset _lastHover = Offset.zero;
   double _lastScale = 1;
   double _lastRotation = 0;
   Size _size = Size.zero;
@@ -132,6 +137,7 @@ class _BattleViewState extends State<BattleView> {
   void dispose() {
     enableBrowserContextMenu();
     unawaited(_shots.cancel());
+    _hint.dispose();
     _frame.dispose();
     _focus.dispose();
     super.dispose();
@@ -287,6 +293,37 @@ class _BattleViewState extends State<BattleView> {
   Vector3 _groundOf(Position at) {
     final world = worldOf(at);
     return world..y = widget.world.surface.heightAt(world.x, world.z);
+  }
+
+  /// The pointer is over [at]: while an action is aimed, shows what it would
+  /// cost there (M7 Issue 17); nothing while a preview waits for its
+  /// confirmation.
+  void _hover(Offset at) {
+    final cubit = context.read<BattleCubit>();
+    final state = cubit.state;
+    final action = state.aiming;
+    if (action == null ||
+        state.pendingMove != null ||
+        state.pendingAction != null) {
+      _hint.value = null;
+      return;
+    }
+    // A path search costs a few milliseconds: not for every pixel.
+    if (_hint.value != null && (at - _lastHover).distance < 6) return;
+    _lastHover = at;
+    final hit = _pick(at);
+    final point = switch (action.aim) {
+      ActionAim.place when hit.ground != null => AimPoint(
+        place: positionOf(hit.ground!),
+      ),
+      ActionAim.unit when hit.unitId != null => AimPoint(unitId: hit.unitId),
+      ActionAim.relic when hit.relicId != null => AimPoint(
+        relicId: hit.relicId,
+      ),
+      _ => null,
+    };
+    final hint = point == null ? null : cubit.hintAt(point);
+    _hint.value = hint == null ? null : (at: at, hint: hint);
   }
 
   /// A tap. With an action chosen it aims it: a place of the ground, a unit or
@@ -648,48 +685,52 @@ class _BattleViewState extends State<BattleView> {
                         );
                       }
                     },
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapUp: (details) => _tap(details.localPosition),
-                      // A right-click, or a long press on a phone: the actions
-                      // possible at that place. A drag and a long press share
-                      // the map: the long press wins only while the finger
-                      // stays still.
-                      onSecondaryTapUp: (details) => unawaited(
-                        _openMenu(
-                          details.localPosition,
-                          details.globalPosition,
+                    child: MouseRegion(
+                      onHover: (event) => _hover(event.localPosition),
+                      onExit: (_) => _hint.value = null,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapUp: (details) => _tap(details.localPosition),
+                        // A right-click, or a long press on a phone: the
+                        // actions possible at that place. A drag and a long
+                        // press share the map: the long press wins only while
+                        // the finger stays still.
+                        onSecondaryTapUp: (details) => unawaited(
+                          _openMenu(
+                            details.localPosition,
+                            details.globalPosition,
+                          ),
                         ),
-                      ),
-                      onLongPressStart: (details) => unawaited(
-                        _openMenu(
-                          details.localPosition,
-                          details.globalPosition,
+                        onLongPressStart: (details) => unawaited(
+                          _openMenu(
+                            details.localPosition,
+                            details.globalPosition,
+                          ),
                         ),
-                      ),
-                      onScaleStart: (_) {
-                        _lastScale = 1;
-                        _lastRotation = 0;
-                      },
-                      onScaleUpdate: (details) => _do(() {
-                        // From a unit's eyes a drag, with one finger or
-                        // two, looks around.
-                        if (_firstPerson case final inside?) {
-                          inside.look(details.focalPointDelta);
-                          return;
-                        }
-                        _topDown
-                          ..pan(details.focalPointDelta, _size)
-                          ..zoom(details.scale / _lastScale)
-                          ..turn(_lastRotation - details.rotation);
-                        _lastScale = details.scale;
-                        _lastRotation = details.rotation;
-                      }),
-                      child: widget.sceneBuilder(
-                        context,
-                        widget.world,
-                        _camera,
-                        _tick,
+                        onScaleStart: (_) {
+                          _lastScale = 1;
+                          _lastRotation = 0;
+                        },
+                        onScaleUpdate: (details) => _do(() {
+                          // From a unit's eyes a drag, with one finger or
+                          // two, looks around.
+                          if (_firstPerson case final inside?) {
+                            inside.look(details.focalPointDelta);
+                            return;
+                          }
+                          _topDown
+                            ..pan(details.focalPointDelta, _size)
+                            ..zoom(details.scale / _lastScale)
+                            ..turn(_lastRotation - details.rotation);
+                          _lastScale = details.scale;
+                          _lastRotation = details.rotation;
+                        }),
+                        child: widget.sceneBuilder(
+                          context,
+                          widget.world,
+                          _camera,
+                          _tick,
+                        ),
                       ),
                     ),
                   );
@@ -715,6 +756,23 @@ class _BattleViewState extends State<BattleView> {
                   valueListenable: _frame,
                   builder: (context, _, _) =>
                       _RelicPots(view: _camera.view(_size), anchor: _groundOf),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ValueListenableBuilder(
+                  valueListenable: _hint,
+                  builder: (context, shown, _) => Stack(
+                    children: [
+                      if (shown != null)
+                        Positioned(
+                          left: shown.at.dx + 16,
+                          top: shown.at.dy + 16,
+                          child: AimHintLabel(hint: shown.hint),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

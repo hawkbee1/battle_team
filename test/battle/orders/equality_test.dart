@@ -1,5 +1,6 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/orders/action_bar.dart';
+import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/orders/aim_overlay.dart';
 import 'package:battle_team/battle/orders/order_planner.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
@@ -117,6 +118,26 @@ void main() {
             center: Position(0, 0, 0),
             rangeM: 400,
             targets: [AimTarget('r-2', Position(1, 1, 1))],
+          ),
+        ),
+      );
+    });
+
+    test('a hint is equal to the same cost, distance, type and refusal', () {
+      const hint = AimHint(costAp: 2, distanceM: 20, targetType: 'soldier');
+
+      expect(
+        hint,
+        const AimHint(costAp: 2, distanceM: 20, targetType: 'soldier'),
+      );
+      expect(
+        hint,
+        isNot(
+          const AimHint(
+            costAp: 2,
+            distanceM: 20,
+            targetType: 'soldier',
+            refusal: 'out_of_range',
           ),
         ),
       );

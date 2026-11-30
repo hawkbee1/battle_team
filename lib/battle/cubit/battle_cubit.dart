@@ -7,6 +7,7 @@ import 'package:battle_team/battle/data/battle_snapshot.dart';
 import 'package:battle_team/battle/data/connection_status.dart';
 import 'package:battle_team/battle/data/order_sender.dart';
 import 'package:battle_team/battle/orders/action_bar.dart';
+import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/orders/aim_overlay.dart';
 import 'package:battle_team/battle/orders/order_planner.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
@@ -26,6 +27,14 @@ part 'battle_state.dart';
 /// order (stack decision 8); [preCheck] tells the buttons what it will refuse,
 /// for display only, and an order it expects refused is not sent. The 3D view
 /// listens to it (Observer), and to [shots], the shots the section sees.
+///
+/// Orders are the unit, then the action, then the place (M7 Issue 17): a tap
+/// on the ground sends nothing. [chooseAction] puts the map in aiming mode,
+/// [aimAt] prepares the order with its cost, [confirm] sends it and [escape]
+/// gives up one step at a time; [actionBar] says which actions the unit can do
+/// and why not, and [placeOptions] what it can do at a place. Everything is the
+/// pre-check's, for display (decision 3), and [confirm] plans again at the
+/// moment it sends.
 ///
 /// A move is previewed before it is sent (M7 Issue 8): [movePreviewer] plans
 /// its path and AP cost on the map, for display only, and a refusal it expects
@@ -378,46 +387,11 @@ class BattleCubit extends Cubit<BattleState> {
         time == null) {
       return;
     }
-    final other = state.units[point.unitId];
-    final relic = state.relics
-        .where((relic) => relic.relicId == point.relicId)
-        .firstOrNull;
-    PendingAction? prepared;
-    switch (action) {
-      case UnitAction.move:
-        if (point.place case final to?) await previewMoveTo(to);
-        return;
-      case UnitAction.pound:
-        prepared = _planner.plan(
-          unit: unit,
-          action: action,
-          time: time,
-          place: point.place,
-        );
-      case UnitAction.fire when other?.sectionId != state.sectionId:
-        prepared = _planner.plan(
-          unit: unit,
-          action: action,
-          time: time,
-          target: other,
-        );
-      case UnitAction.repair || UnitAction.heal when other != null:
-        prepared = _planner.plan(
-          unit: unit,
-          action: action,
-          time: time,
-          target: other,
-        );
-      case UnitAction.capture || UnitAction.push:
-        prepared = _planner.plan(
-          unit: unit,
-          action: action,
-          time: time,
-          relic: relic,
-        );
-      case _:
-        break;
+    if (action == UnitAction.move) {
+      if (point.place case final to?) await previewMoveTo(to);
+      return;
     }
+    final prepared = _prepare(unit, action, time, point);
     if (prepared == null) return;
     _log.info('order ${action.orderName} prepared');
     emit(
@@ -426,6 +400,88 @@ class BattleCubit extends Cubit<BattleState> {
         targetId: () => action == UnitAction.fire ? point.unitId : null,
       ),
     );
+  }
+
+  /// The order [action] of [unit] makes at [point], or null when [point] is
+  /// not what the action can be aimed at: a friend to fire at, a place to
+  /// repair.
+  PendingAction? _prepare(
+    UnitView unit,
+    UnitAction action,
+    Duration time,
+    AimPoint point,
+  ) {
+    final other = state.units[point.unitId];
+    final relic = state.relics
+        .where((relic) => relic.relicId == point.relicId)
+        .firstOrNull;
+    return switch (action) {
+      UnitAction.pound => _planner.plan(
+        unit: unit,
+        action: action,
+        time: time,
+        place: point.place,
+      ),
+      UnitAction.fire when other?.sectionId != state.sectionId => _planner.plan(
+        unit: unit,
+        action: action,
+        time: time,
+        target: other,
+      ),
+      UnitAction.repair || UnitAction.heal when other != null => _planner.plan(
+        unit: unit,
+        action: action,
+        time: time,
+        target: other,
+      ),
+      UnitAction.capture || UnitAction.push => _planner.plan(
+        unit: unit,
+        action: action,
+        time: time,
+        relic: relic,
+      ),
+      _ => null,
+    };
+  }
+
+  /// What the chosen action would cost at [point], to show under the pointer
+  /// while it is aimed; sends and changes nothing. Null while nothing is
+  /// aimed, or when [point] is nothing the action can be aimed at.
+  AimHint? hintAt(AimPoint point) {
+    final unit = state.selected;
+    final action = state.aiming;
+    final time = battleTime;
+    if (state.status != BattleStatus.playing ||
+        unit == null ||
+        action == null ||
+        time == null) {
+      return null;
+    }
+    if (action == UnitAction.move) {
+      final to = point.place;
+      return to == null
+          ? null
+          : switch (_plan(unit, to, time)) {
+              MovePreview(:final costAp, :final lengthM) => AimHint(
+                costAp: costAp,
+                distanceM: lengthM,
+              ),
+              MoveRefused(:final reason, :final costAp) => AimHint(
+                costAp: costAp,
+                refusal: reason.code,
+              ),
+              MoveUnplanned() => null,
+            };
+    }
+    final prepared = _prepare(unit, action, time, point);
+    return prepared == null
+        ? null
+        : AimHint(
+            costAp: prepared.costAp,
+            distanceM: prepared.distanceM,
+            targetType: state.units[prepared.targetId]?.unitType,
+            refusal: prepared.refusal,
+          );
   }
 
   /// Sends what the player prepared: the previewed move, or the other order,

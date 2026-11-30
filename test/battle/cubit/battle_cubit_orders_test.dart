@@ -1,5 +1,6 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -410,6 +411,94 @@ void main() {
           expect(cubit.placeOptions(const Position(0, 0, 0)), isEmpty);
         },
       );
+    });
+
+    group('the cost under the pointer', () {
+      test(
+        'M7.17 a move shows its cost and its length where the pointer is',
+        () async {
+          await play();
+          await choose('u-1', UnitAction.move);
+
+          final hint = cubit.hintAt(
+            const AimPoint(place: Position(12000, 10500, 0)),
+          );
+
+          // The test planner walks one 10 m step.
+          expect(hint, const AimHint(costAp: 10, distanceM: 10));
+          expect(cubit.state.pendingMove, isNull);
+          expect(host.orders, isEmpty);
+        },
+      );
+
+      test('COMBAT-06 a move beyond the AP shows its cost and why it is '
+          'refused', () async {
+        await play(_view(units: [ownUnit('u-1', x: 105, y: 105, ap: 5)]));
+        await choose('u-1', UnitAction.move);
+
+        final hint = cubit.hintAt(
+          const AimPoint(place: Position(12000, 10500, 0)),
+        );
+
+        expect(hint?.refusal, 'not_enough_ap');
+        expect(hint?.costAp, 10);
+      });
+
+      test('M7.17 a shot shows the type of the unit under the pointer, how '
+          'far it is and what it costs', () async {
+        await play();
+        await choose('u-1', UnitAction.fire);
+
+        final hint = cubit.hintAt(const AimPoint(unitId: 'x-1'));
+
+        expect(hint?.targetType, 'soldier');
+        expect(hint?.distanceM, 100);
+        expect(hint?.costAp, isNotNull);
+        expect(hint?.refusal, isNull);
+        // Nothing is prepared by a hover.
+        expect(cubit.state.pendingAction, isNull);
+      });
+
+      test('M7.17 there is no hint for what the action cannot be aimed at, '
+          'or when nothing is aimed', () async {
+        await play();
+        cubit.select('u-1');
+        expect(
+          cubit.hintAt(const AimPoint(unitId: 'x-1')),
+          isNull,
+          reason: 'no action chosen',
+        );
+
+        await cubit.chooseAction(UnitAction.fire);
+        expect(cubit.hintAt(const AimPoint(unitId: 'm-1')), isNull);
+        expect(
+          cubit.hintAt(const AimPoint(place: Position(12000, 10500, 0))),
+          isNull,
+        );
+
+        cubit.escape();
+        await cubit.chooseAction(UnitAction.move);
+        expect(cubit.hintAt(const AimPoint(unitId: 'x-1')), isNull);
+      });
+
+      test('a move the client cannot plan has no hint', () async {
+        host = FakeHost(view: _view());
+        cubit = realCubit(host)..start();
+        await pumpEventQueue(times: 500);
+        await choose('u-1', UnitAction.move);
+
+        expect(
+          cubit.hintAt(const AimPoint(place: Position(12000, 10500, 0))),
+          isNull,
+        );
+      });
+
+      test('no hint before the battle', () {
+        host = FakeHost(view: _view());
+        cubit = realCubit(host);
+
+        expect(cubit.hintAt(const AimPoint()), isNull);
+      });
     });
 
     group('the overlay', () {

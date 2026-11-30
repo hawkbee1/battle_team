@@ -299,6 +299,154 @@ void main() {
       expect(find.text('Go here'), findsNothing);
     });
 
+    group('the cost under the pointer', () {
+      /// A mouse pointer on the screen.
+      Future<TestGesture> mouse(WidgetTester tester) async {
+        final gesture = await tester.createGesture(
+          kind: PointerDeviceKind.mouse,
+        );
+        addTearDown(gesture.removePointer);
+        await gesture.addPointer(location: const Offset(700, 500));
+        return gesture;
+      }
+
+      testWidgets('M7.17 over an enemy a shot shows its type, its distance and '
+          'its cost, and the label goes with the pointer', (tester) async {
+        await play(tester);
+        cubit.select('u-1');
+        await tester.runAsync(() => cubit.chooseAction(UnitAction.fire));
+        await settle(tester);
+        final gesture = await mouse(tester);
+
+        await gesture.moveTo(onScreen(tester, 'r-near'));
+        await tester.pump();
+        expect(find.text('Soldier · Distance 20 m · 2 AP'), findsOneWidget);
+
+        // Over the ground there is nothing to fire at.
+        await gesture.moveTo(ground);
+        await tester.pump();
+        expect(find.textContaining('Distance'), findsNothing);
+
+        await gesture.moveTo(onScreen(tester, 'r-near'));
+        await tester.pump();
+        expect(find.textContaining('Distance'), findsOneWidget);
+        await gesture.moveTo(const Offset(790, 590));
+        await gesture.removePointer();
+        await tester.pump();
+        expect(find.textContaining('Distance'), findsNothing);
+      });
+
+      testWidgets('M7.17 with Move chosen the ground under the pointer shows '
+          'what the move would cost, and a path beyond the AP says why', (
+        tester,
+      ) async {
+        await play(tester);
+        cubit.select('u-1');
+        await tester.runAsync(() => cubit.chooseAction(UnitAction.move));
+        await settle(tester);
+        final gesture = await mouse(tester);
+
+        await gesture.moveTo(ground);
+        await tester.pump();
+
+        expect(find.textContaining('AP'), findsWidgets);
+        expect(find.textContaining('Distance 10 m · 10 AP'), findsOneWidget);
+        expect(host.orders, isEmpty);
+        expect(cubit.state.pendingMove, isNull);
+      });
+
+      testWidgets(
+        'COMBAT-06 a move beyond the AP shows why under the pointer',
+        (tester) async {
+          await play(
+            tester,
+            SectionView(
+              weather: 'clear',
+              at: armedView.at,
+              section: armedView.section,
+              units: [
+                blueCommander,
+                ownUnit('u-1', x: 505, y: 60, ap: 5),
+                _near,
+              ],
+              hqs: armedView.hqs,
+              relics: armedView.relics,
+              world: armedView.world,
+            ),
+          );
+          cubit.select('u-1');
+          await tester.runAsync(() => cubit.chooseAction(UnitAction.move));
+          await settle(tester);
+          final gesture = await mouse(tester);
+
+          await gesture.moveTo(ground);
+          await tester.pump();
+
+          expect(find.textContaining('10 AP · Not enough AP'), findsOneWidget);
+        },
+      );
+
+      testWidgets('M7.17 a small move of the pointer does not ask again, and '
+          'a preview waiting for its confirmation shows no hint', (
+        tester,
+      ) async {
+        await play(tester);
+        cubit.select('g-1');
+        await tester.runAsync(() => cubit.chooseAction(UnitAction.pound));
+        await settle(tester);
+        final gesture = await mouse(tester);
+
+        await gesture.moveTo(ground);
+        await tester.pump();
+        expect(find.textContaining('Distance'), findsOneWidget);
+        await gesture.moveTo(ground + const Offset(2, 1));
+        await tester.pump();
+        expect(find.textContaining('Distance'), findsOneWidget);
+
+        await tester.tapAt(ground);
+        await settle(tester);
+        expect(find.text('Pound this place'), findsOneWidget);
+        // The card of the preview says the distance; the hint adds no second.
+        await gesture.moveTo(ground + const Offset(40, 40));
+        await tester.pump();
+        expect(find.textContaining('Distance'), findsOneWidget);
+      });
+
+      testWidgets('M7.17 nothing aimed, nothing under the pointer', (
+        tester,
+      ) async {
+        await play(tester);
+        cubit.select('u-1');
+        await settle(tester);
+        final gesture = await mouse(tester);
+
+        await gesture.moveTo(ground);
+        await tester.pump();
+
+        expect(find.textContaining('Distance'), findsNothing);
+      });
+
+      testWidgets('RELIC-05 over a relic a capture shows its cost, or why it '
+          'is refused', (tester) async {
+        await play(tester, _view(relics: [relicAt(505, 62)]));
+        cubit.select('u-1');
+        await tester.runAsync(() => cubit.chooseAction(UnitAction.capture));
+        await settle(tester);
+        final gesture = await mouse(tester);
+        final size = tester.getSize(find.byType(BattleView));
+        final relic = world.surface.heightAt(505, 62);
+        final at = camera
+            .view(size)
+            .project(Vector3(505, relic, 62) + Vector3(0, 3, 0))!;
+
+        await gesture.moveTo(at);
+        await tester.pump();
+
+        expect(find.textContaining('Distance'), findsOneWidget);
+        expect(find.textContaining('5 AP'), findsOneWidget);
+      });
+    });
+
     testWidgets('M7.17 the banner of the aiming says what to choose, and '
         'which key gives up', (tester) async {
       await play(tester);
