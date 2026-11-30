@@ -64,7 +64,7 @@ The research note (`specs/90-research-topic-priority.md`) ranks it as the topic 
 
 ## R-09 With 30 AP and 1 AP per hour, a unit's pool is most of its budget
 Raised by decisions 167 and 168. Accepted for now (designer, 2026-11-01): 1 AP per hour is the intended default pace. Special events may use another rate (decision 172).
-- A full pool of 30 AP is one fight: 15 rifle shots, 30 machine-gun shots, 3 anti-tank shots, 2 artillery shots, 5 anti-air shots or 1 explosive charge (`data/combat.yaml`).
+- A full pool of 30 AP is one fight: 15 rifle shots, 30 machine-gun shots, 3 anti-tank shots, 3 mortar shots, 5 anti-air shots or 1 explosive charge (`data/combat.yaml`).
 - After its pool is spent, a unit recovers 24 AP a day: 12 rifle shots, or 24 m of infantry walking.
 - At that pace, infantry needs about 5.7 years to cross a 50 km map. Its pool alone covers 30 m.
 - The pace of each special event is a battle setting (decision 172), so the default can stay slow while events go faster.
