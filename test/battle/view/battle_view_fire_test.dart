@@ -4,6 +4,8 @@ import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/data/map_assets.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
+import 'package:battle_team/battle/orders/place_menu.dart';
+import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/shots/shot_effect.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
@@ -21,6 +23,7 @@ import 'package:vector_math/vector_math.dart' show Vector3;
 
 import '../../helpers/fake_host.dart';
 import '../../helpers/fake_world.dart';
+import '../../helpers/move_previewer.dart';
 import '../../helpers/real_cubit.dart';
 import '../../helpers/settings.dart';
 
@@ -62,10 +65,10 @@ void main() {
     late FakeWorld world;
     late BattleCamera camera;
 
-    /// Plays [_view] and shows it.
-    Future<void> play(WidgetTester tester) async {
-      host = FakeHost(view: _view);
-      cubit = realCubit(host);
+    /// Plays the battle of [fake] and shows it.
+    Future<void> playOn(WidgetTester tester, FakeHost fake) async {
+      host = fake;
+      cubit = realCubit(host, previewer: testMovePreviewer());
       final storage = realStorageCubit(cubit);
       addTearDown(storage.close);
       final fog = realFogCubit(cubit);
@@ -105,6 +108,10 @@ void main() {
       await tester.pump();
     }
 
+    /// Plays [_view] and shows it.
+    Future<void> play(WidgetTester tester) =>
+        playOn(tester, FakeHost(view: _view));
+
     /// Lets the cubit's orders reach the host and its answers come back.
     Future<void> settle(WidgetTester tester) async {
       await tester.runAsync(() => pumpEventQueue(times: 500));
@@ -123,24 +130,36 @@ void main() {
       return camera.view(size).project(world.drawn[id]! + Vector3(0, 3, 0))!;
     }
 
-    testWidgets('COMBAT-11 a tap on an enemy targets it, and Fire shoots it', (
+    /// Presses the icon of [action] in the bar of the selected unit.
+    Future<void> press(WidgetTester tester, String tooltip) async {
+      await tester.tap(find.byTooltip(tooltip));
+      await settle(tester);
+    }
+
+    testWidgets('COMBAT-11 Fire: choose the icon, tap an enemy, Confirm', (
       tester,
     ) async {
       await play(tester);
       cubit.select('u-1');
       await settle(tester);
-
       expect(world.target, isNull);
+
+      await press(tester, 'Fire');
+      expect(cubit.state.aiming, UnitAction.fire);
+      expect(find.textContaining('Fire with Soldier: choose a unit'), findsOne);
       await tester.tapAt(onScreen(tester, 'r-near'));
       await settle(tester);
 
+      // The tap prepared the shot and marked the target; nothing was sent.
       expect(cubit.state.targetId, 'r-near');
-      expect(find.text('Target: soldier'), findsOneWidget);
-      // The world marks the target, so that the player sees which one it is.
       expect(world.target, 'r-near');
       expect(world.selected, 'u-1');
+      expect(find.text('Fire at Soldier'), findsOneWidget);
+      expect(find.textContaining('Distance 20 m'), findsOneWidget);
+      expect(find.textContaining('Cost 2 AP (30 now)'), findsOneWidget);
+      expect(host.orders, isEmpty);
 
-      await tester.tap(find.widgetWithText(TextButton, 'Fire'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
       await settle(tester);
 
       expect(host.orders, [const Fire(unitId: 'u-1', targetId: 'r-near')]);
@@ -149,15 +168,31 @@ void main() {
       expect(host.orders.whereType<Move>(), isEmpty);
     });
 
+    testWidgets('M7.17 a tap on the ground sends no order, with or without a '
+        'unit selected', (tester) async {
+      await play(tester);
+
+      await tester.tapAt(const Offset(100, 250));
+      await settle(tester);
+      cubit.select('u-1');
+      await settle(tester);
+      await tester.tapAt(const Offset(100, 250));
+      await settle(tester);
+
+      expect(host.orders, isEmpty);
+      expect(cubit.state.pendingMove, isNull);
+      expect(cubit.state.pendingAction, isNull);
+      expect(find.text('Confirm move'), findsNothing);
+    });
+
     testWidgets('M7.5 the answer to an order shows with its own unit only', (
       tester,
     ) async {
       await play(tester);
-      cubit
-        ..select('u-1')
-        ..target('r-near');
-      await settle(tester);
-      await tester.tap(find.widgetWithText(TextButton, 'Fire'));
+      cubit.select('u-1');
+      await cubit.chooseAction(UnitAction.fire);
+      await cubit.aimAt(const AimPoint(unitId: 'r-near'));
+      await tester.runAsync(cubit.confirm);
       await settle(tester);
       expect(find.textContaining('fire accepted'), findsOneWidget);
 
@@ -175,9 +210,9 @@ void main() {
       tester,
     ) async {
       await play(tester);
-      cubit
-        ..select('u-1')
-        ..target('r-near');
+      cubit.select('u-1');
+      await cubit.chooseAction(UnitAction.fire);
+      await cubit.aimAt(const AimPoint(unitId: 'r-near'));
       await settle(tester);
 
       // Far away, only the selected unit and the target are named.
@@ -197,33 +232,40 @@ void main() {
       expect(colors, {Colors.white, Colors.deepOrangeAccent});
     });
 
-    testWidgets('COMBAT-11 fire needs a seen target: the button is off', (
-      tester,
-    ) async {
+    testWidgets('decision 237 the aiming shows no unseen target: the world '
+        'marks the enemy in view and nothing else', (tester) async {
       await play(tester);
       cubit.select('u-1');
       await settle(tester);
+      expect(world.aim, isNull);
 
-      final fire = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, 'Fire'),
+      await press(tester, 'Fire');
+
+      final targets = world.aim!.targets;
+      expect(targets.map((target) => target.id), ['r-near']);
+      expect(
+        targets.every((target) => cubit.state.units.containsKey(target.id)),
+        isTrue,
       );
+      expect(world.aim!.rangeM, isNotNull);
 
-      expect(fire.enabled, isFalse);
-      expect(find.text('No target in sight'), findsOneWidget);
+      // Giving up the aiming clears the marks.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(world.aim, isNull);
     });
 
-    testWidgets('COMBAT-12 fire at position, then tap the ground', (
+    testWidgets('decision 244 pound sends one FireAtPosition, once confirmed', (
       tester,
     ) async {
       await play(tester);
       cubit.select('g-1');
       await settle(tester);
 
-      await tester.tap(find.widgetWithText(TextButton, 'Fire at position'));
-      await settle(tester);
-      expect(cubit.state.groundFire, isTrue);
+      await press(tester, 'Pound');
+      expect(cubit.state.aiming, UnitAction.pound);
       expect(
-        find.textContaining('Tap the ground to fire there'),
+        find.textContaining('Pound with Mortar: choose a place'),
         findsOneWidget,
       );
 
@@ -231,31 +273,113 @@ void main() {
       // unit's panel below.
       await tester.tapAt(const Offset(100, 250));
       await settle(tester);
+      expect(host.orders, isEmpty);
+      expect(find.text('Pound this place'), findsOneWidget);
+      expect(find.textContaining('Impact zone: 6 m'), findsOneWidget);
+      expect(world.aim!.impact, isNotNull);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+      await settle(tester);
 
       final order = host.orders.single as FireAtPosition;
       expect(order.unitId, 'g-1');
       expect(host.orders.whereType<Move>(), isEmpty);
-      expect(cubit.state.groundFire, isFalse);
+      expect(cubit.state.aiming, isNull);
       expect(find.textContaining('fire at position accepted'), findsOneWidget);
     });
 
-    testWidgets('COMBAT-12 Escape gives up firing at a position first', (
+    testWidgets('M7.17 Escape cancels the aiming, the preview first', (
       tester,
     ) async {
       await play(tester);
-      cubit
-        ..select('g-1')
-        ..toggleGroundFire();
+      cubit.select('g-1');
       await settle(tester);
+      await press(tester, 'Pound');
+      await tester.tapAt(const Offset(100, 250));
+      await settle(tester);
+      expect(find.text('Pound this place'), findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await settle(tester);
-      expect(cubit.state.groundFire, isFalse);
+      expect(find.text('Pound this place'), findsNothing);
+      expect(cubit.state.aiming, UnitAction.pound);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(cubit.state.aiming, isNull);
       expect(cubit.state.selectedId, 'g-1');
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await settle(tester);
       expect(cubit.state.selectedId, isNull);
+      expect(host.orders, isEmpty);
+    });
+
+    testWidgets('M7.17 Enter confirms the preview', (tester) async {
+      await play(tester);
+      cubit.select('g-1');
+      await settle(tester);
+      await press(tester, 'Pound');
+      await tester.tapAt(const Offset(100, 250));
+      await settle(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+
+      expect(host.orders.single, isA<FireAtPosition>());
+    });
+
+    testWidgets('COMBAT-06 Fire is off when the unit cannot pay for the '
+        'shot, and its tooltip says why', (tester) async {
+      host = FakeHost(
+        view: SectionView(
+          weather: 'clear',
+          at: armedView.at,
+          section: armedView.section,
+          units: [
+            blueCommander,
+            UnitView(
+              unitId: 'u-1',
+              unitType: 'soldier',
+              sectionId: 's-blue',
+              team: 'blue',
+              hp: 100,
+              maxHp: 100,
+              position: blueRifleman.position,
+              weapon: 'rifle',
+              private: const UnitPrivate(
+                sightRangeM: 60,
+                place: UnitPlace.deployed,
+                ap: ApView(
+                  value: 0.5,
+                  at: Duration(hours: 1),
+                  perHour: 1,
+                  max: 30,
+                ),
+                morale: 100,
+                rounds: 10,
+                xpEarned: 0,
+                xpUnspent: 0,
+              ),
+            ),
+            _near,
+          ],
+          hqs: armedView.hqs,
+          relics: armedView.relics,
+          world: armedView.world,
+        ),
+      );
+      await playOn(tester, host);
+      cubit.select('u-1');
+      await settle(tester);
+
+      final fire = find.byTooltip('Fire: Not enough AP');
+      expect(fire, findsOneWidget);
+      await tester.tap(fire);
+      await settle(tester);
+
+      expect(cubit.state.aiming, isNull);
+      expect(host.orders, isEmpty);
     });
 
     testWidgets(
@@ -267,8 +391,7 @@ void main() {
         await settle(tester);
         expect(find.byType(AimReticle), findsNothing);
 
-        await tester.tap(find.text('View from unit'));
-        await settle(tester);
+        await press(tester, 'Unit view');
         expect(find.byType(AimReticle), findsOneWidget);
         // Look around a little, so that the aim is not the default one.
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -278,8 +401,7 @@ void main() {
         await settle(tester);
         final forward = camera.forward.clone();
 
-        await tester.tap(find.widgetWithText(TextButton, 'Fire'));
-        await settle(tester);
+        await press(tester, 'Fire');
 
         final order = host.orders.single as FireAimed;
         expect(order.unitId, 'u-1');
@@ -371,11 +493,11 @@ void main() {
       );
       expect(world.shots, hasLength(1));
 
-      // Selecting, targeting, a frame: the state changes, the shot does not
+      // Selecting, aiming, a frame: the state changes, the shot does not
       // come back.
       cubit.select('u-1');
       await settle(tester);
-      cubit.target('r-near');
+      await cubit.chooseAction(UnitAction.fire);
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
 

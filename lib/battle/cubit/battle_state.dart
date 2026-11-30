@@ -141,10 +141,11 @@ class BattleState extends Equatable {
     this.weather,
     this.selectedId,
     this.targetId,
-    this.groundFire = false,
+    this.aiming,
     this.managesHq = false,
     this.hqMove = false,
     this.pendingMove,
+    this.pendingAction,
     this.arrivalNote,
     this.storedWeapons = const [],
     this.viewMode = const TopDownMode(),
@@ -182,9 +183,10 @@ class BattleState extends Equatable {
   /// another section (COMBAT-11).
   final String? targetId;
 
-  /// Whether the next tap on the ground fires there (COMBAT-12) instead of
-  /// moving.
-  final bool groundFire;
+  /// The action the player chose for the selected unit, whose place, target
+  /// or relic the next tap names (M7 Issue 17); null when none is chosen: a
+  /// tap on the ground then sends no order.
+  final UnitAction? aiming;
 
   /// Whether the player manages the HQ of the team, and so moves it (HQ-05,
   /// HQ-10).
@@ -196,6 +198,9 @@ class BattleState extends Equatable {
 
   /// The move the player previewed and has not confirmed.
   final PendingMove? pendingMove;
+
+  /// The order other than a move the player prepared and has not confirmed.
+  final PendingAction? pendingAction;
 
   /// Where the host's arrival differs from the preview's, once a confirmed
   /// move is under way.
@@ -254,9 +259,9 @@ class BattleState extends Equatable {
     return mine..sort((a, b) => a.unitId.compareTo(b.unitId));
   }
 
-  /// This state with the values given; [selectedId], [notice],
-  /// [pendingMove] and [arrivalNote] are functions so that they can be
-  /// cleared.
+  /// This state with the values given; [selectedId], [aiming], [notice],
+  /// [pendingMove], [pendingAction] and [arrivalNote] are functions so that
+  /// they can be cleared.
   BattleState copyWith({
     BattleStatus? status,
     Map<String, UnitView>? units,
@@ -267,10 +272,11 @@ class BattleState extends Equatable {
     String? weather,
     String? Function()? selectedId,
     String? Function()? targetId,
-    bool? groundFire,
+    UnitAction? Function()? aiming,
     bool? managesHq,
     bool? hqMove,
     PendingMove? Function()? pendingMove,
+    PendingAction? Function()? pendingAction,
     ArrivalNote? Function()? arrivalNote,
     List<String>? storedWeapons,
     ViewMode? viewMode,
@@ -287,10 +293,11 @@ class BattleState extends Equatable {
     weather: weather ?? this.weather,
     selectedId: selectedId == null ? this.selectedId : selectedId(),
     targetId: targetId == null ? this.targetId : targetId(),
-    groundFire: groundFire ?? this.groundFire,
+    aiming: aiming == null ? this.aiming : aiming(),
     managesHq: managesHq ?? this.managesHq,
     hqMove: hqMove ?? this.hqMove,
     pendingMove: pendingMove == null ? this.pendingMove : pendingMove(),
+    pendingAction: pendingAction == null ? this.pendingAction : pendingAction(),
     arrivalNote: arrivalNote == null ? this.arrivalNote : arrivalNote(),
     storedWeapons: storedWeapons ?? this.storedWeapons,
     viewMode: viewMode ?? this.viewMode,
@@ -310,10 +317,11 @@ class BattleState extends Equatable {
     weather,
     selectedId,
     targetId,
-    groundFire,
+    aiming,
     managesHq,
     hqMove,
     pendingMove,
+    pendingAction,
     arrivalNote,
     storedWeapons,
     viewMode,

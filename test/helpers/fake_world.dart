@@ -1,5 +1,6 @@
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/orders/aim_overlay.dart';
 import 'package:battle_team/battle/shots/shot_effect.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
@@ -78,6 +79,18 @@ class FakeWorld implements BattleWorld {
   void showPath(List<Position>? points) {
     path = points;
     paths.add(points);
+  }
+
+  /// The aim overlay last shown; null when none.
+  AimOverlay? aim;
+
+  /// Every call of `showAim`, in order.
+  final aims = <AimOverlay?>[];
+
+  @override
+  void showAim(AimOverlay? aim) {
+    this.aim = aim;
+    aims.add(aim);
   }
 
   /// The fog last shown; null before any.

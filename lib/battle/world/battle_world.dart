@@ -1,4 +1,5 @@
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/orders/aim_overlay.dart';
 import 'package:battle_team/battle/shots/shot_effect.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
@@ -46,6 +47,13 @@ abstract interface class BattleWorld {
   /// it. Only the path of the section's own unit: nothing the section does
   /// not see (decision 237).
   void showPath(List<Position>? points);
+
+  /// Draws what the map shows while an action is aimed (M7 Issue 17): the
+  /// range ring and the AP reach around the unit, the valid targets and where
+  /// a pound lands, until it is called again; null clears it. Only the unit
+  /// of the section and what its view holds are in it, so an enemy the
+  /// section does not see is not marked (decision 237).
+  void showAim(AimOverlay? aim);
 
   /// Shades the ground by what the section sees (M7 Issue 9, MAP-27, MAP-33):
   /// in sight now as it is, seen once dimmed, never seen dark, until it is

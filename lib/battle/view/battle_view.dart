@@ -9,7 +9,14 @@ import 'package:battle_team/authentication/widgets/log_out_button.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/cubit/battle_entry_cubit.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
-import 'package:battle_team/battle/widgets/move_panel.dart';
+import 'package:battle_team/battle/orders/place_menu.dart';
+import 'package:battle_team/battle/orders/relic_pot.dart';
+import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:battle_team/battle/view/browser_context_menu.dart';
+import 'package:battle_team/battle/widgets/order_preview.dart';
+import 'package:battle_team/battle/widgets/place_menu_sheet.dart';
+import 'package:battle_team/battle/widgets/relic_pots.dart';
+import 'package:battle_team/battle/widgets/selected_unit_panel.dart';
 import 'package:battle_team/battle/widgets/side_panel.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
@@ -22,7 +29,6 @@ import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/key_bindings.dart';
 import 'package:battle_team/settings/view/settings_page.dart';
-import 'package:battle_team/storage/widgets/store_button.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,9 +49,12 @@ typedef BattleSceneBuilder = Widget Function(
 /// The battle seen from above, or through the eyes of one of the section's
 /// units (decision 5): the map of [map] in [world], the units the section
 /// sees, and the orders of the player. From above, drag to pan, scroll or
-/// pinch to zoom, the turn keys (Q/E at first) or two fingers to turn; tap one of your units, then the
-/// ground, to move it there, or an enemy to target it. From a unit, drag to
-/// look, tap the ground to move there, and fire where the reticle points.
+/// pinch to zoom, the turn keys (Q/E at first) or two fingers to turn; tap one
+/// of your units, choose an action in its bar, then the place or the target:
+/// a tap on the ground alone gives no order (M7 Issue 17), a preview is
+/// confirmed. A right-click or a long press opens the actions the unit can do
+/// at that place. From a unit, drag to look, choose Move to tap the ground to
+/// move there, and fire where the reticle points.
 ///
 /// It draws the shots the cubit announces (Observer): the world shows each
 /// for a moment, and nothing of them is kept in the state.
@@ -111,6 +120,8 @@ class _BattleViewState extends State<BattleView> {
     final cubit = context.read<BattleCubit>();
     widget.world.showFog(context.read<FogCubit>().state.model);
     _shots = cubit.shots.listen(widget.world.showShots);
+    // A right-click opens the place menu, not the browser's.
+    disableBrowserContextMenu();
     _show(cubit.state, centreOnUnits: true);
   }
 
@@ -119,6 +130,7 @@ class _BattleViewState extends State<BattleView> {
 
   @override
   void dispose() {
+    enableBrowserContextMenu();
     unawaited(_shots.cancel());
     _frame.dispose();
     _focus.dispose();
@@ -139,6 +151,7 @@ class _BattleViewState extends State<BattleView> {
       battleTime: context.read<BattleCubit>().battleTime,
     );
     widget.world.showPath(state.pendingMove?.points);
+    widget.world.showAim(context.read<BattleCubit>().aimOverlay);
     if (state.weather != _weather || !_weatherShown) {
       _weatherShown = true;
       _weather = state.weather;
@@ -233,11 +246,12 @@ class _BattleViewState extends State<BattleView> {
     _frame.value++;
   }
 
-  void _tap(Offset at) {
-    final cubit = context.read<BattleCubit>();
-    final state = cubit.state;
+  /// What is under [at] on the screen: the unit and the relic nearest to it
+  /// within 28 px, and the ground it points at.
+  ({String? unitId, String? relicId, Vector3? ground}) _pick(Offset at) {
+    final state = context.read<BattleCubit>().state;
     final view = _camera.view(_size);
-    String? nearest;
+    String? unitId;
     var best = 28.0;
     for (final MapEntry(key: id, value: drawn) in widget.world.drawn.entries) {
       if (id == _camera.insideUnit) continue;
@@ -246,43 +260,117 @@ class _BattleViewState extends State<BattleView> {
       final distance = (onScreen - at).distance;
       if (distance < best) {
         best = distance;
-        nearest = id;
+        unitId = id;
       }
     }
-    final unit = state.units[nearest];
-    if (unit != null && unit.sectionId == state.sectionId) {
-      cubit.select(unit.unitId == state.selectedId ? null : unit.unitId);
-      return;
+    String? relicId;
+    best = 28.0;
+    for (final relic in state.relics) {
+      final onScreen = view.project(
+        _groundOf(relic.position) + Vector3(0, 3, 0),
+      );
+      if (onScreen == null) continue;
+      final distance = (onScreen - at).distance;
+      if (distance < best) {
+        best = distance;
+        relicId = relic.relicId;
+      }
     }
-    // A unit of another section is a target (COMBAT-11), not a place to go.
-    if (unit != null) {
-      cubit.target(unit.unitId);
-      return;
-    }
-    final ground = widget.world.surface.hit(
-      view.position,
-      view.directionAt(at),
+    return (
+      unitId: unitId,
+      relicId: relicId,
+      ground: widget.world.surface.hit(view.position, view.directionAt(at)),
     );
+  }
+
+  /// Where in the world the place [at] of the battle stands, on the ground.
+  Vector3 _groundOf(Position at) {
+    final world = worldOf(at);
+    return world..y = widget.world.surface.heightAt(world.x, world.z);
+  }
+
+  /// A tap. With an action chosen it aims it: a place of the ground, a unit or
+  /// a relic, as the action asks. With none, a tap on one of the section's
+  /// units selects it and a tap on the ground gives no order (M7 Issue 17).
+  void _tap(Offset at) {
+    final cubit = context.read<BattleCubit>();
+    final state = cubit.state;
+    final hit = _pick(at);
+    final unit = state.units[hit.unitId];
+    final ground = hit.ground;
     if (ground != null && state.hqMove) {
       unawaited(cubit.moveHqTo(positionOf(ground)));
       return;
     }
-    if (ground != null && state.selected != null) {
-      final there = positionOf(ground);
-      // From above a move is previewed and confirmed (M7 Issue 8); from a
-      // unit's eyes it is a step of a stream and goes at once.
-      unawaited(
-        state.groundFire
-            ? cubit.fireSelectedAt(there)
-            : _firstPerson != null
-            ? cubit.moveSelectedTo(there)
-            : cubit.previewMoveTo(there),
-      );
+    final action = state.aiming;
+    if (action != null && state.selected != null) {
+      switch (action.aim) {
+        case ActionAim.place when ground != null:
+          final there = AimPoint(place: positionOf(ground));
+          // From a unit's eyes a move is a step of a stream (stack decision
+          // 3) and goes at once; the rest is previewed and confirmed.
+          unawaited(
+            action == UnitAction.move && _firstPerson != null
+                ? cubit.moveSelectedTo(there.place!)
+                : cubit.aimAt(there),
+          );
+          return;
+        case ActionAim.unit
+            when unit != null &&
+                (unit.sectionId != state.sectionId ||
+                    action != UnitAction.fire):
+          unawaited(cubit.aimAt(AimPoint(unitId: unit.unitId)));
+          return;
+        case ActionAim.relic when hit.relicId != null:
+          unawaited(cubit.aimAt(AimPoint(relicId: hit.relicId)));
+          return;
+        case _:
+          break;
+      }
     }
+    if (unit != null && unit.sectionId == state.sectionId) {
+      cubit.select(unit.unitId == state.selectedId ? null : unit.unitId);
+    }
+  }
+
+  /// A right-click or a long press: the actions the selected unit can do at
+  /// the place [at] (M7 Issue 17), at [global] on the screen. Taking one aims
+  /// it there, ready to confirm.
+  Future<void> _openMenu(Offset at, Offset global) async {
+    final cubit = context.read<BattleCubit>();
+    final unit = cubit.state.selected;
+    final ground = _pick(at).ground;
+    if (unit == null || ground == null) return;
+    final hit = _pick(at);
+    final options = cubit.placeOptions(
+      positionOf(ground),
+      unitAt: cubit.state.units[hit.unitId],
+      relicAt: cubit.state.relics
+          .where((relic) => relic.relicId == hit.relicId)
+          .firstOrNull,
+    );
+    if (options.isEmpty) return;
+    final chosen = await showPlaceMenu(
+      context: context,
+      at: global,
+      unit: unit,
+      ap: cubit.apNow(unit),
+      options: options,
+    );
+    if (chosen != null && mounted) unawaited(cubit.choosePlaceOption(chosen));
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
+    // Enter confirms the preview of an order, when there is one.
+    final cubit = context.read<BattleCubit>();
+    if ((event.logicalKey == LogicalKeyboardKey.enter ||
+            event.logicalKey == LogicalKeyboardKey.numpadEnter) &&
+        (cubit.state.pendingMove != null ||
+            cubit.state.pendingAction != null)) {
+      unawaited(cubit.confirm());
+      return KeyEventResult.handled;
+    }
     final command = context.read<SettingsCubit>().state.keys.commandOf(
       event.logicalKey,
     );
@@ -317,20 +405,9 @@ class _BattleViewState extends State<BattleView> {
     };
   }
 
-  /// Gives up a previewed move, else moving the HQ, else firing at a
-  /// position, else clears the selection.
-  void _escape() {
-    final cubit = context.read<BattleCubit>();
-    if (cubit.state.pendingMove != null) {
-      cubit.cancelMove();
-    } else if (cubit.state.hqMove) {
-      cubit.toggleHqMove();
-    } else if (cubit.state.groundFire) {
-      cubit.toggleGroundFire();
-    } else {
-      cubit.select(null);
-    }
-  }
+  /// Gives up what is under way, one step at a time: the preview, the
+  /// aiming, the armed HQ move, then the selection.
+  void _escape() => context.read<BattleCubit>().escape();
 
   /// From a unit's eyes: the pan keys look around a little, the turn keys
   /// turn, back goes back above and keeps the unit selected.
@@ -343,9 +420,23 @@ class _BattleViewState extends State<BattleView> {
       BattleCommand.panDown => _do(() => inside.look(const Offset(0, step))),
       BattleCommand.turnLeft => _do(() => inside.turn(-15 * degrees2Radians)),
       BattleCommand.turnRight => _do(() => inside.turn(15 * degrees2Radians)),
-      BattleCommand.back => _do(context.read<BattleCubit>().leaveFirstPerson),
+      BattleCommand.back => _do(_backFromEyes),
       BattleCommand.zoomIn || BattleCommand.zoomOut || null => false,
     };
+  }
+
+  /// Back from a unit's eyes: first what is under way (an aiming, a preview),
+  /// then the view above.
+  void _backFromEyes() {
+    final cubit = context.read<BattleCubit>();
+    final state = cubit.state;
+    if (state.aiming != null ||
+        state.pendingMove != null ||
+        state.pendingAction != null) {
+      cubit.escape();
+    } else {
+      cubit.leaveFirstPerson();
+    }
   }
 
   bool _do(void Function() action) {
@@ -357,6 +448,27 @@ class _BattleViewState extends State<BattleView> {
   bool _shows(_Overlay overlay) => !_hidden.contains(overlay);
 
   Widget _panel(Widget child) => _Panel(child: child);
+
+  /// The banner of the aiming mode, with the key that gives it up; nothing
+  /// while no action is aimed.
+  Widget _aimBanner(String help) => BlocBuilder<BattleCubit, BattleState>(
+    buildWhen: (before, after) =>
+        (before.aiming == null) != (after.aiming == null),
+    builder: (context, state) => state.aiming == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _Panel(
+              child: AimBanner(
+                cancelKey: keyLabel(
+                  context.read<SettingsCubit>().state.keys.keyOf(
+                    BattleCommand.back,
+                  ),
+                ),
+              ),
+            ),
+          ),
+  );
 
   /// The side panel of the units, the storage and the shop, no taller than
   /// [maxHeight].
@@ -370,8 +482,9 @@ class _BattleViewState extends State<BattleView> {
 
   Widget _selectedUnit({required bool compact}) => ValueListenableBuilder(
     valueListenable: _frame,
-    builder: (context, _, _) => _SelectedUnit(
+    builder: (context, _, _) => SelectedUnitPanel(
       compact: compact,
+      panel: _panel,
       aim: switch (_firstPerson) {
         final inside? => () => directionOf(inside.forward),
         null => null,
@@ -399,6 +512,12 @@ class _BattleViewState extends State<BattleView> {
             width: 300,
             child: _sidePanel(height - 96 - 12),
           ),
+        Positioned(
+          top: 60,
+          left: 0,
+          right: 0,
+          child: Center(child: _aimBanner(help)),
+        ),
         if (_shows(_Overlay.alerts))
           Positioned(
             top: 96,
@@ -411,17 +530,13 @@ class _BattleViewState extends State<BattleView> {
               ),
             ),
           ),
+        // Under the status, not at the bottom: the card and the bar of the
+        // selected unit take the bottom (M7 Issue 17).
         if (_shows(_Overlay.alerts))
           Positioned(
-            bottom: 12,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: IgnorePointer(child: StatusStrip(builder: _panel)),
-              ),
-            ),
+            top: 76,
+            left: 12,
+            child: IgnorePointer(child: StatusStrip(builder: _panel)),
           ),
         if (_shows(_Overlay.unit))
           Positioned(
@@ -456,6 +571,7 @@ class _BattleViewState extends State<BattleView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_shows(_Overlay.status)) _Header(help: help, compact: true),
+              _aimBanner(help),
               if (_shows(_Overlay.units))
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -535,6 +651,22 @@ class _BattleViewState extends State<BattleView> {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTapUp: (details) => _tap(details.localPosition),
+                      // A right-click, or a long press on a phone: the actions
+                      // possible at that place. A drag and a long press share
+                      // the map: the long press wins only while the finger
+                      // stays still.
+                      onSecondaryTapUp: (details) => unawaited(
+                        _openMenu(
+                          details.localPosition,
+                          details.globalPosition,
+                        ),
+                      ),
+                      onLongPressStart: (details) => unawaited(
+                        _openMenu(
+                          details.localPosition,
+                          details.globalPosition,
+                        ),
+                      ),
                       onScaleStart: (_) {
                         _lastScale = 1;
                         _lastRotation = 0;
@@ -574,6 +706,15 @@ class _BattleViewState extends State<BattleView> {
                     all: _firstPerson != null || _topDown.distance < 200,
                     hide: _camera.insideUnit,
                   ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ValueListenableBuilder(
+                  valueListenable: _frame,
+                  builder: (context, _, _) =>
+                      _RelicPots(view: _camera.view(_size), anchor: _groundOf),
                 ),
               ),
             ),
@@ -683,109 +824,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// The buttons of a phone's panels: tighter, so that a row of them fits.
-final ButtonStyle _denseButton = TextButton.styleFrom(
-  visualDensity: VisualDensity.compact,
-  padding: const EdgeInsets.symmetric(horizontal: 8),
-);
-
-/// The selected unit, its weapon and the answer to the last order, with the
-/// button that sees the battle through the unit's eyes, or goes back above,
-/// on the unit's own line, where it is found first. On a phone the panel
-/// scrolls inside the height it is given.
-class _SelectedUnit extends StatelessWidget {
-  const new({required this.aim, required this.compact});
-
-  /// The direction the eyes look along, from first person.
-  final Direction Function()? aim;
-
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final cubit = context.watch<BattleCubit>();
-    final state = cubit.state;
-    final unit = state.selected;
-    final notice = state.notice;
-    final lines = [
-      if (unit != null)
-        l10n.battleUnit(
-          unit.unitType,
-          unit.hp.toStringAsFixed(0),
-          cubit.apNow(unit)?.toStringAsFixed(1) ?? '–',
-        ),
-      // The answer to an order of the selected unit, not to another unit's.
-      if (notice != null && (unit == null || notice.unitId == unit.unitId))
-        switch (notice.refusal) {
-          null => l10n.battleOrderAccepted(l10n.battleOrderName(notice.order)),
-          final reason => l10n.battleOrderRefused(
-            l10n.battleOrderName(notice.order),
-            l10n.battleRefusal(reason),
-          ),
-        },
-    ];
-    final fromAbove = state.viewMode is TopDownMode;
-    final seeable = fromAbove && state.canSeeFrom(unit);
-    if (lines.isEmpty) return const SizedBox.shrink();
-    final style = compact ? _denseButton : null;
-    final text = Text(lines.join('\n'));
-    final views = [
-      if (seeable)
-        TextButton(
-          onPressed: cubit.enterFirstPerson,
-          style: style,
-          child: Text(l10n.battleFirstPerson),
-        ),
-      if (!fromAbove)
-        TextButton(
-          onPressed: cubit.leaveFirstPerson,
-          style: style,
-          child: Text(l10n.battleTopDown),
-        ),
-    ];
-    final content = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // On a phone the view button is on the unit's line, found first and
-        // never below the fold of the sheet.
-        if (compact)
-          Row(
-            children: [
-              Expanded(child: text),
-              ...views,
-            ],
-          )
-        else
-          text,
-        if (unit != null) WeaponPanel(unit: unit, aim: aim),
-        if (unit != null)
-          MovePanel(
-            pending: switch (state.pendingMove) {
-              final pending? when pending.unitId == unit.unitId => pending,
-              _ => null,
-            },
-            note: switch (state.arrivalNote) {
-              final note? when note.unitId == unit.unitId => note,
-              _ => null,
-            },
-            ap: cubit.apNow(unit),
-            time: cubit.battleTime,
-            onConfirm: () => unawaited(cubit.confirmMove()),
-            onCancel: cubit.cancelMove,
-          ),
-        if (unit != null && unit.private?.place == UnitPlace.deployed)
-          StoreButton(unit: unit),
-        if (!compact) ...views,
-      ],
-    );
-    return _Panel(
-      child: compact ? SingleChildScrollView(child: content) : content,
-    );
-  }
-}
-
 class _UnitLabels extends StatelessWidget {
   const new({
     required this.world,
@@ -834,6 +872,34 @@ class _UnitLabels extends StatelessWidget {
               ),
             ),
       ],
+    );
+  }
+}
+
+/// The capture pots of the section's team over the map: only the pots the host
+/// sent, which are the team's own (Q-REL-17).
+class _RelicPots extends StatelessWidget {
+  const new({required this.view, required this.anchor});
+
+  final ViewProjection view;
+  final Vector3 Function(Position at) anchor;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.watch<BattleCubit>();
+    final state = cubit.state;
+    return RelicPotLabels(
+      pots: [
+        for (final relic in state.relics)
+          ?RelicPot.of(
+            relic: relic,
+            team: state.team,
+            units: state.units.values,
+            preCheck: cubit.preCheck,
+          ),
+      ],
+      view: view,
+      anchor: anchor,
     );
   }
 }

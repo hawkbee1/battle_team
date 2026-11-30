@@ -1,0 +1,438 @@
+import 'package:battle_map/battle_map.dart';
+import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
+import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle/data/map_assets.dart';
+import 'package:battle_team/battle/data/unit_bodies.dart';
+import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:battle_team/battle/widgets/relic_pots.dart';
+import 'package:battle_team/battle/world/battle_camera.dart';
+import 'package:battle_team/battle/world/top_down_camera.dart';
+import 'package:battle_team/fog/cubit/fog_cubit.dart';
+import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/settings/cubit/settings_cubit.dart';
+import 'package:battle_team/settings/data/key_bindings.dart';
+import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_math/vector_math.dart' show Vector3;
+
+import '../../helpers/fake_host.dart';
+import '../../helpers/fake_world.dart';
+import '../../helpers/helpers.dart';
+import '../../helpers/move_previewer.dart';
+import '../../helpers/real_cubit.dart';
+
+/// An enemy 20 m west of the rifleman: in range, and on screen from above,
+/// clear of the panels.
+const _near = UnitView(
+  unitId: 'r-near',
+  unitType: 'soldier',
+  sectionId: 's-red',
+  team: 'red',
+  hp: 100,
+  maxHp: 100,
+  position: Position(48500, 6000, 3000),
+);
+
+SectionView _view({List<RelicView>? relics}) => SectionView(
+  weather: 'clear',
+  at: armedView.at,
+  section: armedView.section,
+  units: const [blueCommander, blueRifleman, blueGun, _near],
+  hqs: armedView.hqs,
+  relics: relics ?? armedView.relics,
+  world: armedView.world,
+);
+
+void main() {
+  late MapData map;
+  late UnitBodies bodies;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    map = await loadMapAsset(rootBundle, 'saint_lo_1km');
+    bodies = await loadUnitBodies(rootBundle);
+  });
+
+  group('$BattleView orders: the unit, then the action, then the place', () {
+    late FakeHost host;
+    late BattleCubit cubit;
+    late FakeWorld world;
+    late BattleCamera camera;
+    late SettingsCubit settings;
+
+    Future<void> play(WidgetTester tester, [SectionView? view]) async {
+      host = FakeHost(view: view ?? _view());
+      cubit = realCubit(host, previewer: testMovePreviewer());
+      final storage = realStorageCubit(cubit);
+      addTearDown(storage.close);
+      final fog = realFogCubit(cubit);
+      addTearDown(fog.close);
+      final alerts = realAlertsCubit(cubit);
+      addTearDown(alerts.close);
+      addTearDown(cubit.close);
+      settings = realSettings();
+      await tester.runAsync(() async {
+        cubit.start();
+        await pumpEventQueue(times: 500);
+      });
+      world = FakeWorld(map);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider<StorageCubit>.value(value: storage),
+              BlocProvider<FogCubit>.value(value: fog),
+              BlocProvider<AlertsCubit>.value(value: alerts),
+              BlocProvider<BattleCubit>.value(value: cubit),
+              BlocProvider<SettingsCubit>.value(value: settings),
+            ],
+            child: BattleView(
+              map: map,
+              bodies: bodies,
+              world: world,
+              sceneBuilder: (_, _, scene, _) {
+                camera = scene;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.runAsync(() => pumpEventQueue(times: 500));
+      await tester.pump();
+    }
+
+    /// Where the unit [id] shows on the screen now.
+    Offset onScreen(WidgetTester tester, String id) {
+      final size = tester.getSize(find.byType(BattleView));
+      return camera.view(size).project(world.drawn[id]! + Vector3(0, 3, 0))!;
+    }
+
+    /// A right-click at [at].
+    Future<void> rightClick(WidgetTester tester, Offset at) async {
+      await tester.tapAt(at, buttons: kSecondaryMouseButton);
+      await settle(tester);
+      // The menu opens with an animation.
+      await tester.pumpAndSettle();
+    }
+
+    // On the ground, clear of the side panel and of the card of the unit.
+    const ground = Offset(100, 250);
+
+    testWidgets('M7.17 a right-click lists what the chosen unit can do at '
+        'that place, with the cost of each', (tester) async {
+      await play(tester);
+      cubit.select('g-1');
+      await settle(tester);
+
+      await rightClick(tester, ground);
+
+      expect(find.text('Mortar · AP 30'), findsOneWidget);
+      expect(find.text('Go here'), findsOneWidget);
+      expect(find.text('Pound here'), findsOneWidget);
+      // Both have a cost; the mortar has a capture it cannot do here.
+      expect(find.textContaining('AP'), findsWidgets);
+      // The mortar has capture and push, with no relic here for either.
+      expect(find.text('Capture'), findsOneWidget);
+      expect(find.text('Push'), findsOneWidget);
+      expect(find.text('No relic here'), findsNWidgets(2));
+      expect(find.text('Close'), findsOneWidget);
+      expect(host.orders, isEmpty);
+    });
+
+    testWidgets('M7.17 the place menu lists the actions possible there: an '
+        'enemy under the pointer gives Fire', (tester) async {
+      await play(tester);
+      cubit.select('u-1');
+      await settle(tester);
+
+      await rightClick(tester, onScreen(tester, 'r-near'));
+
+      expect(find.text('Fire at Soldier'), findsOneWidget);
+      expect(find.text('Go here'), findsOneWidget);
+      expect(find.text('Pound here'), findsNothing);
+    });
+
+    testWidgets('M7.17 taking a line aims it there: the preview shows, '
+        'nothing is sent until Confirm', (tester) async {
+      await play(tester);
+      cubit.select('g-1');
+      await settle(tester);
+
+      await rightClick(tester, ground);
+      await tester.tap(find.text('Pound here'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(cubit.state.aiming, UnitAction.pound);
+      expect(find.text('Pound this place'), findsOneWidget);
+      expect(host.orders, isEmpty);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+      await settle(tester);
+      expect(host.orders.single, isA<FireAtPosition>());
+    });
+
+    testWidgets('M7.17 Go here previews the move with its cost; Confirm '
+        'sends it', (tester) async {
+      await play(tester);
+      cubit.select('u-1');
+      await settle(tester);
+
+      await rightClick(tester, ground);
+      await tester.tap(find.text('Go here'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(cubit.state.pendingMove, isNotNull);
+      expect(world.path, isNotNull);
+      expect(host.orders, isEmpty);
+      await tester.tap(find.text('Confirm move'));
+      await settle(tester);
+      expect(host.orders.single, isA<Move>());
+    });
+
+    testWidgets('M7.17 a long press opens the same menu', (tester) async {
+      await play(tester);
+      cubit.select('g-1');
+      await settle(tester);
+
+      await tester.longPressAt(ground);
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Go here'), findsOneWidget);
+      expect(find.text('Pound here'), findsOneWidget);
+    });
+
+    testWidgets('M7.17 a drag pans the map and opens no menu, and a long '
+        'press does not move it: they do not fight over the gesture', (
+      tester,
+    ) async {
+      await play(tester);
+      cubit.select('g-1');
+      await settle(tester);
+      final top = camera as TopDownCamera;
+      final before = top.target.clone();
+
+      await tester.dragFrom(ground, const Offset(60, 0));
+      await settle(tester);
+
+      expect(find.text('Go here'), findsNothing);
+      expect(top.target, isNot(before));
+
+      final panned = top.target.clone();
+      await tester.longPressAt(ground);
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Go here'), findsOneWidget);
+      expect(top.target, panned);
+    });
+
+    testWidgets('M7.17 Escape closes the menu and a line that is off does '
+        'nothing', (tester) async {
+      await play(tester);
+      cubit.select('u-1');
+      await settle(tester);
+
+      await rightClick(tester, ground);
+      // The rifleman captures, with no relic here: the line stays, off.
+      await tester.tap(find.text('Capture'), warnIfMissed: false);
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Go here'), findsOneWidget);
+      expect(cubit.state.aiming, isNull);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Go here'), findsNothing);
+      expect(host.orders, isEmpty);
+    });
+
+    testWidgets('M7.17 Close closes the menu', (tester) async {
+      await play(tester);
+      cubit.select('u-1');
+      await settle(tester);
+
+      await rightClick(tester, ground);
+      await tester.tap(find.text('Close'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Go here'), findsNothing);
+      expect(cubit.state.aiming, isNull);
+    });
+
+    testWidgets('M7.17 with no unit selected, a right-click opens nothing', (
+      tester,
+    ) async {
+      await play(tester);
+
+      await rightClick(tester, ground);
+      await tester.longPressAt(ground);
+      await settle(tester);
+
+      expect(find.text('Go here'), findsNothing);
+      expect(host.orders, isEmpty);
+    });
+
+    testWidgets('M7.17 the sky is no place: no menu', (tester) async {
+      await play(tester);
+      cubit.select('u-1');
+      await settle(tester);
+
+      await rightClick(tester, const Offset(400, 2));
+
+      expect(find.text('Go here'), findsNothing);
+    });
+
+    testWidgets('M7.17 the banner of the aiming says what to choose, and '
+        'which key gives up', (tester) async {
+      await play(tester);
+      cubit.select('u-1');
+      await settle(tester);
+      expect(find.textContaining('with Soldier'), findsNothing);
+
+      await tester.tap(find.byTooltip('Move'));
+      await settle(tester);
+      expect(find.text('Move with Soldier: choose a place'), findsOneWidget);
+      expect(find.text('Escape to cancel'), findsOneWidget);
+
+      await settle(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(find.textContaining('with Soldier'), findsNothing);
+
+      // The player's own key shows.
+      await settings.rebind(BattleCommand.back, LogicalKeyboardKey.keyB);
+      await tester.tap(find.byTooltip('Fire'));
+      await settle(tester);
+      expect(find.text('B to cancel'), findsOneWidget);
+    });
+
+    testWidgets('M7.17 with Fire chosen, a tap on an enemy prepares the shot '
+        'and a tap on the ground prepares nothing', (tester) async {
+      await play(tester);
+      cubit.select('u-1');
+      await tester.runAsync(() => cubit.chooseAction(UnitAction.fire));
+      await settle(tester);
+
+      await tester.tapAt(ground);
+      await settle(tester);
+      expect(cubit.state.pendingAction, isNull);
+
+      await tester.tapAt(onScreen(tester, 'r-near'));
+      await settle(tester);
+      expect(cubit.state.pendingAction, isNotNull);
+      expect(host.orders, isEmpty);
+    });
+
+    testWidgets('RELIC-05 with Capture chosen, a tap on a relic prepares the '
+        'capture; the ground prepares nothing', (tester) async {
+      await play(tester, _view(relics: [relicAt(505, 62)]));
+      cubit.select('u-1');
+      await tester.runAsync(() => cubit.chooseAction(UnitAction.capture));
+      await settle(tester);
+
+      await tester.tapAt(ground);
+      await settle(tester);
+      expect(cubit.state.pendingAction, isNull);
+      expect(world.aim!.targets.map((target) => target.id), ['relic-1']);
+
+      final size = tester.getSize(find.byType(BattleView));
+      final relic = world.surface.heightAt(505, 62);
+      final at = camera
+          .view(size)
+          .project(Vector3(505, relic, 62) + Vector3(0, 3, 0))!;
+      await tester.tapAt(at);
+      await settle(tester);
+
+      expect(cubit.state.pendingAction?.targetId, 'relic-1');
+      expect(find.text('Capture relic-1'), findsOneWidget);
+      expect(host.orders, isEmpty);
+    });
+  });
+
+  group('$BattleView capture pots', () {
+    testWidgets('decision 237 the capture pot shows to its team only: the '
+        'pot the host sent shows, a relic with none shows nothing', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final host = FakeHost(
+        view: _view(
+          relics: [
+            relicAt(505, 62, capture: const CaptureView(ap: 25, potAp: 50)),
+            // Another team may be capturing this one: the host tells this
+            // team nothing, and nothing shows.
+            relicAt(520, 62, id: 'relic-2'),
+          ],
+        ),
+      );
+      final cubit = realCubit(host);
+      final storage = realStorageCubit(cubit);
+      final fog = realFogCubit(cubit);
+      final alerts = realAlertsCubit(cubit);
+      addTearDown(() async {
+        await storage.close();
+        await fog.close();
+        await alerts.close();
+        await cubit.close();
+      });
+      await tester.runAsync(() async {
+        cubit.start();
+        await pumpEventQueue(times: 500);
+      });
+      final world = FakeWorld(map);
+      late void Function(double) tick;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider<StorageCubit>.value(value: storage),
+              BlocProvider<FogCubit>.value(value: fog),
+              BlocProvider<AlertsCubit>.value(value: alerts),
+              BlocProvider<BattleCubit>.value(value: cubit),
+              BlocProvider<SettingsCubit>.value(value: realSettings()),
+            ],
+            child: BattleView(
+              map: map,
+              bodies: bodies,
+              world: world,
+              sceneBuilder: (_, _, _, onTick) {
+                tick = onTick;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      // A frame of the scene: the labels are drawn once the view knows its
+      // size.
+      tick(0.1);
+      await tester.pump();
+
+      expect(find.byType(RelicPotLabels), findsOneWidget);
+      expect(find.text('25'), findsOneWidget);
+      expect(find.bySemanticsLabel('Capture pot of relic-1'), findsOneWidget);
+      expect(find.bySemanticsLabel('Capture pot of relic-2'), findsNothing);
+      handle.dispose();
+    });
+  });
+}

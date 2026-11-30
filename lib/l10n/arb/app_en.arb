@@ -39,21 +39,31 @@
       }
     }
   },
-  "battleHelp": "Drag to pan · scroll or pinch to zoom · {left}/{right} or two fingers to turn · tap one of your units, then tap the ground to move it · tap an enemy to target it, then Fire",
+  "battleHelp": "Drag to pan · scroll or pinch to zoom · {left}/{right} or two fingers to turn · tap one of your units, choose an action, then the place or the target · right-click or long press: the actions at a place",
   "@battleHelp": {
     "description": "How to use the battle view; the keys that turn it are the player's",
     "placeholders": {
-      "left": {"type": "String"},
-      "right": {"type": "String"}
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      }
     }
   },
-  "battleHelpFirstPerson": "Drag to look · {left}/{right} or arrow keys to turn · tap the ground to move there · Fire shoots where the reticle points · {back} or the button to go back to the top-down view",
+  "battleHelpFirstPerson": "Drag to look · {left}/{right} or arrow keys to turn · choose Move, then tap the ground to go there · Fire shoots where the reticle points · {back} or the eye button to go back to the top-down view",
   "@battleHelpFirstPerson": {
     "description": "How to use the battle view seen through a unit's eyes; the keys that turn it and go back are the player's",
     "placeholders": {
-      "left": {"type": "String"},
-      "right": {"type": "String"},
-      "back": {"type": "String"}
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      },
+      "back": {
+        "type": "String"
+      }
     }
   },
   "battleUnit": "{type} · HP {hp} · AP {ap}",
@@ -96,30 +106,30 @@
   "@battleCentre": {
     "description": "Looks at the section's units again"
   },
-  "battleOrderName": "{order, select, move{move} deploy{deploy} store{store} recall{recall} fire{fire} fireAtPosition{fire at position} fireAimed{aimed fire} reload{reload} swap{swap} move_hq{HQ move} buy_unit{unit purchase} buy_weapon{weapon purchase} other{order}}",
+  "battleOrderName": "{order, select, move{move} deploy{deploy} store{store} recall{recall} fire{fire} fireAtPosition{fire at position} fireAimed{aimed fire} reload{reload} swap{swap} move_hq{HQ move} buy_unit{unit purchase} buy_weapon{weapon purchase} capture{capture} push{push} repair{repair} heal{heal} observe{observe} build{build} other{order}}",
   "@battleOrderName": {
     "description": "An order, as a word, in the host's answer to it",
     "placeholders": {
       "order": {}
     }
   },
-  "battleFirstPerson": "View from unit",
-  "@battleFirstPerson": {
-    "description": "Sees the battle through the eyes of the selected unit"
-  },
-  "battleTopDown": "Top-down view",
-  "@battleTopDown": {
-    "description": "Goes back from a unit's eyes to the view from above"
-  },
   "battleOverlayHide": "Hide {overlay}",
   "@battleOverlayHide": {
     "description": "Tooltip of a battle toolbar button that masks or shows one overlay",
-    "placeholders": {"overlay": {"type": "String"}}
+    "placeholders": {
+      "overlay": {
+        "type": "String"
+      }
+    }
   },
   "battleOverlayShow": "Show {overlay}",
   "@battleOverlayShow": {
     "description": "Tooltip of a battle toolbar button that masks or shows one overlay",
-    "placeholders": {"overlay": {"type": "String"}}
+    "placeholders": {
+      "overlay": {
+        "type": "String"
+      }
+    }
   },
   "battleOverlayStatus": "the status",
   "@battleOverlayStatus": {
@@ -185,18 +195,6 @@
       }
     }
   },
-  "battleFire": "Fire",
-  "@battleFire": {
-    "description": "Fires at the target, or toward the reticle from first person"
-  },
-  "battleFireAtPosition": "Fire at position",
-  "@battleFireAtPosition": {
-    "description": "Fires at a ground position the next tap chooses"
-  },
-  "battleReload": "Reload",
-  "@battleReload": {
-    "description": "Reloads the weapon"
-  },
   "battleSwapTo": "Swap to {weapon}",
   "@battleSwapTo": {
     "description": "Takes a spare weapon from the section's storage",
@@ -215,16 +213,12 @@
       }
     }
   },
-  "battleRefusal": "{code, select, out_of_range{Out of range} target_not_seen{No target in sight} no_weapon{No weapon} empty_magazine{Magazine empty, reload} not_loaded{Not loaded, reload} not_enough_ap{Not enough AP} not_in_actions{This unit cannot do that} outside_radius{Too far from the relic} already_owned{Your team owns it already} not_indirect{This weapon cannot fire at a position} position_not_seen{That position is not in sight} not_aimed{This weapon is not aimed from first person} cannot_hit_flying{This weapon cannot hit flying targets} not_allowed{This unit cannot use that weapon} not_in_storage{No such weapon in storage} not_at_storage{Not next to the storage place} not_on_field{The unit is not on the field} unknown_target{Unknown target} not_stored{The unit is not in storage} is_prisoner{A prisoner cannot be deployed} section_locked{The section is locked} blocked_by_enemy{An enemy is near the portal} never_stored{This unit is never stored} carries_units{Unload the passengers first} already_recalled{Already recalled} no_room{No room for one more unit} arrival_blocked{An enemy is near the portal} not_enough_money{Not enough money} test_units_off{Test units are not allowed in this battle} unknown_type{Unknown unit type} not_for_sale{Not for sale} no_path{No way leads there} off_map{That is off the map} occupied{The place is taken} other{{code}}}",
+  "battleRefusal": "{code, select, out_of_range{Out of range} target_not_seen{No target in sight} no_weapon{No weapon} empty_magazine{Magazine empty, reload} not_loaded{Not loaded, reload} not_enough_ap{Not enough AP} not_in_actions{This unit cannot do that} outside_radius{Too far from the relic} already_owned{Your team owns it already} not_indirect{This weapon cannot fire at a position} position_not_seen{That position is not in sight} not_aimed{This weapon is not aimed from first person} cannot_hit_flying{This weapon cannot hit flying targets} not_allowed{This unit cannot use that weapon} not_in_storage{No such weapon in storage} not_at_storage{Not next to the storage place} not_on_field{The unit is not on the field} unknown_target{Unknown target} not_stored{The unit is not in storage} is_prisoner{A prisoner cannot be deployed} section_locked{The section is locked} blocked_by_enemy{An enemy is near the portal} never_stored{This unit is never stored} carries_units{Unload the passengers first} already_recalled{Already recalled} no_room{No room for one more unit} arrival_blocked{An enemy is near the portal} not_enough_money{Not enough money} test_units_off{Test units are not allowed in this battle} unknown_type{Unknown unit type} not_for_sale{Not for sale} no_path{No way leads there} off_map{That is off the map} occupied{The place is taken} build_later{Choosing what to build comes later} no_relic_here{No relic here} target_not_friendly{Only a friend} target_is_hq{Not the HQ} not_owner{Not your team’s relic} pot_full{The pot is full} enemy_in_radius{An enemy is near the relic} too_few_pushers{Too few pushers} too_far{Too far} unknown_relic{Unknown relic} other{{code}}}",
   "@battleRefusal": {
     "description": "Why an order is refused, as the host or the pre-check says it",
     "placeholders": {
       "code": {}
     }
-  },
-  "battleHelpFireAtPosition": "Tap the ground to fire there · press the button again or Esc to cancel",
-  "@battleHelpFireAtPosition": {
-    "description": "Shown while the next tap on the ground fires"
   },
   "storageOpen": "Storage ({stored}/{max})",
   "@storageOpen": {
@@ -876,5 +870,253 @@
     "placeholders": {
       "type": {}
     }
+  },
+  "battleActionName": "{action, select, move{Move} fire{Fire} pound{Pound} reload{Reload} capture{Capture} push{Push} build{Build} repair{Repair} heal{Heal} observe{Observe} view{Unit view} store{Store} other{{action}}}",
+  "@battleActionName": {
+    "description": "An action of a unit's bar: its name, the tooltip and the accessibility label of its icon (M7 Issue 17)",
+    "placeholders": {
+      "action": {}
+    }
+  },
+  "battleActionOff": "{action}: {reason}",
+  "@battleActionOff": {
+    "description": "The tooltip of an action the unit cannot do now: its name and why",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "battleActionBar": "Actions of {unit}",
+  "@battleActionBar": {
+    "description": "The accessibility label of the bar of the selected unit's actions",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "battleAim": "{kind, select, place{{action} with {unit}: choose a place} unit{{action} with {unit}: choose a unit} relic{{action} with {unit}: choose a relic} other{{action} with {unit}}}",
+  "@battleAim": {
+    "description": "The banner of the aiming mode: what the player is asked to choose",
+    "placeholders": {
+      "kind": {},
+      "action": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "battleAimCancel": "{key} to cancel",
+  "@battleAimCancel": {
+    "description": "Reminds the key that gives up the aiming",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCardHp": "HP {hp} / {max}",
+  "@unitCardHp": {
+    "description": "The hit points of the selected unit, in its card",
+    "placeholders": {
+      "hp": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCardAp": "AP {ap} / {max}",
+  "@unitCardAp": {
+    "description": "The AP of the selected unit, in its card",
+    "placeholders": {
+      "ap": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCardWaiting": "Orders waiting",
+  "@unitCardWaiting": {
+    "description": "Title of the orders of the selected unit that wait for its weapon (Q-CBT-41)"
+  },
+  "unitCardWaitingIn": "in {time}",
+  "@unitCardWaitingIn": {
+    "description": "When an order that waits for the weapon runs",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCardWaitingNote": "It waits for its weapon, not for AP.",
+  "@unitCardWaitingNote": {
+    "description": "Why an order waits (Q-CBT-41, decision 245)"
+  },
+  "orderPreviewTitle": "{action, select, fire{Fire at {target}} pound{Pound this place} capture{Capture {target}} push{Push {target}} repair{Repair {target}} heal{Heal {target}} observe{Observe} other{{target}}}",
+  "@orderPreviewTitle": {
+    "description": "The title of the preview of an order that is not a move",
+    "placeholders": {
+      "action": {},
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPreviewDistance": "Distance {metres} m",
+  "@orderPreviewDistance": {
+    "description": "How far the target of the previewed order is",
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPreviewCost": "Cost {ap} AP ({have} now)",
+  "@orderPreviewCost": {
+    "description": "The AP cost of the previewed order against the unit's AP",
+    "placeholders": {
+      "ap": {
+        "type": "String"
+      },
+      "have": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPreviewImpact": "Impact zone: {metres} m",
+  "@orderPreviewImpact": {
+    "description": "The radius a pound hits around the aimed place",
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPreviewConfirm": "Confirm",
+  "@orderPreviewConfirm": {
+    "description": "Sends the previewed order"
+  },
+  "orderPreviewCancel": "Cancel",
+  "@orderPreviewCancel": {
+    "description": "Gives up the previewed order"
+  },
+  "placeMenuTitle": "{unit} · AP {ap}",
+  "@placeMenuTitle": {
+    "description": "The header of the place menu: the chosen unit and its AP",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "ap": {
+        "type": "String"
+      }
+    }
+  },
+  "placeMenuItem": "{action, select, move{Go here} pound{Pound here} fire{Fire at {target}} capture{Capture} push{Push} repair{Repair {target}} heal{Heal {target}} other{{action}}}",
+  "@placeMenuItem": {
+    "description": "A line of the place menu: an action at the place the player pressed",
+    "placeholders": {
+      "action": {},
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "placeMenuCost": "{ap} AP",
+  "@placeMenuCost": {
+    "description": "The AP cost of a line of the place menu",
+    "placeholders": {
+      "ap": {
+        "type": "String"
+      }
+    }
+  },
+  "placeMenuClose": "Close",
+  "@placeMenuClose": {
+    "description": "Closes the place menu"
+  },
+  "placeMenuLabel": "Actions at this place",
+  "@placeMenuLabel": {
+    "description": "The accessibility label of the place menu"
+  },
+  "relicPot": "Your team's pot {ap} / {pot} AP",
+  "@relicPot": {
+    "description": "How full the capture pot of the section's team is (RELIC-05, Q-REL-17)",
+    "placeholders": {
+      "ap": {
+        "type": "String"
+      },
+      "pot": {
+        "type": "String"
+      }
+    }
+  },
+  "relicPotOrders": "{count, plural, =0{The pot is full} =1{1 more capture order} other{{count} more capture orders}}",
+  "@relicPotOrders": {
+    "description": "How many capture orders fill the pot",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relicPotEnds": "Yours in {time}, unless an enemy comes within {metres} m",
+  "@relicPotEnds": {
+    "description": "When the full capture pot makes the relic the team's (RELIC-08)",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
+  "relicPotUnits": "Your units within {metres} m: {count}",
+  "@relicPotUnits": {
+    "description": "The section's units near a relic",
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relicPotEnemies": "Enemies seen within {metres} m: {count}",
+  "@relicPotEnemies": {
+    "description": "The enemies the section sees near a relic (decision 237)",
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relicPotLabel": "Capture pot of {relic}",
+  "@relicPotLabel": {
+    "description": "The accessibility label of a relic's capture pot",
+    "placeholders": {
+      "relic": {
+        "type": "String"
+      }
+    }
+  },
+  "battlePhoneHint": "Long press on the map: the actions at that place",
+  "@battlePhoneHint": {
+    "description": "A reminder under the actions on a phone"
   }
 }

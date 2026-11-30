@@ -8,6 +8,9 @@ import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/data/map_assets.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
+import 'package:battle_team/battle/orders/action_bar.dart';
+import 'package:battle_team/battle/orders/place_menu.dart';
+import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
@@ -40,6 +43,26 @@ import '../../helpers/shop_cubit.dart';
 import '../../helpers/storage_cubit.dart';
 
 class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit;
+
+/// An enemy 20 m west of the commander, on screen from above and clear of the
+/// side panel on the right.
+const _enemyNearby = UnitView(
+  unitId: 'r-1',
+  unitType: 'soldier',
+  sectionId: 's-red',
+  team: 'red',
+  hp: 100,
+  maxHp: 100,
+  position: Position(48500, 5500, 3000),
+);
+
+/// The bar of a unit with the actions the tests press.
+const _slots = [
+  ActionSlot(UnitAction.move),
+  ActionSlot(UnitAction.fire),
+  ActionSlot(UnitAction.view),
+  ActionSlot(UnitAction.store),
+];
 
 const _playing = BattleState(
   status: BattleStatus.playing,
@@ -92,6 +115,12 @@ void main() {
     bodies = await loadUnitBodies(rootBundle);
     registerFallbackValue(const Position(0, 0, 0));
     registerFallbackValue(blueCommander);
+    registerFallbackValue(UnitAction.move);
+    registerFallbackValue(const StoredNow());
+    registerFallbackValue(const AimPoint());
+    registerFallbackValue(
+      const PlaceOption(action: UnitAction.move, point: AimPoint()),
+    );
   });
 
   group(BattleView, () {
@@ -135,14 +164,25 @@ void main() {
       // The weapon panel of M7.5 asks the cubit what the buttons may do; these
       // tests are about the view, so nothing may fire.
       when(() => cubit.shots).thenAnswer((_) => const Stream.empty());
-      when(cubit.checkFire)
-          .thenReturn(const PreCheckRefused(PreCheckRefusal.targetNotSeen));
-      when(cubit.checkFireAimed)
-          .thenReturn(const PreCheckRefused(PreCheckRefusal.noWeapon));
-      when(cubit.checkFireAtPosition)
-          .thenReturn(const PreCheckRefused(PreCheckRefusal.noWeapon));
-      when(cubit.checkReload)
-          .thenReturn(const PreCheckRefused(PreCheckRefusal.noWeapon));
+      // The unit card and its bar ask the cubit what the actions may do;
+      // these tests are about the view, so the bar is empty unless a test
+      // gives it slots.
+      when(() => cubit.actionBar(store: any(named: 'store')))
+          .thenReturn(const []);
+      when(() => cubit.aimOverlay).thenReturn(null);
+      when(() => cubit.preCheck).thenReturn(testPreCheck());
+      when(cubit.escape).thenReturn(null);
+      when(cubit.confirm).thenAnswer((_) async {});
+      when(() => cubit.chooseAction(any())).thenAnswer((_) async {});
+      when(() => cubit.aimAt(any())).thenAnswer((_) async {});
+      when(
+        () => cubit.placeOptions(
+          any(),
+          unitAt: any(named: 'unitAt'),
+          relicAt: any(named: 'relicAt'),
+        ),
+      ).thenReturn(const []);
+      when(() => cubit.choosePlaceOption(any())).thenAnswer((_) async {});
       when(() => cubit.swappableWeapons).thenReturn(const []);
       when(() => cubit.magazineOf(any())).thenReturn(10);
     });
@@ -410,26 +450,35 @@ void main() {
       });
 
       testWidgets(
-        'the selected unit spans the width over the toolbar, its view button '
-        'on its first line, clear of the gesture bar',
+        'the selected unit spans the width over the toolbar, its action bar '
+        'under its card, clear of the gesture bar',
         (tester) async {
           when(() => cubit.state).thenReturn(_fromAbove);
+          when(() => cubit.actionBar(store: any(named: 'store')))
+              .thenReturn(_slots);
           await pumpPhone(tester);
 
-          final view = tester.getRect(find.text('View from unit'));
-          final unit = tester.getRect(find.textContaining('HP 200 · AP 30.0'));
+          final view = tester.getRect(find.byTooltip('Unit view'));
+          final unit = tester.getRect(find.text('HP 200 / 200'));
           final units = tester.getRect(find.text('Units'));
           // Above the toolbar (56) and the gesture bar (40).
           expect(view.bottom, lessThanOrEqualTo(800 - 56 - 40));
-          expect(view.top, lessThan(unit.bottom + 1));
+          expect(view.top, greaterThan(unit.bottom));
           // Under the units, which stack at the top.
           expect(units.bottom, lessThan(unit.top));
+          // The reminder of the long press is there, on a phone.
+          expect(
+            find.text('Long press on the map: the actions at that place'),
+            findsOneWidget,
+          );
         },
       );
 
       testWidgets('the side panel stacks at the top with its tabs, the unit '
           'panel stays in the sheet at the bottom', (tester) async {
         when(() => cubit.state).thenReturn(_fromAbove);
+        when(() => cubit.actionBar(store: any(named: 'store')))
+            .thenReturn(_slots);
         await pumpPhone(tester);
         snapshots.add(
           const BattleSnapshot(
@@ -452,7 +501,7 @@ void main() {
         );
         await tester.runAsync(pumpEventQueue);
         await tester.pump();
-        expect(find.text('View from unit'), findsOneWidget);
+        expect(find.byTooltip('Unit view'), findsOneWidget);
         // The tab bar is at the top, over the unit's sheet.
         final tabs = tester.getRect(find.widgetWithText(Tab, 'Units (1/5)'));
         expect(tabs.bottom, lessThan(400));
@@ -463,7 +512,7 @@ void main() {
         // No taller than a third of the screen, from the top.
         expect(deploy.bottom, lessThan(800 * 0.45));
         // The unit's sheet is still there.
-        expect(find.text('View from unit'), findsOneWidget);
+        expect(find.byTooltip('Unit view'), findsOneWidget);
 
         // The shop takes the same panel.
         await tester.tap(find.text('Shop'));
@@ -471,7 +520,7 @@ void main() {
         final shop = tester.getRect(find.text('Waiting for the host’s list…'));
         expect(shop.bottom, lessThan(800 * 0.45));
         expect(find.text('Deploy'), findsNothing);
-        expect(find.text('View from unit'), findsOneWidget);
+        expect(find.byTooltip('Unit view'), findsOneWidget);
       });
     });
 
@@ -510,20 +559,81 @@ void main() {
       verify(() => cubit.select(null)).called(1);
     });
 
-    testWidgets('M7.8 a tap on the ground previews the selected unit move; '
-        'nothing is sent by it', (tester) async {
+    testWidgets('M7.17 a tap on the ground sends no order and prepares none: '
+        'no action is chosen', (tester) async {
       when(() => cubit.state)
           .thenReturn(_playing.copyWith(selectedId: () => 'c-1'));
       await pump(tester);
 
       await tester.tapAt(const Offset(600, 500));
-      final to =
-          verify(() => cubit.previewMoveTo(captureAny())).captured.single
-              as Position;
-      expect(to.y, greaterThan(blueCommander.position!.y));
+
+      verifyNever(() => cubit.previewMoveTo(any()));
+      verifyNever(() => cubit.moveSelectedTo(any()));
+      verifyNever(() => cubit.aimAt(any()));
+      verifyNever(() => cubit.select(any()));
+    });
+
+    testWidgets('M7.17 with Move chosen a tap on the ground aims it there; '
+        'nothing is sent by it', (tester) async {
+      when(() => cubit.state).thenReturn(
+        _playing.copyWith(
+          selectedId: () => 'c-1',
+          aiming: () => UnitAction.move,
+        ),
+      );
+      await pump(tester);
+
+      await tester.tapAt(const Offset(600, 500));
+      final point =
+          verify(() => cubit.aimAt(captureAny())).captured.single as AimPoint;
+      expect(point.place!.y, greaterThan(blueCommander.position!.y));
 
       verifyNever(() => cubit.moveSelectedTo(any()));
       verifyNever(() => cubit.select(any()));
+    });
+
+    testWidgets('M7.17 with an action that needs a unit, a tap on the ground '
+        'is no aim, and a tap on an enemy is', (tester) async {
+      when(() => cubit.state).thenReturn(
+        _playing.copyWith(
+          units: {'c-1': blueCommander, 'r-1': _enemyNearby},
+          selectedId: () => 'c-1',
+          aiming: () => UnitAction.fire,
+        ),
+      );
+      await pump(tester);
+
+      await tester.tapAt(const Offset(600, 500));
+      verifyNever(() => cubit.aimAt(any()));
+
+      await tester.tapAt(onScreen(tester, 'r-1'));
+      final point =
+          verify(() => cubit.aimAt(captureAny())).captured.single as AimPoint;
+      expect(point.unitId, 'r-1');
+    });
+
+    testWidgets('M7.17 with Fire chosen a tap on a unit of the section selects '
+        'it, and with Heal chosen aims at it', (tester) async {
+      when(() => cubit.state).thenReturn(
+        _playing.copyWith(
+          selectedId: () => 'c-1',
+          aiming: () => UnitAction.fire,
+        ),
+      );
+      await pump(tester);
+      await tester.tapAt(onScreen(tester, 'c-1'));
+      verify(() => cubit.select(null)).called(1);
+
+      when(() => cubit.state).thenReturn(
+        _playing.copyWith(
+          selectedId: () => 'c-1',
+          aiming: () => UnitAction.heal,
+        ),
+      );
+      await tester.tapAt(onScreen(tester, 'c-1'));
+      final point =
+          verify(() => cubit.aimAt(captureAny())).captured.single as AimPoint;
+      expect(point.unitId, 'c-1');
     });
 
     testWidgets('the centre button of a unit selects it, and centres the '
@@ -624,7 +734,8 @@ void main() {
 
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
 
-        verify(() => cubit.toggleHqMove()).called(1);
+        // The cubit gives up what is under way, one step at a time.
+        verify(cubit.escape).called(1);
         verifyNever(() => cubit.select(any()));
       });
     });
@@ -725,7 +836,7 @@ void main() {
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
 
-      verify(() => cubit.cancelMove()).called(1);
+      verify(cubit.escape).called(1);
       verifyNever(() => cubit.select(any()));
     });
 
@@ -753,10 +864,9 @@ void main() {
       );
       await pump(tester);
 
-      expect(
-        find.textContaining('commander · HP 200 · AP 30.0'),
-        findsOneWidget,
-      );
+      expect(find.text('Commander'), findsOneWidget);
+      expect(find.text('HP 200 / 200'), findsOneWidget);
+      expect(find.text('AP 30 / 30'), findsOneWidget);
       expect(find.textContaining('move accepted'), findsOneWidget);
     });
 
@@ -776,7 +886,7 @@ void main() {
       );
       await pump(tester);
 
-      expect(find.textContaining('HP 200 · AP –'), findsOneWidget);
+      expect(find.text('AP – / 30'), findsOneWidget);
       expect(
         find.textContaining('move refused: Not enough AP'),
         findsOneWidget,
@@ -948,15 +1058,17 @@ void main() {
       expect(find.text('Rifle · 100 w€'), findsOneWidget);
     });
 
-    testWidgets('M7.6 the selected unit on the field has a store button', (
-      tester,
-    ) async {
+    testWidgets('M7.6 the bar of the selected unit on the field has a store '
+        'icon that says what it does, and presses it', (tester) async {
       when(() => cubit.state)
           .thenReturn(_playing.copyWith(selectedId: () => 'c-1'));
+      when(() => cubit.actionBar(store: any(named: 'store')))
+          .thenReturn(_slots);
       await pump(tester);
 
-      // One in the Units tab, one on the unit's panel.
-      expect(find.textContaining('Recall'), findsNWidgets(2));
+      // One in the Units tab, one in the bar of the unit, as a tooltip.
+      expect(find.textContaining('Recall'), findsOneWidget);
+      expect(find.byTooltip('Recall (6.0 h)'), findsOneWidget);
     });
 
     testWidgets(
@@ -1059,7 +1171,7 @@ void main() {
         await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
 
-        verify(() => cubit.select(null)).called(1);
+        verify(cubit.escape).called(1);
         expect(find.text('commander'), findsOneWidget);
         expect(find.text('soldier'), findsNothing);
       },
@@ -1104,7 +1216,7 @@ void main() {
         expect(eyes().yaw, yaw);
         await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
         expect(eyes().yaw, isNot(yaw));
-        expect(find.textContaining('B or the button'), findsOneWidget);
+        expect(find.textContaining('B or the eye button'), findsOneWidget);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         verifyNever(() => cubit.leaveFirstPerson());
@@ -1248,6 +1360,20 @@ void main() {
         },
       );
 
+      testWidgets('M7.17 Escape from a unit gives up an aiming before it goes '
+          'back above', (tester) async {
+        await enter(tester);
+        await show(
+          tester,
+          _fromCommander.copyWith(aiming: () => UnitAction.move),
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+
+        verify(cubit.escape).called(1);
+        verifyNever(() => cubit.leaveFirstPerson());
+      });
+
       testWidgets('decision 5 Escape goes back above and keeps the unit', (
         tester,
       ) async {
@@ -1261,11 +1387,19 @@ void main() {
       });
 
       testWidgets(
-        'decision 5 a tap on the ground orders the same move from the eyes',
+        'decision 5 with Move chosen a tap on the ground orders the same move '
+        'from the eyes, and with no action it orders nothing',
         (tester) async {
           await enter(tester);
 
           // Below the horizon, ahead of the eyes, above the panels.
+          await tester.tapAt(const Offset(400, 360));
+          verifyNever(() => cubit.moveSelectedTo(any()));
+
+          await show(
+            tester,
+            _fromCommander.copyWith(aiming: () => UnitAction.move),
+          );
           await tester.tapAt(const Offset(400, 360));
 
           final to =
@@ -1308,26 +1442,40 @@ void main() {
       });
 
       testWidgets(
-        'M7.4 the unit panel offers the view from the unit and the way back',
+        'M7.4 the bar offers the view from the unit, pressed from its eyes',
         (tester) async {
-          when(() => cubit.enterFirstPerson()).thenReturn(null);
-          when(() => cubit.leaveFirstPerson()).thenReturn(null);
+          when(() => cubit.actionBar(store: any(named: 'store')))
+              .thenReturn(_slots);
           when(() => cubit.state).thenReturn(_fromAbove);
           await pump(tester);
 
-          expect(find.text('Top-down view'), findsNothing);
-          await tester.tap(find.text('View from unit'));
-          verify(() => cubit.enterFirstPerson()).called(1);
+          await tester.tap(find.byTooltip('Unit view'));
+          verify(() => cubit.chooseAction(UnitAction.view)).called(1);
+          expect(
+            tester
+                .widget<IconButton>(
+                  find.widgetWithIcon(IconButton, Icons.visibility),
+                )
+                .isSelected,
+            isFalse,
+          );
 
           await show(tester, _fromCommander);
 
-          expect(find.text('View from unit'), findsNothing);
-          // The AP between updates stays on the unit panel.
-          expect(find.textContaining('HP 200 · AP 30.0'), findsOneWidget);
+          // The AP between updates stays on the unit card.
+          expect(find.text('HP 200 / 200'), findsOneWidget);
           expect(find.textContaining('Drag to look'), findsOneWidget);
           expect(find.textContaining('Drag to pan'), findsNothing);
-          await tester.tap(find.text('Top-down view'));
-          verify(() => cubit.leaveFirstPerson()).called(1);
+          expect(
+            tester
+                .widget<IconButton>(
+                  find.widgetWithIcon(IconButton, Icons.visibility),
+                )
+                .isSelected,
+            isTrue,
+          );
+          await tester.tap(find.byTooltip('Unit view'));
+          verify(() => cubit.chooseAction(UnitAction.view)).called(1);
         },
       );
 
@@ -1342,22 +1490,26 @@ void main() {
         );
         await pump(tester);
 
-        expect(find.textContaining('soldier · HP 100'), findsOneWidget);
-        expect(find.text('View from unit'), findsNothing);
-        expect(find.text('Top-down view'), findsNothing);
+        expect(find.text('Soldier'), findsOneWidget);
+        expect(find.text('HP 100 / 100'), findsOneWidget);
+        // No bar: only the storage panel acts on a stored unit.
+        expect(find.byTooltip('Unit view'), findsNothing);
       });
 
       testWidgets('M7.4 the buttons and the help are in French', (
         tester,
       ) async {
+        when(() => cubit.actionBar(store: any(named: 'store')))
+            .thenReturn(_slots);
         when(() => cubit.state).thenReturn(_fromAbove);
         await pump(tester, locale: const Locale('fr'));
-        expect(find.text("Vue depuis l'unité"), findsOneWidget);
+        expect(find.byTooltip('Vue de l’unité'), findsOneWidget);
         expect(find.textContaining('Glisser pour déplacer'), findsOneWidget);
 
         await show(tester, _fromCommander);
 
-        expect(find.text('Vue de dessus'), findsOneWidget);
+        expect(find.text('Commandant'), findsOneWidget);
+        expect(find.text('PV 200 / 200'), findsOneWidget);
         expect(find.textContaining('Glisser pour regarder'), findsOneWidget);
       });
 
