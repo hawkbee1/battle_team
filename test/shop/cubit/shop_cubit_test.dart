@@ -300,7 +300,7 @@ void main() {
       see([blueCommander]);
 
       await cubit.buyUnit('tank');
-      await cubit.buyWeapon('artillery');
+      await cubit.buyWeapon('mortar');
 
       verifyNever(() => repository.send(any()));
       expect(cubit.state.notice, isNull);

@@ -37,8 +37,8 @@ abstract final class SoundBank {
     'commander',
     'soldier',
     'engineer',
-    'scout',
     'medic',
+    'mortar',
     'radio',
   };
 
@@ -47,7 +47,7 @@ abstract final class SoundBank {
     Sound.move => onFoot.contains(cue.subject) ? 'foot' : 'vehicle',
     Sound.shot => switch (cue.subject) {
       'machine_gun' => 'machine_gun',
-      'anti_tank' || 'anti_air' || 'artillery' => 'cannon',
+      'anti_tank' || 'anti_air' || 'mortar' => 'cannon',
       'explosive' => 'blast',
       _ => 'rifle',
     },

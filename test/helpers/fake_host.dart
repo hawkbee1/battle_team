@@ -61,16 +61,16 @@ const blueRifleman = UnitView(
   ),
 );
 
-/// The blue section's artillery, 5 m from the HQ: it fires at positions.
+/// The blue section's mortar, 5 m from the HQ: it fires at positions.
 const blueGun = UnitView(
   unitId: 'g-1',
-  unitType: 'artillery',
+  unitType: 'mortar',
   sectionId: 's-blue',
   team: 'blue',
   hp: 100,
   maxHp: 100,
   position: Position(50500, 6000, 3000),
-  weapon: 'artillery',
+  weapon: 'mortar',
   private: UnitPrivate(
     sightRangeM: 60,
     place: UnitPlace.deployed,
