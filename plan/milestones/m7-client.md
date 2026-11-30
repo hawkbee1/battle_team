@@ -10,7 +10,8 @@ Each issue below is one agent work session (hawkbee `docs/battle_team/`).
 | `battle_team` (the app) | The battle screen grown from the playtest, accounts, orders, fog, chat. | — |
 | `battle_client` | The order pre-check for display (stack decision 8), logging. | M6 |
 | `battle_rules`, `battle_host` | The AP recovery delay (decision 238), the test unit (decision 239), the chat and ping messages. | M3, M5 |
-| `battle_protocol` | Pings, map markers, team chat (Issue 10). | M5 |
+| `battle_protocol` | Pings, map markers, team chat (Issue 10); orders waiting only for their weapon (Issue 15). | M5 |
+| `battle_stats`, `battle_backend` | The players' battle log (Issue 18). | M5 |
 
 ## Conventions
 - Those of M5 and M6 (`milestones/m5-simulation-host.md`, `milestones/m6-networking.md`): one repository per package, 100 % line coverage, numbers only in `plan/data`, rule IDs in test names, ports and adapters, sizes against estimates for new messages, nothing hidden leaves the host, a client is never trusted.
@@ -120,7 +121,7 @@ Packages: `battle_client` (pre-check), `battle_team`.
 Depends on: 1 (and 2 for fast testing).
 
 - The order pre-check of stack decision 8, in `battle_client` (as M6.7 planned): before sending a move, the path and its AP cost from `battle_rules` on the client's map data, for display only.
-- The preview drawn before confirming; the moving unit keeps gliding to its arrival (decision 236); the cost against the unit's AP, and the wait COMBAT-06 implies when AP run short. A destination taken by a unit the section sees is shown as refused before sending (MAP-50); the pre-check knows nothing of unseen units.
+- The preview drawn before confirming; the moving unit keeps gliding to its arrival (decision 236); the cost against the unit's AP, and a move beyond them shown refused (COMBAT-06). A destination taken by a unit the section sees is shown as refused before sending (MAP-50); the pre-check knows nothing of unseen units.
 - The host's answer wins: a divergence is shown, not argued.
 
 Acceptance criteria:
@@ -186,6 +187,60 @@ Depends on: 9 (fog and units drawn as they will be).
 Acceptance criteria:
 - P-05 and P-06 committed in `performance-tests.md` with the reference device named; `stack/04`'s risk paragraph replaced by measurements.
 
+## Issue 15: A unit spends only the AP it has
+Rules: COMBAT-06, MAP-20, HQ-14; decisions 228, 245; Q-CBT-41 (assumed: an order may still wait for its weapon, never for AP).
+Packages: `battle_rules`, `battle_host`, `battle_protocol`, `battle_client`, `battle_backend` (vendored copies), `battle_team` (app texts).
+Depends on: nothing.
+
+- An order that costs more AP than the unit has when it is given is refused, with one refusal code: shots, role actions, capture and push contributions, pick-ups, deploys, moves and the HQ's moves. No order waits for AP; a move no longer goes on at the recovery rate once the AP run out.
+- An order may still wait for its weapon (rate of fire, reload): `UnitPrivate.waiting` keeps only those.
+- `OrderPreCheck` refuses the same orders for display; the AI agents (`ModelAgent`'s prompt, `NearestEnemyAgent`, the server-managed units' fire check) expect the refusal instead of the wait.
+
+Acceptance criteria:
+- A soldier with 30 AP is refused a 31 m move on grass and accepted a 30 m one; with 4 AP it is refused a 5 AP shot, and accepted once it has recovered one AP.
+- A shot that waits for its weapon still shows in `waiting` and runs.
+- The pre-check and the host refuse the same orders on scripted cases.
+
+## Issue 16: The mortar and the motorbike scout
+Rules: decisions 242, 243, 244; COMBAT-55; UNIT-34, UNIT-38; Q-UNIT-28, Q-UNIT-29.
+Packages: `battle_team` (`plan/data`, app), `battle_rules`, `battle_host`, `battle_protocol`, `battle_stats`, `battle_client` (tests and samples that name the artillery unit).
+Depends on: 15 (one package at a time).
+
+- `data/units.yaml`: the artillery type's unit is the **mortar**, on foot, not tracked, with a `mortar` weapon (bombard, splash) and no `anti_tank`; the **scout** rides a motorbike (`wheeled`). Their numbers are suggested defaults, tuned in testing (designer, 2026-11-30).
+- Pounding is one `FireAtPosition` per order (decision 244): no standing order.
+- The app draws and sounds the mortar and the scout with the models it has until their own exist.
+
+Acceptance criteria:
+- The data loads and validates; every package's tests pass on the real files.
+- A mortar pounds a place on a testing battle: one shot, splash and crater.
+
+## Issue 17: Orders: the unit, then the action, then the place
+Rules: decisions 3, 237, 244, 245; UNIT-38; COMBAT-06; the approved mockups (designer, 2026-11-30).
+Package: `battle_team`.
+Depends on: 15, 16.
+
+- Choosing a unit shows a short card (HP, AP, weapon) and a bar of its own actions only: move, fire, pound (the mortar), the `actions` of its type, unit view and store. **Actions are icons**, each with its name as a tooltip and an accessibility label; an action the unit's AP or state can't pay for is off and says why (the pre-check).
+- Choosing an action puts the map in an aiming mode: range, valid targets, how far the AP reach and the cost under the pointer, then a preview to confirm, or Escape to cancel. A plain tap on the ground no longer gives an order.
+- A right-click (web, desktop) or a long press (phone) on the map opens the chosen unit's actions possible at that place.
+- Shown at last: an order waiting for its weapon, and how full the team's capture pot of a relic is (`RelicView.capture`).
+
+Acceptance criteria:
+- Each mockup's screen reproduced on the playtest battle, on the web and a phone width; screenshots in the session log.
+- No order sent by a tap on the ground; every action reachable by keyboard and screen reader.
+
+## Issue 18: The players' battle log
+Rules: decisions 83, 143, 234, 237; UNIT-32.
+Packages: `battle_stats`, `battle_host`, `battle_backend`, `battle_team`.
+Depends on: 17.
+
+- After a battle, each section gets its own log, cut to what it learned (decisions 234, 237: no unseen shooter): the host records each section's view of each logged event during the battle, and `BattleLog` writes one file per section in `bt_battle_logs`.
+- A section reads its own log through the backend; players have no access to the bucket.
+- A "Battle log" screen: datetime, section, unit, action, result, with the players' names, not their accounts.
+
+Acceptance criteria:
+- On a scripted battle, a section's log holds a hit by an unseen shooter without the shooter, and nothing of units it never saw.
+- Another section's log can't be read by a player; a screenshot in the session log.
+
 ---
 
-Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
+Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
