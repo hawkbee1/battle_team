@@ -10,12 +10,21 @@ void main() {
       for (final type in SoundBank.onFoot) {
         expect(SoundBank.fileOf(SoundCue(Sound.move, subject: type)), 'foot');
       }
-      for (final type in ['tank', 'jeep', 'truck', 'artillery']) {
+      for (final type in ['tank', 'jeep', 'truck', 'scout']) {
         expect(
           SoundBank.fileOf(SoundCue(Sound.move, subject: type)),
           'vehicle',
         );
       }
+    });
+
+    test('decision 242 decision 243 the mortar walks, the scout rides an '
+        'engine', () {
+      String moving(String type) =>
+          SoundBank.fileOf(SoundCue(Sound.move, subject: type));
+
+      expect(moving('mortar'), 'foot');
+      expect(moving('scout'), 'vehicle');
     });
 
     test('each weapon is heard as its kind of weapon', () {
@@ -26,7 +35,7 @@ void main() {
       expect(of('machine_gun'), 'machine_gun');
       expect(of('anti_tank'), 'cannon');
       expect(of('anti_air'), 'cannon');
-      expect(of('artillery'), 'cannon');
+      expect(of('mortar'), 'cannon');
       expect(of('explosive'), 'blast');
       // A weapon this client does not know is a rifle.
       expect(of('plasma'), 'rifle');

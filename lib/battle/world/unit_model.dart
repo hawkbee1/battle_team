@@ -59,8 +59,10 @@ const ({String asset, double heightM}) hqKind = (
 );
 
 /// The unit types drawn with the vehicle's model; the others take the
-/// infantry's.
-const vehicleUnitTypes = {'jeep', 'tank', 'truck', 'artillery'};
+/// infantry's. The mortar is on foot, so it is a soldier for now; the scout
+/// rides a motorbike (decision 243) and is a vehicle until its own model
+/// exists.
+const vehicleUnitTypes = {'jeep', 'tank', 'truck', 'scout'};
 
 /// {@template unit_shape}
 /// A unit model at one level, flattened into its [parts]. The transform of

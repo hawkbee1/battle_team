@@ -153,7 +153,7 @@
   "@battleHelpClose": {
     "description": "Closes the help dialog"
   },
-  "battleWeapon": "{weapon, select, rifle{Rifle} machine_gun{Machine gun} anti_tank{Anti-tank} artillery{Artillery} anti_air{Anti-air} explosive{Explosive charge} other{{weapon}}}",
+  "battleWeapon": "{weapon, select, rifle{Rifle} machine_gun{Machine gun} anti_tank{Anti-tank} mortar{Mortar} anti_air{Anti-air} explosive{Explosive charge} other{{weapon}}}",
   "@battleWeapon": {
     "description": "A weapon type, by name",
     "placeholders": {
@@ -368,7 +368,7 @@
   "@storageNotInSight": {
     "description": "The HQ is not in the section's view"
   },
-  "unitTypeName": "{type, select, soldier{Soldier} engineer{Engineer} scout{Scout} medic{Medic} artillery{Artillery} radio{Radio} jeep{Jeep} tank{Tank} truck{Truck} helicopter{Helicopter} boat{Boat} test_unit{Test unit} commander{Commander} other{{type}}}",
+  "unitTypeName": "{type, select, soldier{Soldier} engineer{Engineer} scout{Scout} medic{Medic} mortar{Mortar} radio{Radio} jeep{Jeep} tank{Tank} truck{Truck} helicopter{Helicopter} boat{Boat} test_unit{Test unit} commander{Commander} other{{type}}}",
   "@unitTypeName": {
     "description": "A unit type, by name",
     "placeholders": {

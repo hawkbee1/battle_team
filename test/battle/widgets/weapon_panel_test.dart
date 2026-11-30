@@ -295,7 +295,7 @@ void main() {
       expect(find.text('No target in sight'), findsNothing);
     });
 
-    testWidgets('decision 183 artillery does not fly: no aimed fire', (
+    testWidgets('decision 183 a mortar does not fly: no aimed fire', (
       tester,
     ) async {
       when(() => cubit.checkFireAimed())

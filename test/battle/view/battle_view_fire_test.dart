@@ -161,7 +161,7 @@ void main() {
       await settle(tester);
       expect(find.textContaining('fire accepted'), findsOneWidget);
 
-      // The artillery is not the unit that fired.
+      // The mortar is not the unit that fired.
       cubit.select('g-1');
       await settle(tester);
       expect(find.textContaining('fire accepted'), findsNothing);
@@ -190,7 +190,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('commander'), findsNothing);
-      expect(find.text('artillery'), findsNothing);
+      expect(find.text('mortar'), findsNothing);
       final names = tester.widgetList<Text>(find.text('soldier')).toList();
       expect(names, hasLength(2));
       final colors = names.map((name) => name.style?.color).toSet();

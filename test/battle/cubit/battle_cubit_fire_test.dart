@@ -290,26 +290,23 @@ void main() {
         expect(cubit.state.groundFire, isFalse);
       });
 
-      test(
-        'COMBAT-12 the artillery arms the next tap, and fires there',
-        () async {
-          await play();
-          cubit
-            ..select('g-1')
-            ..toggleGroundFire();
-          expect(cubit.state.groundFire, isTrue);
-          const there = Position(51500, 6000, 3000);
+      test('COMBAT-12 the mortar arms the next tap, and fires there', () async {
+        await play();
+        cubit
+          ..select('g-1')
+          ..toggleGroundFire();
+        expect(cubit.state.groundFire, isTrue);
+        const there = Position(51500, 6000, 3000);
 
-          await cubit.fireSelectedAt(there);
+        await cubit.fireSelectedAt(there);
 
-          expect(host.orders, [
-            const FireAtPosition(unitId: 'g-1', target: there),
-          ]);
-          // One tap, one shot.
-          expect(cubit.state.groundFire, isFalse);
-          expect(cubit.state.notice?.order, 'fireAtPosition');
-        },
-      );
+        expect(host.orders, [
+          const FireAtPosition(unitId: 'g-1', target: there),
+        ]);
+        // One tap, one shot.
+        expect(cubit.state.groundFire, isFalse);
+        expect(cubit.state.notice?.order, 'fireAtPosition');
+      });
 
       test('COMBAT-12 arming twice disarms', () async {
         await play();
@@ -327,7 +324,7 @@ void main() {
           ..select('g-1')
           ..toggleGroundFire();
 
-        // The artillery reaches 1,200 m: this is 2,000 m away.
+        // The mortar reaches 800 m: this is 2,000 m away.
         await cubit.fireSelectedAt(const Position(250500, 6000, 3000));
 
         expect(host.orders, isEmpty);
@@ -379,7 +376,7 @@ void main() {
       });
 
       test(
-        'decision 183 artillery does not fly: it is not fired aimed',
+        'decision 183 a mortar does not fly: it is not fired aimed',
         () async {
           await play();
           cubit
@@ -513,7 +510,7 @@ void main() {
           await play();
           cubit.select('g-1');
 
-          // The artillery piece uses artillery only.
+          // The mortar uses the mortar only.
           expect(cubit.swappableWeapons, isEmpty);
           await cubit.swap('machine_gun');
 

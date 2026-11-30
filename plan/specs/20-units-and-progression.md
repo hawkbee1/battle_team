@@ -42,8 +42,8 @@ Role-specific stats are added per category: medic heal value, scout observe, tra
 | soldier | soldier | foot | infantry | rifle | widest weapon list |
 | medic | soldier | foot | infantry | rifle | heal role |
 | engineer | engineer | foot | infantry | rifle | builds, repairs, explosive charge allowed |
-| scout | scout | foot | infantry | rifle | long vision, reports to radios |
-| artillery | artillery | tracked | light vehicle | artillery | must unload before moving |
+| scout | scout | wheeled | infantry | rifle | a soldier on a motorbike (decision 243), long vision, reports to radios |
+| mortar | artillery | foot | infantry | mortar | the first artillery unit (decision 242), must unload before moving |
 | radio | radio | tracked | structure | none | relays scout info, not transportable |
 | jeep | vehicle | wheeled | light vehicle | machine gun | fast |
 | tank | vehicle | tracked | heavy vehicle | anti-tank | slow, tough, low evasion |

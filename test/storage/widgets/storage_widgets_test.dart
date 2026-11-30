@@ -161,7 +161,7 @@ void main() {
       ) async {
         const other = UnitView(
           unitId: 'x-1',
-          unitType: 'artillery',
+          unitType: 'mortar',
           sectionId: 's-green',
           team: 'blue',
           hp: 100,
@@ -174,7 +174,7 @@ void main() {
         );
 
         expect(find.textContaining('soldier · HP'), findsOneWidget);
-        expect(find.textContaining('artillery'), findsNothing);
+        expect(find.textContaining('mortar'), findsNothing);
         expect(find.text('Deploy'), findsOneWidget);
       });
 
@@ -365,7 +365,7 @@ void main() {
               xp: 0,
               prisoners: [
                 JoinedUnit(unitId: 'r-8', unitType: 'sniper'),
-                JoinedUnit(unitId: 'r-9', unitType: 'artillery'),
+                JoinedUnit(unitId: 'r-9', unitType: 'mortar'),
               ],
             ),
           ),
@@ -373,7 +373,7 @@ void main() {
 
         expect(find.text('Prisoners (2)'), findsOneWidget);
         expect(find.text('sniper'), findsOneWidget);
-        expect(find.text('artillery'), findsOneWidget);
+        expect(find.text('mortar'), findsOneWidget);
       });
 
       testWidgets('a portal the section does not see is said', (tester) async {
