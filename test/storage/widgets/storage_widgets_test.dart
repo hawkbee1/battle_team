@@ -321,36 +321,20 @@ void main() {
         );
       });
 
-      testWidgets('HQ-33 a unit short of AP waits for them, button on', (
-        tester,
-      ) async {
+      testWidgets('HQ-33 COMBAT-06 a unit short of AP is refused, button '
+          'off', (tester) async {
         await pump(
           tester,
           panel(),
           snapshot: _snapshot([_stored('s-1', ap: 4)]),
         );
 
-        expect(find.text('Waits 6.0 h for AP'), findsOneWidget);
+        expect(find.text('Not enough AP'), findsOneWidget);
         expect(
           tester
               .widget<TextButton>(find.widgetWithText(TextButton, 'Deploy'))
               .onPressed,
-          isNotNull,
-        );
-      });
-
-      testWidgets('HQ-33 a unit whose pool never holds the cost is refused', (
-        tester,
-      ) async {
-        await pump(
-          tester,
-          panel(),
-          snapshot: _snapshot([_stored('s-1', ap: 5, apMax: 5)]),
-        );
-
-        expect(
-          find.text('A shot costs more AP than the unit can hold'),
-          findsOneWidget,
+          isNull,
         );
       });
 

@@ -665,7 +665,6 @@ void main() {
           costAp: 20,
           lengthM: 20,
           arrivesAt: Duration(hours: 1, seconds: 4),
-          apWait: Duration.zero,
         ),
       );
       when(() => cubit.state).thenReturn(
@@ -779,7 +778,7 @@ void main() {
 
       expect(find.textContaining('HP 200 · AP –'), findsOneWidget);
       expect(
-        find.textContaining('move refused: not_enough_ap'),
+        find.textContaining('move refused: Not enough AP'),
         findsOneWidget,
       );
     });

@@ -1,7 +1,6 @@
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
-import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,15 +106,10 @@ class WeaponPanel extends StatelessWidget {
     );
   }
 
-  /// What the Fire button says about [firing]: why it is off, or how long the
-  /// shot waits for AP.
+  /// What the Fire button says about [firing]: why it is off, a shot beyond
+  /// the unit's AP included (COMBAT-06). A shot never waits for AP.
   static String? _hint(AppLocalizations l10n, PreChecked firing) =>
-      switch (firing) {
-        PreCheckRefused() => _refusal(l10n, firing),
-        PreCheckPassed(:final apWait) when apWait > Duration.zero =>
-          l10n.battleApWait(formatWait(apWait)),
-        PreCheckPassed() => null,
-      };
+      _refusal(l10n, firing);
 
   static String? _refusal(AppLocalizations l10n, PreChecked checked) =>
       switch (checked) {

@@ -213,26 +213,22 @@ void main() {
         expect(cubit.state.notice?.refusal, 'out_of_range');
       });
 
-      test('COMBAT-06 a shot short of AP waits for them: it is sent', () async {
-        await play(_view(rifleman: _rifleman(ap: 0.5)));
-        cubit
-          ..select('u-1')
-          ..target('r-1');
+      test(
+        "COMBAT-06 a shot beyond the unit's AP is refused: nothing is sent",
+        () async {
+          await play(_view(rifleman: _rifleman(ap: 0.5)));
+          cubit
+            ..select('u-1')
+            ..target('r-1');
 
-        final check = cubit.checkFire();
-        await cubit.fireSelected();
+          final check = cubit.checkFire();
+          await cubit.fireSelected();
 
-        // 2 AP a shot, 0.5 held and 1 regained an hour: about 1.5 h.
-        expect(check, isA<PreCheckPassed>());
-        expect(
-          (check as PreCheckPassed).apWait,
-          allOf(
-            greaterThan(const Duration(hours: 1, minutes: 29)),
-            lessThanOrEqualTo(const Duration(hours: 1, minutes: 30)),
-          ),
-        );
-        expect(host.orders, [const Fire(unitId: 'u-1', targetId: 'r-1')]);
-      });
+          // 2 AP a shot, 0.5 held.
+          expect(check, const PreCheckRefused(PreCheckRefusal.notEnoughAp));
+          expect(host.orders, isEmpty);
+        },
+      );
 
       test(
         'UNIT-38 an action the unit lacks is refused before sending',

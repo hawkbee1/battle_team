@@ -122,13 +122,18 @@ void main() {
         expect(log.lines.last, 'INFO move previewed');
       });
 
-      test('COMBAT-06 a cost above the AP shows the wait', () async {
+      test("COMBAT-06 a move beyond the unit's AP is refused with its cost, "
+          'and nothing is sent', () async {
         await play([_soldier(ap: 4), blueCommander]);
 
         await cubit.previewMoveTo(to);
+        expect(
+          cubit.state.pendingMove!.plan,
+          const MoveRefused(PreCheckRefusal.notEnoughAp, costAp: 10),
+        );
+        await cubit.confirmMove();
 
-        final plan = cubit.state.pendingMove!.plan as MovePreview;
-        expect(plan.apWait, greaterThan(const Duration(hours: 5)));
+        verifyNever(() => repository.send(any()));
       });
 
       test('MAP-50 a destination a seen unit fills is refused before '

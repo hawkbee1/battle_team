@@ -46,11 +46,7 @@ class UnitRoutes {
     if (type == null || start == null || goal == null || start == goal) {
       return straight;
     }
-    final path = planner.find(
-      mover: Mover.unit(type),
-      from: start,
-      to: goal,
-    );
+    final path = planner.find(mover: Mover.unit(type), from: start, to: goal);
     if (path == null) return straight;
     return [
       from,

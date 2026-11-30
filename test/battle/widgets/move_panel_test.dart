@@ -12,7 +12,6 @@ const _from = Position(500, 500, 0);
 PendingMove _pending({
   double cost = 12.5,
   Duration arrives = const Duration(hours: 1, minutes: 6),
-  Duration wait = Duration.zero,
 }) => PendingMove(
   unitId: 'u-1',
   from: _from,
@@ -23,7 +22,6 @@ PendingMove _pending({
     costAp: cost,
     lengthM: 10,
     arrivesAt: arrives,
-    apWait: wait,
   ),
 );
 
@@ -66,7 +64,6 @@ void main() {
         find.text('Move: 12.5 AP of 30 · arrives in 6 min'),
         findsOneWidget,
       );
-      expect(find.textContaining('Short of AP'), findsNothing);
 
       await tester.tap(find.text('Confirm move'));
       await tester.tap(find.text('Cancel'));
@@ -74,16 +71,42 @@ void main() {
       expect((confirmed, cancelled), (1, 1));
     });
 
-    testWidgets('COMBAT-06 a cost above the AP shows how long the unit '
-        'waits for them', (tester) async {
+    testWidgets("COMBAT-06 a move beyond the unit's AP shows its cost, is "
+        'refused and has nothing to confirm', (tester) async {
       await pump(
         tester,
-        pending: _pending(cost: 40, wait: const Duration(hours: 10)),
+        pending: const PendingMove(
+          unitId: 'u-1',
+          from: _from,
+          plan: MoveRefused(PreCheckRefusal.notEnoughAp, costAp: 40),
+        ),
         ap: 5.25,
       );
 
-      expect(find.textContaining('Move: 40 AP of 5.3'), findsOneWidget);
-      expect(find.text('Short of AP: waits 10.0 h for them'), findsOneWidget);
+      expect(find.text('Move: 40 AP, the unit has 5.3'), findsOneWidget);
+      expect(find.text('Cannot move there: Not enough AP'), findsOneWidget);
+      expect(find.text('Confirm move'), findsNothing);
+    });
+
+    testWidgets("COMBAT-06 a refused move's cost reads in French", (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        pending: const PendingMove(
+          unitId: 'u-1',
+          from: _from,
+          plan: MoveRefused(PreCheckRefusal.notEnoughAp, costAp: 40),
+        ),
+        ap: null,
+        locale: const Locale('fr'),
+      );
+
+      expect(find.text('Déplacement : 40 PA, l’unité en a –'), findsOneWidget);
+      expect(
+        find.text('Déplacement impossible : Pas assez de PA'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the unit AP or the battle time not known yet show dashes '
@@ -160,18 +183,10 @@ void main() {
     });
 
     testWidgets('is in French', (tester) async {
-      await pump(
-        tester,
-        pending: _pending(wait: const Duration(minutes: 3)),
-        locale: const Locale('fr'),
-      );
+      await pump(tester, pending: _pending(), locale: const Locale('fr'));
 
       expect(
         find.text('Déplacement : 12.5 PA sur 30 · arrivée dans 6 min'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Manque de PA : attend 3 min qu’ils reviennent'),
         findsOneWidget,
       );
       expect(find.text('Confirmer le déplacement'), findsOneWidget);
