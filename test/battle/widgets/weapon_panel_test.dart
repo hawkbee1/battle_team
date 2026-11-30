@@ -192,23 +192,17 @@ void main() {
       expect(enabled(tester, 'Fire'), isFalse);
     });
 
-    testWidgets('COMBAT-06 a shot short of AP says how long it waits', (
+    testWidgets("COMBAT-06 a shot beyond the unit's AP is off and says why", (
       tester,
     ) async {
-      for (final (wait, text) in [
-        (const Duration(seconds: 40), 'Waits 40 s for AP'),
-        (const Duration(minutes: 45), 'Waits 45 min for AP'),
-        (const Duration(hours: 1, minutes: 30), 'Waits 1.5 h for AP'),
-      ]) {
-        when(() => cubit.checkFire()).thenReturn(PreCheckPassed(apWait: wait));
+      when(() => cubit.checkFire())
+          .thenReturn(const PreCheckRefused(PreCheckRefusal.notEnoughAp));
 
-        await pump(tester);
-        await tester.pump();
+      await pump(tester);
+      await tester.pump();
 
-        expect(find.text(text), findsOneWidget);
-        // Waiting for AP is no refusal: the shot can be ordered.
-        expect(enabled(tester, 'Fire'), isTrue);
-      }
+      expect(find.text('Not enough AP'), findsOneWidget);
+      expect(enabled(tester, 'Fire'), isFalse);
     });
 
     testWidgets('COMBAT-12 fire at position arms the next tap on the ground', (

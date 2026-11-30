@@ -34,7 +34,7 @@ void main() {
 
       final plan = previewer.preview(
         unit: blueCommander,
-        destination: const Position(53500, 5500, 3000),
+        destination: const Position(52500, 5500, 3000),
         seen: const [],
         time: const Duration(hours: 1),
       );
@@ -42,10 +42,24 @@ void main() {
       expect(plan, isA<MovePreview>());
       final move = plan as MovePreview;
       // The commander's cell is the first of the path, the destination's the
-      // last: 30 m east on a 2 m grid.
+      // last: 20 m east on a 2 m grid.
       expect(move.cells.first, const Cell(252, 27));
-      expect(move.cells.last, const Cell(267, 27));
-      expect(move.lengthM, closeTo(30, 1e-6));
+      expect(move.cells.last, const Cell(262, 27));
+      expect(move.lengthM, closeTo(20, 1e-6));
+      // COMBAT-06: 30 m east cost more than the commander's 30 AP there.
+      expect(
+        previewer.preview(
+          unit: blueCommander,
+          destination: const Position(53500, 5500, 3000),
+          seen: const [],
+          time: const Duration(hours: 1),
+        ),
+        isA<MoveRefused>().having(
+          (refused) => refused.reason,
+          'reason',
+          PreCheckRefusal.notEnoughAp,
+        ),
+      );
       expect(move.costAp, greaterThan(0));
       expect(move.points.first.x, closeTo(505, 1e-6));
     });

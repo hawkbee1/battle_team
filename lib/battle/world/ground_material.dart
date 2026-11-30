@@ -65,10 +65,7 @@ class GroundPage {
       width,
       height,
       content: TextureContent.data,
-      sampling: const TextureSampling(
-        mipmaps: false,
-        addressMode: .clampToEdge,
-      ),
+      sampling: TextureSampling.data,
     );
     material.parameters.setTexture(
       'fog_texture',

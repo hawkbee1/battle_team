@@ -55,7 +55,7 @@ class MovePanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         switch (plan) {
-          MovePreview(:final costAp, :final arrivesAt, :final apWait) => Column(
+          MovePreview(:final costAp, :final arrivesAt) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -67,8 +67,6 @@ class MovePanel extends StatelessWidget {
                   formatWait(time == null ? Duration.zero : arrivesAt - time!),
                 ),
               ),
-              if (apWait > Duration.zero)
-                Text(l10n.moveWait(formatWait(apWait))),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -81,9 +79,20 @@ class MovePanel extends StatelessWidget {
               ),
             ],
           ),
-          MoveRefused(:final reason) => Column(
+          MoveRefused(:final reason, :final costAp) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // COMBAT-06: a move beyond the unit's AP is refused; its cost
+              // shows against the AP the unit has.
+              if (costAp != null)
+                Text(
+                  l10n.moveCostOver(
+                    formatAp(double.parse(costAp.toStringAsFixed(1))),
+                    ap == null
+                        ? '–'
+                        : formatAp(double.parse(ap!.toStringAsFixed(1))),
+                  ),
+                ),
               Text(l10n.moveRefused(l10n.battleRefusal(reason.code))),
               TextButton(onPressed: onCancel, child: Text(l10n.moveCancel)),
             ],

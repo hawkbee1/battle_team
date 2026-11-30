@@ -120,8 +120,6 @@ class _StoredRow extends StatelessWidget {
     final l10n = context.l10n;
     final hint = switch (check) {
       PreCheckRefused(:final reason) => l10n.battleRefusal(reason.code),
-      PreCheckPassed(:final apWait) when apWait > Duration.zero =>
-        l10n.battleApWait(formatWait(apWait)),
       PreCheckPassed() => null,
     };
     final enabled = check is PreCheckPassed;

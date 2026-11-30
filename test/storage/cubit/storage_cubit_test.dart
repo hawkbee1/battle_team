@@ -185,7 +185,8 @@ void main() {
       },
     );
 
-    test('HQ-33 a unit short of the deploy AP is sent and waits', () async {
+    test('HQ-33 COMBAT-06 a unit short of the deploy AP is refused and '
+        'nothing is sent', () async {
       const tired = UnitView(
         unitId: 's-2',
         unitType: 'soldier',
@@ -207,10 +208,10 @@ void main() {
 
       expect(
         cubit.checkDeploy(tired),
-        const PreCheckPassed(apWait: Duration(hours: 6)),
+        const PreCheckRefused(PreCheckRefusal.notEnoughAp),
       );
       await cubit.deploy('s-2');
-      verify(() => repository.send(const Deploy(unitId: 's-2'))).called(1);
+      verifyNever(() => repository.send(any()));
     });
 
     test('HQ-35 a locked section shows the lock and sends nothing', () async {
