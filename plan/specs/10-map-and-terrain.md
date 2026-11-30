@@ -33,9 +33,9 @@ Consequences for the build:
 Each unit belongs to a **movement class**. Moving costs AP. The AP cost depends on the terrain under the unit, on the movement class, and on the slope.
 
 Movement classes:
-- **MAP-11** **foot**: soldiers, engineers, scouts on foot, commanders
-- **MAP-12** **wheeled**: light vehicles
-- **MAP-13** **tracked**: heavy vehicles, artillery
+- **MAP-11** **foot**: soldiers, engineers, mortars, commanders
+- **MAP-12** **wheeled**: light vehicles, scouts (on motorbikes)
+- **MAP-13** **tracked**: heavy vehicles
 - **MAP-14** Boats and amphibious units use the `sail` capability (see Water).
 
 Rules:
