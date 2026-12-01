@@ -6,6 +6,7 @@ import 'package:battle_team/battle/data/battle_locator.dart';
 import 'package:battle_team/battle/data/battle_repository_factory.dart';
 import 'package:battle_team/battle/data/map_assets.dart';
 import 'package:battle_team/battle/view/battle_page.dart';
+import 'package:battle_team/battle_log/view/battle_logs_page.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,10 +25,12 @@ bool _anyMap(String mapId) => true;
 /// Switch battle, which comes back here): a battle he is in is entered, one he
 /// is not is joined after he confirms (SOC-30: a new section in its war) and
 /// then entered. Or it says there is none or why the search failed, with a
-/// button to look again and one to log out. The battle's screen is built by
-/// [pageBuilder], so that tests run without a GPU.
+/// button to look again and one to log out. Its "Battle logs" button lists
+/// the ended battles, whose logs the player reads (M7.18). The battle's
+/// screen is built by [pageBuilder], so that tests run without a GPU.
 ///
-/// Needs a `BattleLocator`, a `BattleRepositoryFactory` and an
+/// Needs a `BattleLocator`, a `BattleRepositoryFactory`, a
+/// `BattleLogRepository` and an
 /// `AuthenticationCubit` above it.
 /// {@endtemplate}
 class BattleEntryPage extends StatefulWidget {
@@ -63,8 +66,9 @@ class _BattleEntryPageState extends State<BattleEntryPage> {
       future: _maps,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const _Waiting(
-            state: BattleEntryLocating(),
+          return _Waiting(
+            accountId: widget.accountId,
+            state: const BattleEntryLocating(),
             mapAvailable: _anyMap,
           );
         }
@@ -113,7 +117,11 @@ class _Entry extends StatelessWidget {
             dispose: (repository) => unawaited(repository.close()),
             child: Builder(builder: pageBuilder),
           ),
-          _ => _Waiting(state: state, mapAvailable: mapAvailable),
+          _ => _Waiting(
+            accountId: accountId,
+            state: state,
+            mapAvailable: mapAvailable,
+          ),
         },
       ),
     );
@@ -121,8 +129,13 @@ class _Entry extends StatelessWidget {
 }
 
 class _Waiting extends StatelessWidget {
-  const new({required this.state, required this.mapAvailable});
+  const new({
+    required this.accountId,
+    required this.state,
+    required this.mapAvailable,
+  });
 
+  final String accountId;
   final BattleEntryState state;
   final bool Function(String mapId) mapAvailable;
 
@@ -138,7 +151,15 @@ class _Waiting extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.battleTitle),
-        actions: const [LogOutButton()],
+        actions: [
+          IconButton(
+            tooltip: l10n.battleLogsOpen,
+            onPressed: () =>
+                Navigator.of(context).push(BattleLogsPage.route(accountId)),
+            icon: const Icon(Icons.receipt_long),
+          ),
+          const LogOutButton(),
+        ],
       ),
       body: SafeArea(
         child: Center(

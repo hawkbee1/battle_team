@@ -78,6 +78,7 @@ void main() {
       snapshots = StreamController<BattleSnapshot>.broadcast(sync: true);
       when(() => repository.connection).thenAnswer((_) => connection.stream);
       when(() => repository.snapshots).thenAnswer((_) => snapshots.stream);
+      when(() => repository.ended).thenAnswer((_) => const Stream.empty());
       when(() => repository.stopReason).thenReturn(null);
       when(repository.start).thenReturn(null);
       when(() => repository.send(any())).thenAnswer((_) async => null);

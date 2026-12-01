@@ -151,6 +151,7 @@ class BattleState extends Equatable {
     this.viewMode = const TopDownMode(),
     this.notice,
     this.problem,
+    this.ended = false,
     this.revision = 0,
   });
 
@@ -218,6 +219,10 @@ class BattleState extends Equatable {
   /// What stopped it or made it fail, for the player.
   final String? problem;
 
+  /// Whether the host said the battle has ended: its log may be read
+  /// (M7.18).
+  final bool ended;
+
   /// Grows with each message of the host.
   final int revision;
 
@@ -282,6 +287,7 @@ class BattleState extends Equatable {
     ViewMode? viewMode,
     OrderNotice? Function()? notice,
     String? problem,
+    bool? ended,
     int? revision,
   }) => BattleState(
     status: status ?? this.status,
@@ -303,6 +309,7 @@ class BattleState extends Equatable {
     viewMode: viewMode ?? this.viewMode,
     notice: notice == null ? this.notice : notice(),
     problem: problem ?? this.problem,
+    ended: ended ?? this.ended,
     revision: revision ?? this.revision,
   );
 
@@ -327,6 +334,7 @@ class BattleState extends Equatable {
     viewMode,
     notice,
     problem,
+    ended,
     revision,
   ];
 }

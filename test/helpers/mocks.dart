@@ -4,6 +4,7 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/backend_status/backend_status.dart';
 import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -30,6 +31,8 @@ class MockBattleEntryCubit extends MockCubit<BattleEntryState>
 
 class MockBattleRepositoryFactory extends Mock
     implements BattleRepositoryFactory;
+
+class MockBattleLogRepository extends Mock implements BattleLogRepository;
 
 /// Registers the fallback values of the sealed types mocktail matches with
 /// `any()`; call it once, in `setUpAll`.

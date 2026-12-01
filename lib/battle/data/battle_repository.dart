@@ -68,6 +68,18 @@ class BattleRepository {
   /// The battle's map, in the app's assets.
   String get mapId => _settings.mapId;
 
+  /// The battle.
+  String get battleId => _settings.battleId;
+
+  /// Once the host says the battle has ended (`BattleEnded`, which every
+  /// section learns): its players may read its log (M7.18). A stream of its
+  /// own on each call, to listen to once; nothing is replayed.
+  Stream<void> get ended => _client.messages.where(
+    (message) =>
+        message is TickUpdate &&
+        message.events.any((event) => event is BattleEnded),
+  );
+
   /// Each change of [connection]'s status, from the next one on.
   Stream<ConnectionStatus> get connection => _client.statuses.map(
     (status) => switch (status) {

@@ -1118,5 +1118,196 @@
   "battlePhoneHint": "Long press on the map: the actions at that place",
   "@battlePhoneHint": {
     "description": "A reminder under the actions on a phone"
+  },
+  "battleLogsOpen": "Battle logs",
+  "@battleLogsOpen": {
+    "description": "Tooltip of the button that lists the ended battles' logs"
+  },
+  "battleLogsTitle": "Battle logs",
+  "@battleLogsTitle": {
+    "description": "Title of the list of the ended battles"
+  },
+  "battleLogsNone": "No battle of yours has ended yet.",
+  "@battleLogsNone": {
+    "description": "When the account has no ended battle"
+  },
+  "battleLogsProblem": "{reason, select, unreachable{Cannot reach the server. Check your connection and try again.} other{Could not list your battles. Try again later.}}",
+  "@battleLogsProblem": {
+    "description": "Why the ended battles are not listed",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogOpen": "Battle log",
+  "@battleLogOpen": {
+    "description": "The button that opens the log of the battle that ended"
+  },
+  "battleLogTitle": "Battle log",
+  "@battleLogTitle": {
+    "description": "Title of a section's battle log"
+  },
+  "battleLogEnded": "The battle is over.",
+  "@battleLogEnded": {
+    "description": "Said on the battle screen once the battle has ended"
+  },
+  "battleLogEmpty": "Nothing in this log.",
+  "@battleLogEmpty": {
+    "description": "A log with no line"
+  },
+  "battleLogProblem": "{reason, select, unreachable{Cannot reach the server. Check your connection and try again.} notReady{The log of this battle is not ready yet. Try again in a moment.} notInBattle{You had no section in this battle.} other{Could not read this log. Try again later.}}",
+  "@battleLogProblem": {
+    "description": "Why the log is not shown",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogRetry": "Try again",
+  "@battleLogRetry": {
+    "description": "Reads the log or the list again"
+  },
+  "battleLogTime": "Date and time",
+  "@battleLogTime": {
+    "description": "Column: when"
+  },
+  "battleLogSection": "Section",
+  "@battleLogSection": {
+    "description": "Column: whose section, by its player's name"
+  },
+  "battleLogUnit": "Unit",
+  "@battleLogUnit": {
+    "description": "Column: the unit"
+  },
+  "battleLogAction": "Action",
+  "@battleLogAction": {
+    "description": "Column: what was ordered"
+  },
+  "battleLogResult": "Result",
+  "@battleLogResult": {
+    "description": "Column: what came of it"
+  },
+  "battleLogYou": "{player} (you)",
+  "@battleLogYou": {
+    "description": "The player's own section",
+    "placeholders": {
+      "player": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogNoName": "A player",
+  "@battleLogNoName": {
+    "description": "A player with no name"
+  },
+  "battleLogOrder": "{kind, select, move{Move to {target}} fire{Fire at {target}} fire_at{Fire at {target}} capture{Capture {target}} push{Push {target}} buy_unit{Buy: {target}} other{{kind}}}",
+  "@battleLogOrder": {
+    "description": "What a section ordered; target is a unit, relic, unit type or place (x, y in metres)",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogShot": "{outcome, select, hit{Hit} missed{Missed} other{Fired, outcome unknown}} ({weapon})",
+  "@battleLogShot": {
+    "description": "A shot and its weapon; other: the section did not see what it hit",
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      },
+      "weapon": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogImpact": "{unit}: −{damage} HP, {result, select, damaged{damaged} killed{killed} prisoner{taken prisoner} defected{defected} other{{result}}}",
+  "@battleLogImpact": {
+    "description": "A unit hit, the HP it lost and what became of it",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "damage": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogUnseenHit": "Hit by an unseen shooter: −{damage} HP, {result, select, damaged{damaged} killed{killed} prisoner{taken prisoner} defected{defected} other{{result}}}",
+  "@battleLogUnseenHit": {
+    "description": "A hit on the section's unit by a shooter it did not see (decision 234)",
+    "placeholders": {
+      "damage": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogMoving": "Moving, arrives at {time}",
+  "@battleLogMoving": {
+    "description": "A move that started; time is the battle time",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogStopped": "Stopped at {place}",
+  "@battleLogStopped": {
+    "description": "A move that stopped; place is x, y in metres",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogRefused": "Refused: {reason}",
+  "@battleLogRefused": {
+    "description": "An order the host refused",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogWaiting": "Waits for its weapon until {time}",
+  "@battleLogWaiting": {
+    "description": "An order waiting for its weapon",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogCapturing": "Capturing {relic}",
+  "@battleLogCapturing": {
+    "description": "A unit added to a capture",
+    "placeholders": {
+      "relic": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogCaptured": "{relic} captured by {team}",
+  "@battleLogCaptured": {
+    "description": "A relic captured",
+    "placeholders": {
+      "relic": {
+        "type": "String"
+      },
+      "team": {
+        "type": "String"
+      }
+    }
   }
 }
