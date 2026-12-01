@@ -406,7 +406,9 @@ void main() {
         await tester.tapAt(ground);
         await settle(tester);
         expect(find.text('Pound this place'), findsOneWidget);
-        // The card of the preview says the distance; the hint adds no second.
+        // The card of the preview says the distance; the hint gives way to it
+        // at once, and adds no second when the pointer moves.
+        expect(find.textContaining('Distance'), findsOneWidget);
         await gesture.moveTo(ground + const Offset(40, 40));
         await tester.pump();
         expect(find.textContaining('Distance'), findsOneWidget);

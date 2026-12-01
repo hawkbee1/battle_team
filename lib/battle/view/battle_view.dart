@@ -158,6 +158,13 @@ class _BattleViewState extends State<BattleView> {
     );
     widget.world.showPath(state.pendingMove?.points);
     widget.world.showAim(context.read<BattleCubit>().aimOverlay);
+    // The cost under the pointer gives way to the preview that waits for its
+    // confirmation, and to the end of the aiming.
+    if (state.aiming == null ||
+        state.pendingMove != null ||
+        state.pendingAction != null) {
+      _hint.value = null;
+    }
     if (state.weather != _weather || !_weatherShown) {
       _weatherShown = true;
       _weather = state.weather;
