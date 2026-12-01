@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/orders/aim_overlay.dart';
 import 'package:battle_team/battle/shots/shot_effect.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
@@ -70,6 +71,8 @@ class SceneBattleWorld implements BattleWorld {
   final _shotNodes = <LiveShot, _ShotNode>{};
   final _pathNodes = <Node>[];
   List<Position>? _pathPoints;
+  final _aimNodes = <Node>[];
+  AimOverlay? _aim;
   double _clock = 0;
   String? _insideUnit;
   BattleCamera? _camera;
@@ -229,45 +232,120 @@ class SceneBattleWorld implements BattleWorld {
       ..forEach(scene.remove)
       ..clear();
     if (points == null) return;
-    final material = UnlitMaterial()
-      ..alphaMode = AlphaMode.blend
-      ..doubleSided = true
-      ..baseColorFactor = Vector4(0.35, 0.9, 1, 0.85);
+    final material = _lineMaterial(Vector4(0.35, 0.9, 1, 0.85));
     for (var i = 0; i + 1 < points.length; i++) {
-      final start = _onGround(points[i])..y += 1.5;
-      final end = _onGround(points[i + 1])..y += 1.5;
-      final along = end - start;
-      if (along.length == 0) continue;
-      final z = along.normalized();
-      final x = (z.y.abs() > 0.99 ? Vector3(1, 0, 0) : Vector3(0, 1, 0)).cross(
-        z,
-      )..normalize();
-      final y = z.cross(x);
-      final mid = (start + end) / 2;
-      final node = Node(
-        mesh: Mesh(CuboidGeometry(Vector3(1.6, 0.6, along.length)), material),
-        localTransform: Matrix4(
-          x.x,
-          x.y,
-          x.z,
-          0, //
-          y.x,
-          y.y,
-          y.z,
-          0,
-          z.x,
-          z.y,
-          z.z,
-          0,
-          mid.x,
-          mid.y,
-          mid.z,
-          1,
-        ),
+      final node = _line(
+        _onGround(points[i])..y += 1.5,
+        _onGround(points[i + 1])..y += 1.5,
+        material,
+        1.6,
       );
+      if (node == null) continue;
       scene.add(node);
       _pathNodes.add(node);
     }
+  }
+
+  @override
+  void showAim(AimOverlay? aim) {
+    if (_aim == aim) return;
+    _aim = aim;
+    _aimNodes
+      ..forEach(scene.remove)
+      ..clear();
+    if (aim == null) return;
+    // The range in blue, how far the AP reach in white, the valid targets in
+    // amber, where a pound lands in red.
+    final centre = aim.center;
+    if (aim.rangeM case final range?) {
+      _ring(centre, range, _lineMaterial(Vector4(0.5, 0.7, 1, 0.8)), 1.2);
+    }
+    if (aim.reachM case final reach?) {
+      _ring(centre, reach, _lineMaterial(Vector4(1, 1, 1, 0.8)), 1.2);
+    }
+    final targetMaterial = _lineMaterial(Vector4(0.96, 0.76, 0.27, 0.95));
+    for (final target in aim.targets) {
+      _ring(target.position, 4, targetMaterial, 0.8);
+    }
+    if (aim.impact case final impact? when aim.impactRadiusM != null) {
+      _ring(
+        impact,
+        aim.impactRadiusM!,
+        _lineMaterial(Vector4(1, 0.35, 0.25, 0.9)),
+        0.8,
+      );
+    }
+  }
+
+  /// A ring of [radiusM] metres round [centre], on the ground, drawn in
+  /// segments like the path.
+  void _ring(
+    Position centre,
+    double radiusM,
+    UnlitMaterial material,
+    double width,
+  ) {
+    // The longer the ring, the more segments, up to a smooth circle.
+    final steps = math.min(96, math.max(24, (radiusM / 2).round()));
+    Vector3 at(int step) {
+      final angle = 2 * math.pi * step / steps;
+      return _onGround(
+        Position.metres(
+          centre.x + radiusM * math.cos(angle),
+          centre.y + radiusM * math.sin(angle),
+          0,
+        ),
+      )..y += 1.5;
+    }
+
+    var from = at(0);
+    for (var step = 1; step <= steps; step++) {
+      final to = at(step);
+      final node = _line(from, to, material, width);
+      if (node != null) {
+        scene.add(node);
+        _aimNodes.add(node);
+      }
+      from = to;
+    }
+  }
+
+  UnlitMaterial _lineMaterial(Vector4 colour) => UnlitMaterial()
+    ..alphaMode = AlphaMode.blend
+    ..doubleSided = true
+    ..baseColorFactor = colour;
+
+  /// A thin cuboid from [start] to [end], [width] metres wide; null when they
+  /// are the same point.
+  Node? _line(Vector3 start, Vector3 end, Material material, double width) {
+    final along = end - start;
+    if (along.length == 0) return null;
+    final z = along.normalized();
+    final x = (z.y.abs() > 0.99 ? Vector3(1, 0, 0) : Vector3(0, 1, 0)).cross(z)
+      ..normalize();
+    final y = z.cross(x);
+    final mid = (start + end) / 2;
+    return Node(
+      mesh: Mesh(CuboidGeometry(Vector3(width, 0.6, along.length)), material),
+      localTransform: Matrix4(
+        x.x,
+        x.y,
+        x.z,
+        0, //
+        y.x,
+        y.y,
+        y.z,
+        0,
+        z.x,
+        z.y,
+        z.z,
+        0,
+        mid.x,
+        mid.y,
+        mid.z,
+        1,
+      ),
+    );
   }
 
   /// The fog on the ground: a texture of each page the fog changes is

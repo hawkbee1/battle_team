@@ -6,34 +6,27 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template weapon_panel}
-/// The weapon of the selected own unit [unit]: its name, its rounds, whether
-/// it is busy reloading or swapping, and the buttons that fire it (M7 Issue
-/// 5). Fire shoots at the unit's target from above, and along [aim] from first
-/// person (COMBAT-14); Fire at position arms the next tap on the ground
-/// (COMBAT-12); Reload (COMBAT-33); one Swap button for each spare weapon the
-/// unit may take (COMBAT-26, COMBAT-28).
+/// The weapon of the selected own unit [unit], in its card: its name, its
+/// rounds, whether it is busy reloading or swapping, and one Swap button for
+/// each spare weapon the unit may take (COMBAT-26, COMBAT-28). Firing and
+/// reloading are actions of the bar (M7 Issue 17, `UnitActionBar`).
 ///
-/// A button is off when the client's pre-check expects the host to refuse the
-/// order (`BattleCubit.checkFire` and its siblings: display only, the host
-/// decides), and says why in the section's language; a shot that only waits
-/// for AP stays on (COMBAT-06) and says how long. Holds no rule: the cubit
-/// and `battle_client` answer.
+/// A Swap button is off when the client's pre-check expects the host to
+/// refuse the order (`BattleCubit.checkSwap`: display only, the host decides)
+/// and the line below says why in the section's language. Holds no rule: the
+/// cubit and `battle_client` answer.
 /// {@endtemplate}
 class WeaponPanel extends StatelessWidget {
   /// {@macro weapon_panel}
-  const new({required this.unit, this.aim, super.key});
+  const new({required this.unit, super.key});
 
   /// The selected unit, one of the section's.
   final UnitView unit;
-
-  /// The direction the eyes look along, from first person; null from above.
-  final Direction Function()? aim;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cubit = context.watch<BattleCubit>();
-    final aim = this.aim;
     final weapon = unit.weapon;
     final private = unit.private!;
     final time = cubit.battleTime;
@@ -41,81 +34,51 @@ class WeaponPanel extends StatelessWidget {
     final busy = time != null && busyUntil != null && busyUntil > time
         ? busyUntil - time
         : null;
-    final firing = aim == null ? cubit.checkFire() : cubit.checkFireAimed();
-    final atPosition = cubit.checkFireAtPosition();
-    final reloading = cubit.checkReload();
     final swaps = cubit.swappableWeapons;
     final swapHint = swaps.isEmpty
         ? null
-        : _refusal(l10n, cubit.checkSwap(swaps.first));
-    final hint = _hint(l10n, firing);
-    final target = cubit.state.target;
+        : switch (cubit.checkSwap(swaps.first)) {
+            PreCheckRefused(:final reason) => l10n.battleRefusal(reason.code),
+            PreCheckPassed() => null,
+          };
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          [
-            if (weapon == null) ...[
-              l10n.battleNoWeapon,
-            ] else ...[
-              l10n.battleWeapon(weapon),
-              l10n.battleRounds(
-                '${private.rounds}',
-                '${cubit.magazineOf(unit) ?? '?'}',
-              ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            [
+              if (weapon == null) ...[
+                l10n.battleNoWeapon,
+              ] else ...[
+                l10n.battleWeapon(weapon),
+                l10n.battleRounds(
+                  '${private.rounds}',
+                  '${cubit.magazineOf(unit) ?? '?'}',
+                ),
+              ],
+              if (busy != null)
+                l10n.battleWeaponBusy(busy.inSeconds.toString()),
+            ].join(' · '),
+          ),
+        ),
+        if (swaps.isNotEmpty)
+          Wrap(
+            children: [
+              for (final spare in swaps)
+                TextButton(
+                  onPressed: cubit.checkSwap(spare) is PreCheckPassed
+                      ? () => cubit.swap(spare)
+                      : null,
+                  child: Text(l10n.battleSwapTo(l10n.battleWeapon(spare))),
+                ),
             ],
-            if (busy != null) l10n.battleWeaponBusy(busy.inSeconds.toString()),
-          ].join(' · '),
-        ),
-        if (aim == null && target != null)
-          Text(l10n.battleTarget(target.unitType)),
-        if (cubit.state.groundFire) Text(l10n.battleHelpFireAtPosition),
-        if (hint != null) Text(hint),
-        Wrap(
-          children: [
-            TextButton(
-              onPressed: firing is PreCheckPassed
-                  ? () => aim == null
-                        ? cubit.fireSelected()
-                        : cubit.fireAimed(aim())
-                  : null,
-              child: Text(l10n.battleFire),
-            ),
-            TextButton(
-              onPressed: atPosition is PreCheckPassed
-                  ? cubit.toggleGroundFire
-                  : null,
-              child: Text(l10n.battleFireAtPosition),
-            ),
-            TextButton(
-              onPressed: reloading is PreCheckPassed ? cubit.reload : null,
-              child: Text(l10n.battleReload),
-            ),
-            for (final spare in swaps)
-              TextButton(
-                onPressed: cubit.checkSwap(spare) is PreCheckPassed
-                    ? () => cubit.swap(spare)
-                    : null,
-                child: Text(l10n.battleSwapTo(l10n.battleWeapon(spare))),
-              ),
-          ],
-        ),
+          ),
         if (swapHint != null) Text(swapHint),
       ],
     );
   }
-
-  /// What the Fire button says about [firing]: why it is off, a shot beyond
-  /// the unit's AP included (COMBAT-06). A shot never waits for AP.
-  static String? _hint(AppLocalizations l10n, PreChecked firing) =>
-      _refusal(l10n, firing);
-
-  static String? _refusal(AppLocalizations l10n, PreChecked checked) =>
-      switch (checked) {
-        PreCheckRefused(:final reason) => l10n.battleRefusal(reason.code),
-        PreCheckPassed() => null,
-      };
 }
 
 /// {@template aim_reticle}

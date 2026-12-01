@@ -69,6 +69,7 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [x] **Q-UNIT-27** Which unit types can be bought in the first test release, and how do the others become available? → decision 242 (artillery is a type, the first is the mortar; the other units' availability is decided for another release)
 - [x] **Q-UNIT-28** Is the scout on a motorbike? → decision 243 (a soldier on a motorbike); its movement class, armour type, speed, weight and actions → suggested defaults, tuned in testing (designer, 2026-11-30)
 - [x] **Q-UNIT-29** Is the artillery a bazooka? → decision 242 (the mortar, on foot, not tracked, no `anti_tank`); its armour type, speed and weight, and the range and splash of its weapon → suggested defaults, tuned in testing (designer, 2026-11-30)
+- [ ] **Q-UNIT-30** How does a player choose what an engineer builds and where (UNIT-33, COMBAT-07): the structure, then its cells, a bridge or a ladder from one end to the other? Assumed (M7.17, 2026-11-30): the app's bar lists Build and shows it off ("choosing what to build comes later"); the structure chooser and the aiming of its cells are an issue of their own, and the host's `Build` order is unchanged.
 
 ## Relics and victory (30)
 - [x] **Q-REL-01** Name and lore of the relics. → decision 96
@@ -88,6 +89,8 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [x] **Q-REL-15** With a team push pot (decision 171), who are the 10 pushers a relic needs (RELIC-24)? → decision 225 (those that put AP in since the pot was last empty and stay inside the radius)
 - [x] **Q-REL-16** Who receives the alert of RELIC-10, and how? → decision 233 (the whole previous owner team: connected players at once, the others when they next connect)
 - [ ] **Q-REL-17** Who sees how full a capture pot is? Assumed (2026-11-30): the capturing team's sections see its AP, the pot's size and, once it is full, when the capture ends; the other teams see nothing of it, as before, and learn of a capture by its alert (RELIC-10).
+- [ ] **Q-REL-18** Does a player capture with every unit near a relic at once (mockup `Capture`: "Capture with the 3 units")? Assumed (M7.17, 2026-11-30): no, one capture order per unit (RELIC-05, decision 171), chosen unit by unit; a button that sends one order per unit is a proposal, not a rule.
+- [ ] **Q-REL-19** How does a player choose the path of a pushed relic (decision 219: the first push while the pot is empty sets it)? Assumed (M7.17, 2026-11-30): the app sends `Push` without a path, so the host's own choice stands; choosing the path with the aiming mode comes in a later issue.
 
 ## Newcomers, wars and social (40)
 - [x] **Q-SOC-01** Team power formula. → decision 93 (no notion of active players)
@@ -178,6 +181,7 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [x] **Q-CBT-39** What does a section learn of a shot whose shooter or target it does not see, when neither is its own unit? → decision 237 (no clue about what it does not see: an unseen shooter's hit shows the hit and damage only; a seen shooter at an unseen target shows as firing, outcome unknown; an unseen dropped weapon is not shown)
 - [x] **Q-CBT-40** Pounding a place: one shot per order, or a standing order? → decision 244 (one shot per order)
 - [ ] **Q-CBT-41** With decision 245 (a unit spends only the AP it has), what still waits? Assumed (2026-11-30): an order can still wait for its weapon (rate of fire, reload, COMBAT-26 to COMBAT-33), never for AP; the HQ follows the same rule (HQ-14); a move's cost is the cost of its whole path at the time of the order.
+- [ ] **Q-CBT-42** Does the interface show the chance to hit before a shot is confirmed (mockup `Aim`: "Chance to hit 48 %")? Assumed (M7.17, 2026-11-30): no. The host sends no hit chance and the app computes no rule (decision 3, stack decision 8), so the preview shows the distance, the AP cost and the range; showing a chance asks the host to send it, which is a protocol change.
 
 ## Section AI and automation (80)
 - [x] **Q-AI-01** ~~A player unit with no order: stays still, or follows a simple behaviour?~~ Dropped by the designer (2026-10-31).

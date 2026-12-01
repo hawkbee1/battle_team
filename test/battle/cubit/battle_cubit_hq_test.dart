@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -117,8 +118,8 @@ void main() {
       verifyNever(() => repository.send(any()));
     });
 
-    test('HQ-10 selecting a unit or arming a shot gives up the move of the '
-        'HQ', () {
+    test('HQ-10 selecting a unit or choosing an action gives up the move of '
+        'the HQ', () async {
       play(managesHq: true);
 
       cubit
@@ -126,15 +127,17 @@ void main() {
         ..select('g-1');
       expect(cubit.state.hqMove, isFalse);
 
-      cubit
-        ..toggleHqMove()
-        ..toggleGroundFire();
-      expect(cubit.state.groundFire, isTrue);
+      cubit.toggleHqMove();
+      await cubit.chooseAction(UnitAction.pound);
+      expect(cubit.state.aiming, UnitAction.pound);
       expect(cubit.state.hqMove, isFalse);
 
+      // And the other way round: arming the HQ's move gives up the aiming.
       cubit.toggleHqMove();
       expect(cubit.state.hqMove, isTrue);
-      expect(cubit.state.groundFire, isFalse);
+      expect(cubit.state.aiming, isNull);
+      cubit.escape();
+      expect(cubit.state.hqMove, isFalse);
     });
 
     test('HQ-05 loses the armed move when the role goes to someone else', () {

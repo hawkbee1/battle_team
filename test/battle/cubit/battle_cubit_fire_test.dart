@@ -1,6 +1,8 @@
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle/orders/place_menu.dart';
+import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_host.dart';
@@ -80,63 +82,51 @@ void main() {
       await pumpEventQueue(times: 500);
     }
 
-    group('a target', () {
+    group('aiming a shot', () {
       test(
-        'COMBAT-11 targets a unit of another section that it sees',
+        'M7.17 choosing Fire puts the map in aiming mode and sends nothing',
         () async {
           await play();
-          cubit
-            ..select('u-1')
-            ..target('r-1');
+          cubit.select('u-1');
 
-          expect(cubit.state.targetId, 'r-1');
-          expect(cubit.state.target, redSoldier);
+          await cubit.chooseAction(UnitAction.fire);
+
+          expect(cubit.state.aiming, UnitAction.fire);
+          expect(host.orders, isEmpty);
+          // Choosing it again gives it up.
+          await cubit.chooseAction(UnitAction.fire);
+          expect(cubit.state.aiming, isNull);
         },
       );
 
-      test('COMBAT-11 the same unit again lets the target go', () async {
-        await play();
-        cubit
-          ..select('u-1')
-          ..target('r-1')
-          ..target('r-1');
+      test(
+        'COMBAT-11 aims at a unit of another section that it sees',
+        () async {
+          await play();
+          cubit.select('u-1');
+          await cubit.chooseAction(UnitAction.fire);
 
-        expect(cubit.state.targetId, isNull);
-      });
+          await cubit.aimAt(const AimPoint(unitId: 'r-1'));
+
+          expect(cubit.state.targetId, 'r-1');
+          expect(cubit.state.target, redSoldier);
+          final pending = cubit.state.pendingAction!;
+          expect(pending.order, const Fire(unitId: 'u-1', targetId: 'r-1'));
+          expect(pending.isAllowed, isTrue);
+          expect(host.orders, isEmpty);
+        },
+      );
 
       test('COMBAT-11 a unit of the section is no target', () async {
         await play();
-        cubit
-          ..select('u-1')
-          ..target('c-1');
+        cubit.select('u-1');
+        await cubit.chooseAction(UnitAction.fire);
 
-        expect(cubit.state.targetId, isNull);
-      });
+        await cubit.aimAt(const AimPoint(unitId: 'c-1'));
+        await cubit.aimAt(const AimPoint(unitId: 'nobody'));
+        await cubit.aimAt(const AimPoint(place: Position(50500, 9000, 0)));
 
-      test('COMBAT-11 nothing unseen is a target', () async {
-        await play();
-        cubit
-          ..select('u-1')
-          ..target('nobody');
-
-        expect(cubit.state.targetId, isNull);
-      });
-
-      test('COMBAT-11 a target needs a unit to fire it', () async {
-        await play();
-
-        cubit.target('r-1');
-
-        expect(cubit.state.targetId, isNull);
-      });
-
-      test('COMBAT-11 selecting another unit lets the target go', () async {
-        await play();
-        cubit
-          ..select('u-1')
-          ..target('r-1')
-          ..select('c-1');
-
+        expect(cubit.state.pendingAction, isNull);
         expect(cubit.state.targetId, isNull);
       });
 
@@ -144,9 +134,9 @@ void main() {
         'COMBAT-11 a target the section stops seeing is no target',
         () async {
           await play();
-          cubit
-            ..select('u-1')
-            ..target('r-1');
+          cubit.select('u-1');
+          await cubit.chooseAction(UnitAction.fire);
+          await cubit.aimAt(const AimPoint(unitId: 'r-1'));
 
           await hostSends(
             const TickUpdate(at: Duration(hours: 1, seconds: 5), gone: ['r-1']),
@@ -154,192 +144,227 @@ void main() {
 
           expect(cubit.state.units, isNot(contains('r-1')));
           expect(cubit.state.targetId, isNull);
+          expect(cubit.state.pendingAction, isNull);
         },
       );
+
+      test('COMBAT-11 selecting another unit lets the aiming go', () async {
+        await play();
+        cubit.select('u-1');
+        await cubit.chooseAction(UnitAction.fire);
+        await cubit.aimAt(const AimPoint(unitId: 'r-1'));
+
+        cubit.select('c-1');
+
+        expect(cubit.state.aiming, isNull);
+        expect(cubit.state.targetId, isNull);
+        expect(cubit.state.pendingAction, isNull);
+      });
+
+      test('an aim needs a unit, an action and a game in progress', () async {
+        await play();
+
+        // No unit selected, no action chosen.
+        await cubit.aimAt(const AimPoint(unitId: 'r-1'));
+        cubit.select('u-1');
+        await cubit.aimAt(const AimPoint(unitId: 'r-1'));
+        await cubit.chooseAction(UnitAction.view);
+        await cubit.aimAt(const AimPoint(unitId: 'r-1'));
+
+        expect(cubit.state.pendingAction, isNull);
+      });
     });
 
     group('fire', () {
-      test('COMBAT-11 fire needs a seen target', () async {
+      Future<void> aimAtEnemy(String unit, String enemy) async {
+        cubit.select(unit);
+        await cubit.chooseAction(UnitAction.fire);
+        await cubit.aimAt(AimPoint(unitId: enemy));
+      }
+
+      test('COMBAT-11 fires at the target it sees, once confirmed', () async {
         await play();
-        cubit.select('u-1');
+        await aimAtEnemy('u-1', 'r-1');
 
-        expect(
-          cubit.checkFire(),
-          const PreCheckRefused(PreCheckRefusal.targetNotSeen),
-        );
-        await cubit.fireSelected();
-
-        // Nothing was sent: the host never heard of it.
-        expect(host.orders, isEmpty);
-        expect(
-          cubit.state.notice,
-          const OrderNotice(
-            order: 'fire',
-            unitId: 'u-1',
-            refusal: 'target_not_seen',
-          ),
-        );
-      });
-
-      test('COMBAT-11 fires at the target it sees, within range', () async {
-        await play();
-        cubit
-          ..select('u-1')
-          ..target('r-1');
-
-        expect(cubit.checkFire(), const PreCheckPassed());
-        await cubit.fireSelected();
+        await cubit.confirm();
 
         expect(host.orders, [const Fire(unitId: 'u-1', targetId: 'r-1')]);
         expect(
           cubit.state.notice,
           const OrderNotice(order: 'fire', unitId: 'u-1'),
         );
+        // The aiming is over: another shot is another choice.
+        expect(cubit.state.aiming, isNull);
+        expect(cubit.state.pendingAction, isNull);
+        expect(cubit.state.targetId, isNull);
       });
 
-      test('COMBAT-11 a target beyond the range is not fired at', () async {
+      test('COMBAT-11 a target beyond the range is previewed refused and '
+          'not fired at', () async {
         await play(_view(extra: [_farEnemy]));
-        cubit
-          ..select('u-1')
-          ..target('r-far');
+        await aimAtEnemy('u-1', 'r-far');
 
-        expect(
-          cubit.checkFire(),
-          const PreCheckRefused(PreCheckRefusal.outOfRange),
-        );
-        await cubit.fireSelected();
+        expect(cubit.state.pendingAction!.refusal, 'out_of_range');
+        await cubit.confirm();
 
         expect(host.orders, isEmpty);
         expect(cubit.state.notice?.refusal, 'out_of_range');
       });
 
-      test(
-        "COMBAT-06 a shot beyond the unit's AP is refused: nothing is sent",
-        () async {
-          await play(_view(rifleman: _rifleman(ap: 0.5)));
-          cubit
-            ..select('u-1')
-            ..target('r-1');
+      test("COMBAT-06 a shot beyond the unit's AP is off: nothing is chosen "
+          'or sent', () async {
+        await play(_view(rifleman: _rifleman(ap: 0.5)));
+        cubit.select('u-1');
 
-          final check = cubit.checkFire();
-          await cubit.fireSelected();
+        final fire = cubit
+            .actionBar(store: const StoredNow())
+            .firstWhere((slot) => slot.action == UnitAction.fire);
+        await cubit.chooseAction(UnitAction.fire);
 
-          // 2 AP a shot, 0.5 held.
-          expect(check, const PreCheckRefused(PreCheckRefusal.notEnoughAp));
-          expect(host.orders, isEmpty);
-        },
-      );
+        // 2 AP a shot, 0.5 held.
+        expect(fire.refusal, 'not_enough_ap');
+        expect(cubit.state.aiming, isNull);
+        expect(cubit.state.notice?.refusal, 'not_enough_ap');
+        expect(host.orders, isEmpty);
+      });
 
-      test(
-        'UNIT-38 an action the unit lacks is refused before sending',
-        () async {
-          await play();
-          // The commander of the fixtures carries no weapon.
-          cubit.select('c-1');
+      test('COMBAT-06 the AP the player confirms with are those of now, not '
+          "of the preview's", () async {
+        await play();
+        await aimAtEnemy('u-1', 'r-1');
+        // The unit spent its AP meanwhile (an update of the host).
+        await hostSends(
+          TickUpdate(
+            at: armedView.at + const Duration(seconds: 1),
+            ownUnits: [_rifleman(ap: 0.5)],
+          ),
+        );
 
-          await cubit.fireSelected();
-          await cubit.reload();
+        await cubit.confirm();
 
-          expect(host.orders, isEmpty);
-          expect(cubit.state.notice?.refusal, 'no_weapon');
-          expect(
-            cubit.checkFireAtPosition(),
-            const PreCheckRefused(PreCheckRefusal.noWeapon),
-          );
-          expect(cubit.magazineOf(blueCommander), isNull);
-        },
-      );
+        expect(host.orders, isEmpty);
+        expect(cubit.state.notice?.refusal, 'not_enough_ap');
+      });
+
+      test('UNIT-38 an action the unit lacks is not chosen', () async {
+        await play();
+        // The commander of the fixtures carries no weapon.
+        cubit.select('c-1');
+
+        await cubit.chooseAction(UnitAction.fire);
+        await cubit.chooseAction(UnitAction.reload);
+        await cubit.chooseAction(UnitAction.heal);
+
+        expect(host.orders, isEmpty);
+        expect(cubit.state.aiming, isNull);
+        expect(cubit.state.notice?.refusal, 'no_weapon');
+        expect(cubit.magazineOf(blueCommander), isNull);
+      });
 
       test('M7.5 sends nothing before it plays', () async {
         host = FakeHost(view: armedView);
         cubit = realCubit(host);
 
+        await cubit.chooseAction(UnitAction.reload);
+        await cubit.confirm();
         await cubit.reload();
-        await cubit.fireSelected();
 
         expect(cubit.state.status, BattleStatus.connecting);
         expect(host.orders, isEmpty);
         expect(cubit.state.notice, isNull);
       });
 
-      test('M7.5 the checks refuse for a unit that is not selected', () async {
-        await play();
+      test(
+        'M7.5 the weapon checks refuse for a unit that is not selected',
+        () async {
+          await play();
 
-        const none = PreCheckRefused(PreCheckRefusal.notOnField);
-        expect(cubit.checkFire(), none);
-        expect(cubit.checkFireAtPosition(), none);
-        expect(cubit.checkFireAimed(), none);
-        expect(cubit.checkReload(), none);
-        expect(cubit.checkSwap('machine_gun'), none);
-        expect(cubit.swappableWeapons, isEmpty);
-      });
+          expect(
+            cubit.checkSwap('machine_gun'),
+            const PreCheckRefused(PreCheckRefusal.notOnField),
+          );
+          expect(cubit.swappableWeapons, isEmpty);
+          expect(cubit.actionBar(store: const StoredNow()), isEmpty);
+          expect(cubit.aimOverlay, isNull);
+        },
+      );
     });
 
-    group('fire at a position', () {
-      test('COMBAT-12 fire at position for indirect-fire units only', () async {
+    group('pound', () {
+      test('decision 244 pound sends one FireAtPosition', () async {
         await play();
-        cubit
-          ..select('u-1')
-          ..toggleGroundFire();
-
-        // The rifle fires at what it sees, not at the ground.
-        expect(
-          cubit.checkFireAtPosition(),
-          const PreCheckRefused(PreCheckRefusal.notIndirect),
-        );
-        expect(cubit.state.groundFire, isFalse);
-      });
-
-      test('COMBAT-12 the mortar arms the next tap, and fires there', () async {
-        await play();
-        cubit
-          ..select('g-1')
-          ..toggleGroundFire();
-        expect(cubit.state.groundFire, isTrue);
+        cubit.select('g-1');
+        await cubit.chooseAction(UnitAction.pound);
+        expect(cubit.state.aiming, UnitAction.pound);
         const there = Position(51500, 6000, 3000);
 
-        await cubit.fireSelectedAt(there);
+        await cubit.aimAt(const AimPoint(place: there));
+        final pending = cubit.state.pendingAction!;
+        expect(
+          pending.order,
+          const FireAtPosition(unitId: 'g-1', target: there),
+        );
+        expect(pending.impactRadiusM, isNotNull);
+        // A tap prepares the shot, it does not send it.
+        expect(host.orders, isEmpty);
+
+        await cubit.confirm();
 
         expect(host.orders, [
           const FireAtPosition(unitId: 'g-1', target: there),
         ]);
-        // One tap, one shot.
-        expect(cubit.state.groundFire, isFalse);
         expect(cubit.state.notice?.order, 'fireAtPosition');
+        expect(cubit.state.aiming, isNull);
       });
 
-      test('COMBAT-12 arming twice disarms', () async {
+      test('COMBAT-12 only an indirect weapon pounds: the rifleman has no '
+          'Pound', () async {
         await play();
-        cubit
-          ..select('g-1')
-          ..toggleGroundFire()
-          ..toggleGroundFire();
+        cubit.select('u-1');
 
-        expect(cubit.state.groundFire, isFalse);
-      });
+        await cubit.chooseAction(UnitAction.pound);
 
-      test('COMBAT-12 a position beyond the range is not fired at', () async {
-        await play();
-        cubit
-          ..select('g-1')
-          ..toggleGroundFire();
-
-        // The mortar reaches 800 m: this is 2,000 m away.
-        await cubit.fireSelectedAt(const Position(250500, 6000, 3000));
-
+        expect(cubit.state.aiming, isNull);
+        expect(cubit.state.notice, isNull);
         expect(host.orders, isEmpty);
-        expect(cubit.state.notice?.refusal, 'out_of_range');
-        expect(cubit.state.groundFire, isFalse);
       });
 
-      test('COMBAT-12 selecting another unit disarms', () async {
-        await play();
-        cubit
-          ..select('g-1')
-          ..toggleGroundFire()
-          ..select('u-1');
+      test(
+        'COMBAT-12 a position beyond the range is previewed refused',
+        () async {
+          await play();
+          cubit.select('g-1');
+          await cubit.chooseAction(UnitAction.pound);
 
-        expect(cubit.state.groundFire, isFalse);
+          // The mortar reaches 800 m: this is 2,000 m away.
+          await cubit.aimAt(
+            const AimPoint(place: Position(250500, 6000, 3000)),
+          );
+          expect(cubit.state.pendingAction!.refusal, 'out_of_range');
+          await cubit.confirm();
+
+          expect(host.orders, isEmpty);
+          expect(cubit.state.notice?.refusal, 'out_of_range');
+        },
+      );
+
+      test('M7.17 Escape gives up the preview, then the aiming', () async {
+        await play();
+        cubit.select('g-1');
+        await cubit.chooseAction(UnitAction.pound);
+        await cubit.aimAt(const AimPoint(place: Position(51500, 6000, 3000)));
+
+        cubit.escape();
+        expect(cubit.state.pendingAction, isNull);
+        expect(cubit.state.aiming, UnitAction.pound);
+
+        cubit.escape();
+        expect(cubit.state.aiming, isNull);
+        expect(cubit.state.selectedId, 'g-1');
+
+        cubit.escape();
+        expect(cubit.state.selectedId, isNull);
+        expect(host.orders, isEmpty);
       });
     });
 
@@ -353,7 +378,6 @@ void main() {
           ..select('u-1')
           ..enterFirstPerson();
         expect(cubit.state.viewMode, const FirstPersonMode('u-1'));
-        expect(cubit.checkFireAimed(), const PreCheckPassed());
 
         await cubit.fireAimed(aim);
 
@@ -536,18 +560,20 @@ void main() {
     group('the log', () {
       test('decision 237 says what was not sent, and names no unit', () async {
         await play();
-        cubit
-          ..select('u-1')
-          ..target('r-1');
+        cubit.select('u-1');
         await cubit.reload();
+        await cubit.chooseAction(UnitAction.fire);
+        await cubit.aimAt(const AimPoint(unitId: 'r-1'));
         await cubit.fireAimed(Direction.of(0, -1, 0));
         cubit.select('c-1');
-        await cubit.fireSelected();
+        await cubit.chooseAction(UnitAction.fire);
 
         final lines = log.lines;
         expect(lines, contains('INFO order reload sent'));
         expect(lines, contains('INFO order reload accepted'));
-        expect(lines, contains('WARNING order fire not sent: no_weapon'));
+        expect(lines, contains('INFO aiming fire'));
+        expect(lines, contains('INFO order fire prepared'));
+        expect(lines, contains('WARNING action fire not chosen: no_weapon'));
         // Not a unit, a position or a direction in any record.
         expect(
           log.texts.join('\n'),
