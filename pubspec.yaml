@@ -16,6 +16,7 @@ dependencies:
   battle_pathfinding: ^0.1.0
   battle_protocol: ^0.1.0
   battle_rules: ^0.1.0
+  battle_stats: ^0.1.0
   bloc: ^9.2.1
   equatable: ^3.0.0
   flutter:

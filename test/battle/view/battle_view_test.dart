@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_stats/battle_stats.dart' show LogLine;
 import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
@@ -15,6 +16,7 @@ import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
+import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
@@ -193,37 +195,41 @@ void main() {
       UnitBodies? unitBodies,
       AuthenticationCubit? authentication,
       BattleEntryCubit? entry,
+      BattleLogRepository? logs,
     }) async {
       await tester.pumpWidget(
         BlocProvider<SettingsCubit>.value(
           value: settings,
-          child: MaterialApp(
-            locale: locale,
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: MultiBlocProvider(
-              providers: [
-                BlocProvider<StorageCubit>.value(value: storage),
-                BlocProvider<ShopCubit>.value(value: shop),
-                BlocProvider<FogCubit>.value(value: fog),
-                BlocProvider<AlertsCubit>.value(value: alerts),
-                BlocProvider<BattleCubit>.value(value: cubit),
-                if (authentication != null)
-                  BlocProvider<AuthenticationCubit>.value(
-                    value: authentication,
-                  ),
-                if (entry != null)
-                  BlocProvider<BattleEntryCubit>.value(value: entry),
-              ],
-              child: BattleView(
-                map: map,
-                bodies: unitBodies ?? bodies,
-                world: world,
-                sceneBuilder: (context, world, camera, onTick) {
-                  tick = onTick;
-                  sceneCamera = camera;
-                  return const SizedBox.expand();
-                },
+          child: RepositoryProvider<BattleLogRepository>.value(
+            value: logs ?? MockBattleLogRepository(),
+            child: MaterialApp(
+              locale: locale,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: MultiBlocProvider(
+                providers: [
+                  BlocProvider<StorageCubit>.value(value: storage),
+                  BlocProvider<ShopCubit>.value(value: shop),
+                  BlocProvider<FogCubit>.value(value: fog),
+                  BlocProvider<AlertsCubit>.value(value: alerts),
+                  BlocProvider<BattleCubit>.value(value: cubit),
+                  if (authentication != null)
+                    BlocProvider<AuthenticationCubit>.value(
+                      value: authentication,
+                    ),
+                  if (entry != null)
+                    BlocProvider<BattleEntryCubit>.value(value: entry),
+                ],
+                child: BattleView(
+                  map: map,
+                  bodies: unitBodies ?? bodies,
+                  world: world,
+                  sceneBuilder: (context, world, camera, onTick) {
+                    tick = onTick;
+                    sceneCamera = camera;
+                    return const SizedBox.expand();
+                  },
+                ),
               ),
             ),
           ),
@@ -298,6 +304,29 @@ void main() {
 
       verify(() => authentication.logOut(onFailure: any(named: 'onFailure')))
           .called(1);
+    });
+
+    testWidgets('M7.18 once the battle has ended, its log is a tap away', (
+      tester,
+    ) async {
+      final logs = MockBattleLogRepository();
+      when(() => logs.read('b-1'))
+          .thenAnswer((_) async => (sectionId: 's-1', lines: <LogLine>[]));
+      final repository = MockBattleRepository();
+      when(() => repository.battleId).thenReturn('b-1');
+      when(() => cubit.repository).thenReturn(repository);
+      await pump(tester, logs: logs);
+      expect(find.text('Battle log'), findsNothing);
+
+      await show(tester, _playing.copyWith(ended: true));
+      expect(find.textContaining('The battle is over.'), findsOneWidget);
+      await tester.tap(find.text('Battle log'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+
+      expect(find.byType(BattleLogPage), findsOneWidget);
+      expect(find.text('Nothing in this log.'), findsOneWidget);
     });
 
     testWidgets('M7.12 Switch battle goes back to the list of battles', (

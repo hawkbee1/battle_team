@@ -11,6 +11,7 @@ import '../../helpers/fake_host.dart';
 import '../../helpers/log_capture.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pre_check.dart';
+import '../../helpers/real_cubit.dart';
 
 const _snapshot = BattleSnapshot(
   units: {'c-1': blueCommander, 'r-1': redSoldier},
@@ -44,6 +45,7 @@ void main() {
       snapshots = StreamController<BattleSnapshot>.broadcast(sync: true);
       when(() => repository.connection).thenAnswer((_) => connection.stream);
       when(() => repository.snapshots).thenAnswer((_) => snapshots.stream);
+      when(() => repository.ended).thenAnswer((_) => const Stream.empty());
       when(() => repository.stopReason).thenReturn(null);
       when(repository.start).thenReturn(null);
       when(() => repository.send(any())).thenAnswer((_) async => null);
@@ -544,6 +546,40 @@ void main() {
 
       expect(cubit.state.notice, isNull);
       verify(repository.close).called(1);
+    });
+  });
+
+  group('$BattleCubit at the end of the battle', () {
+    test('M7.18 knows once the host has ended the battle, whose log the '
+        'player may then read', () async {
+      final recorded = FakeHost.recorded('clear_s-1');
+      final cubit = realCubit(
+        FakeHost(
+          view: recorded.view,
+          updates: [
+            TickUpdate(
+              at: recorded.view.at + const Duration(minutes: 1),
+              events: const [
+                BattleEnded(
+                  winner: 'red',
+                  kind: WinKind.relics,
+                  eliminated: [],
+                ),
+              ],
+            ),
+          ],
+          accountId: recorded.accountId,
+          sectionId: recorded.sectionId,
+          team: recorded.team,
+        ),
+      );
+      addTearDown(cubit.close);
+      expect(cubit.state.ended, isFalse);
+
+      cubit.start();
+      await pumpEventQueue(times: 500);
+
+      expect(cubit.state.ended, isTrue);
     });
   });
 

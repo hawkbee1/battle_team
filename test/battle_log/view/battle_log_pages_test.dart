@@ -1,0 +1,224 @@
+import 'package:battle_stats/battle_stats.dart';
+import 'package:battle_team/battle_log/battle_log.dart';
+import 'package:battle_team/l10n/l10n.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/mocks.dart';
+
+/// Blue's log of a battle: its mortar hit by a shooter it never saw, and a
+/// red soldier it saw move.
+final SectionLog _log = (
+  sectionId: 's-blue',
+  lines: [
+    LogLine(
+      at: const Duration(seconds: 30),
+      time: DateTime.utc(2026, 12, 1, 9),
+      sectionId: 's-blue',
+      player: 'Camille',
+      unitId: 'mortar-1',
+      unitType: 'mortar',
+      results: const [
+        LogResult('hit_by_unseen', damage: 30, detail: 'damaged'),
+      ],
+    ),
+    const LogLine(
+      at: Duration(seconds: 40),
+      sectionId: 's-red',
+      player: 'Lou',
+      unitId: 'soldier-2',
+      unitType: 'soldier',
+      results: [LogResult('moving', detail: '0:01:00')],
+    ),
+    const LogLine(
+      at: Duration(seconds: 50),
+      sectionId: 's-blue',
+      player: 'Camille',
+      unitId: 'mortar-1',
+      unitType: 'mortar',
+      action: LogAction('move', target: '10, 20'),
+      results: [LogResult('moving', detail: '0:02:00')],
+      origin: 'player',
+      seq: 3,
+    ),
+  ],
+);
+
+void main() {
+  late MockBattleLogRepository repository;
+
+  setUp(() => repository = MockBattleLogRepository());
+
+  Future<void> pump(
+    WidgetTester tester,
+    Widget page, {
+    Size size = const Size(1200, 800),
+    Locale? locale,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Above the app, as `App` provides it: the pages pushed reach it.
+    await tester.pumpWidget(
+      RepositoryProvider<BattleLogRepository>.value(
+        value: repository,
+        child: MaterialApp(
+          locale: locale,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: page,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  group(BattleLogPage, () {
+    testWidgets("M7.18 shows the section's log in five columns on a wide "
+        'screen: date and time, section, unit, action, result', (tester) async {
+      when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+
+      await pump(tester, const BattleLogPage(battleId: 'b-1'));
+
+      for (final column in [
+        'Date and time',
+        'Section',
+        'Unit',
+        'Action',
+        'Result',
+      ]) {
+        expect(find.text(column), findsOneWidget);
+      }
+      expect(find.text('Camille (you)'), findsNWidgets(2));
+      expect(find.text('Lou'), findsOneWidget);
+      expect(find.text('Move to 10, 20'), findsOneWidget);
+      expect(find.text('Soldier soldier-2'), findsOneWidget);
+    });
+
+    testWidgets('decision 237 a hit by an unseen shooter shows the hit and '
+        'nothing of the shooter', (tester) async {
+      when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+
+      await pump(tester, const BattleLogPage(battleId: 'b-1'));
+
+      expect(
+        find.text('Hit by an unseen shooter: −30 HP, damaged'),
+        findsOneWidget,
+      );
+      final shown = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((text) => text.data ?? '')
+          .join('\n');
+      for (final unseen in ['art-r', 's-red', 'a-red', 'a-blue']) {
+        expect(shown, isNot(contains(unseen)));
+      }
+    });
+
+    testWidgets('M7.18 shows each line as a tile on a phone, in French', (
+      tester,
+    ) async {
+      when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+
+      await pump(
+        tester,
+        const BattleLogPage(battleId: 'b-1'),
+        size: const Size(400, 800),
+        locale: const Locale('fr'),
+      );
+
+      expect(find.text('Journal de bataille'), findsOneWidget);
+      expect(find.text('Date et heure'), findsNothing);
+      expect(find.byType(ListTile), findsNWidgets(3));
+      expect(find.text('0:00:40 — Lou · Soldat soldier-2'), findsOneWidget);
+      expect(find.text('En route, arrive à 0:01:00'), findsOneWidget);
+      expect(
+        find.text('Aller à 10, 20\nEn route, arrive à 0:02:00'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('M7.18 says when a log is empty', (tester) async {
+      when(() => repository.read('b-1'))
+          .thenAnswer((_) async => (sectionId: 's-1', lines: <LogLine>[]));
+
+      await pump(tester, const BattleLogPage(battleId: 'b-1'));
+
+      expect(find.text('Nothing in this log.'), findsOneWidget);
+    });
+
+    testWidgets('M7.18 says why a log is not shown, and reads it again', (
+      tester,
+    ) async {
+      when(() => repository.read('b-1'))
+          .thenThrow(const BattleLogFailure(BattleLogFailureReason.notReady));
+
+      await pump(tester, const BattleLogPage(battleId: 'b-1'));
+      expect(
+        find.text(
+          'The log of this battle is not ready yet. Try again in a moment.',
+        ),
+        findsOneWidget,
+      );
+
+      when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lou'), findsOneWidget);
+    });
+  });
+
+  group(BattleLogsPage, () {
+    testWidgets('M7.18 lists the ended battles, and opens the log of one', (
+      tester,
+    ) async {
+      when(() => repository.endedBattles('a-1')).thenAnswer(
+        (_) async => [(battleId: 'b-1', mapId: 'valley', warId: 'w-1')],
+      );
+      when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+
+      await pump(tester, const BattleLogsPage(accountId: 'a-1'));
+      expect(find.text('Battle logs'), findsOneWidget);
+      expect(find.text('Battle on valley'), findsOneWidget);
+      expect(find.text('War w-1'), findsOneWidget);
+
+      await tester.tap(find.text('Battle on valley'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BattleLogPage), findsOneWidget);
+      expect(find.text('Lou'), findsOneWidget);
+    });
+
+    testWidgets('M7.18 says when no battle has ended', (tester) async {
+      when(() => repository.endedBattles('a-1'))
+          .thenAnswer((_) async => const []);
+
+      await pump(tester, const BattleLogsPage(accountId: 'a-1'));
+
+      expect(find.text('No battle of yours has ended yet.'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+    });
+
+    testWidgets('M7.18 says why it cannot list them, and looks again', (
+      tester,
+    ) async {
+      when(
+        () => repository.endedBattles('a-1'),
+      ).thenThrow(const BattleLogFailure(BattleLogFailureReason.unreachable));
+
+      await pump(tester, const BattleLogsPage(accountId: 'a-1'));
+      expect(
+        find.text(
+          'Cannot reach the server. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
+
+      when(() => repository.endedBattles('a-1'))
+          .thenAnswer((_) async => const []);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('No battle of yours has ended yet.'), findsOneWidget);
+    });
+  });
+}

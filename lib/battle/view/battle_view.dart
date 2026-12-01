@@ -26,6 +26,7 @@ import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/battle_world.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
+import 'package:battle_team/battle_log/view/battle_log_page.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
@@ -840,14 +841,35 @@ class _Header extends StatelessWidget {
     final state = context.watch<BattleCubit>().state;
     final team = state.team;
     final section = state.sectionId;
-    final status = Text(
+    final text = Text(
       [
         l10n.battleStatus(state.status.name),
         if (team != null && section != null)
           l10n.battlePlayingAs(team, section),
         ?state.problem,
+        if (state.ended) l10n.battleLogEnded,
       ].join('\n'),
     );
+    // Once the battle has ended, its log (M7.18).
+    final status = state.ended
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              text,
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: () => Navigator.of(context).push(
+                  BattleLogPage.route(
+                    context.read<BattleCubit>().repository.battleId,
+                  ),
+                ),
+                icon: const Icon(Icons.receipt_long),
+                label: Text(l10n.battleLogOpen),
+              ),
+            ],
+          )
+        : text;
     if (compact) {
       return _Panel(
         child: Row(

@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mocktail/mocktail.dart';
+import 'package:mockingjay/mockingjay.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -97,6 +98,37 @@ void main() {
       of: find.byType(AlertDialog),
       matching: find.text(text),
     );
+
+    testWidgets('M7.18 the Battle logs button opens the list of the ended '
+        'battles', (tester) async {
+      stubBattles(const []);
+      final navigator = MockNavigator();
+      when(navigator.canPop).thenReturn(false);
+      when(() => navigator.push<void>(any())).thenAnswer((_) async {});
+      await tester.pumpApp(
+        page(),
+        authenticationCubit: authentication,
+        navigator: navigator,
+      );
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Battle logs'));
+
+      final route =
+          verify(() => navigator.push<void>(captureAny())).captured.single
+              as MaterialPageRoute<void>;
+      final opened = route.builder(
+        tester.element(find.byType(BattleEntryPage)),
+      );
+      expect(
+        opened,
+        isA<BattleLogsPage>().having(
+          (page) => page.accountId,
+          'account',
+          'a-1',
+        ),
+      );
+    });
 
     testWidgets('M7.12 looks for the running battles', (tester) async {
       final found = Completer<List<AccountBattle>>();

@@ -77,7 +77,13 @@ class BattleCubit extends Cubit<BattleState> {
   void start() {
     _subscriptions
       ..add(repository.connection.listen(_onConnection))
-      ..add(repository.snapshots.listen(_onSnapshot));
+      ..add(repository.snapshots.listen(_onSnapshot))
+      ..add(
+        repository.ended.listen((_) {
+          _log.info('the battle has ended');
+          emit(state.copyWith(ended: true));
+        }),
+      );
     repository.start();
   }
 

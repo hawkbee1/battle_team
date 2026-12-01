@@ -208,6 +208,29 @@ void main() {
       ]);
     });
 
+    test('M7.18 says once the host has ended the battle, and knows the '
+        'battle', () async {
+      final ended = <void>[];
+      final subscription = repository.ended.listen(ended.add);
+      addTearDown(subscription.cancel);
+      await play();
+
+      host.sockets.single
+        ..deliver(const TickUpdate(at: Duration(hours: 2)))
+        ..deliver(
+          const TickUpdate(
+            at: Duration(hours: 3),
+            events: [
+              BattleEnded(winner: 'red', kind: WinKind.relics, eliminated: []),
+            ],
+          ),
+        );
+      await pumpEventQueue();
+
+      expect(ended, hasLength(1));
+      expect(repository.battleId, _settings.battleId);
+    });
+
     test('HQ-32 gives the recalls the host announced', () async {
       final first = await play();
       expect(first.recalls, isEmpty);

@@ -4,6 +4,7 @@ import 'package:appwrite_api_client/appwrite_api_client.dart';
 import 'package:backend_status_repository/backend_status_repository.dart';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/player_settings_repository.dart';
@@ -27,6 +28,7 @@ class App extends StatelessWidget {
     required this.backendStatusRepository,
     required this.battleLocator,
     required this.battleRepositoryFactory,
+    required this.battleLogRepository,
     required this.settingsRepository,
     super.key,
   });
@@ -43,6 +45,7 @@ class App extends StatelessWidget {
       endpoint: _appwriteEndpoint,
       projectId: _appwriteProjectId,
     ),
+    battleLogRepository: AppwriteBattleLogRepository(apiClient: apiClient),
     settingsRepository: PlayerSettingsRepository(SharedPreferencesAsync()),
   );
 
@@ -65,6 +68,7 @@ class App extends StatelessWidget {
           endpoint: _appwriteEndpoint,
           projectId: _appwriteProjectId,
         ),
+        battleLogRepository: AppwriteBattleLogRepository(apiClient: apiClient),
         settingsRepository: PlayerSettingsRepository(SharedPreferencesAsync()),
       );
 
@@ -80,6 +84,9 @@ class App extends StatelessWidget {
   /// Makes the repository of a battle: one per battle entered.
   final BattleRepositoryFactory battleRepositoryFactory;
 
+  /// The players' battle logs of the ended battles (M7.18).
+  final BattleLogRepository battleLogRepository;
+
   /// Keeps the player's settings on the device: sound and keys.
   final PlayerSettingsRepository settingsRepository;
 
@@ -91,6 +98,9 @@ class App extends StatelessWidget {
         RepositoryProvider.value(value: backendStatusRepository),
         RepositoryProvider<BattleLocator>.value(value: battleLocator),
         RepositoryProvider.value(value: battleRepositoryFactory),
+        RepositoryProvider<BattleLogRepository>.value(
+          value: battleLogRepository,
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
