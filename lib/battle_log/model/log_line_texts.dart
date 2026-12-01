@@ -91,7 +91,7 @@ class LogLineTexts {
       result.subject ?? '',
       result.detail ?? '',
     ),
-    _ => result.kind.replaceAll('_', ' '),
+    _ => l10n.battleLogEvent(result.kind),
   };
 
   static String _hp(double damage) => damage.toStringAsFixed(0);

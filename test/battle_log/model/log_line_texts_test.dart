@@ -105,12 +105,44 @@ void main() {
           en.action(
             const LogLine(at: Duration.zero, action: LogAction('reload')),
           ),
-          'reload',
+          'Reload',
+        );
+        expect(
+          fr.action(
+            const LogLine(at: Duration.zero, action: LogAction('move_hq')),
+          ),
+          'Déplacer le QG',
+        );
+        expect(
+          en.action(
+            const LogLine(at: Duration.zero, action: LogAction('new_order')),
+          ),
+          'new_order',
         );
         expect(en.results(line), ['Hit (Rifle)', 'soldier-2: −12 HP, killed']);
         expect(fr.results(line), ['Touché (Fusil)', 'soldier-2 : −12 PV, tué']);
       },
     );
+
+    test('M7.18 names every other event in French too', () async {
+      final fr = await _texts('fr');
+
+      expect(
+        fr.result(const LogResult('battle_started')),
+        'La bataille commence',
+      );
+      expect(
+        fr.result(const LogResult('section_joined')),
+        'A rejoint la bataille',
+      );
+      expect(
+        fr.result(
+          const LogResult('hit_by_unseen', damage: 12, detail: 'damaged'),
+        ),
+        'Touché par un tireur invisible : −12 PV, blessé',
+      );
+      expect(fr.result(const LogResult('new_event')), 'new_event');
+    });
 
     test('M7.18 says every kind of result', () async {
       final en = await _texts('en');
@@ -148,7 +180,7 @@ void main() {
           'Waits for its weapon until 0:00:20',
           'Capturing relic-1',
           'relic-1 captured by red',
-          'unit stored',
+          'Stored',
           'Hit ()',
           'Moving, arrives at ',
           'Stopped at ',

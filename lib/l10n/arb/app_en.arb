@@ -1202,7 +1202,7 @@
   "@battleLogNoName": {
     "description": "A player with no name"
   },
-  "battleLogOrder": "{kind, select, move{Move to {target}} fire{Fire at {target}} fire_at{Fire at {target}} capture{Capture {target}} push{Push {target}} buy_unit{Buy: {target}} other{{kind}}}",
+  "battleLogOrder": "{kind, select, move{Move to {target}} fire{Fire at {target}} fire_at{Fire at {target}} capture{Capture {target}} push{Push {target}} buy_unit{Buy: {target}} fire_aimed{Aimed fire} reload{Reload} unload_weapon{Unload the weapon} swap_weapon{Swap weapons} pick_up_weapon{Pick up a weapon} land{Land} take_off{Take off} embark{Embark} disembark{Disembark} build{Build} repair{Repair} resume{Resume the work} heal{Heal} observe{Observe} store{Store} recall{Recall} deploy{Deploy} buy_node{Buy a skill} move_hq{Move the HQ} buy_weapon{Buy a weapon} buy_guild_camp{Buy a guild camp} transfer_money{Transfer money} offer_exchange{Offer an exchange} offer_ransom{Offer a ransom} accept_offer{Accept an offer} refuse_offer{Refuse an offer} delegate_hq{Hand over the HQ} enter_battle{Enter the battle} admit_section{Join the battle} other{{kind}}}",
   "@battleLogOrder": {
     "description": "What a section ordered; target is a unit, relic, unit type or place (x, y in metres)",
     "placeholders": {
@@ -1306,6 +1306,15 @@
         "type": "String"
       },
       "team": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLogEvent": "{kind, select, order_refused{Refused} order_delayed{Waits for its weapon} move_started{Moving} move_stopped{Stopped} attacked{Shot} crushed{Crushed} weapon_dropped{Weapon dropped} weapon_picked_up{Weapon picked up} weapon_swapped{Weapon swapped} time_only_started{Started} embarked{Embarked} disembarked{Disembarked} build_started{Building} repair_started{Repairing} work_resumed{Work resumed} work_interrupted{Work interrupted} structure_built{Structure built} repaired{Repaired} unit_healed{Healed} observation_started{Observing} added_to_capture{Capturing} added_to_push{Pushing} capture_lost{Capture lost} relic_captured{Relic captured} relic_lost{Relic lost} victory_hold_started{Victory countdown started} victory_hold_reset{Victory countdown reset} eliminated{A team is eliminated} unit_stored{Stored} recall_began{Recall begun} unit_deployed{Deployed} section_locked{Section locked} unit_purchased{Unit bought} weapon_purchased{Weapon bought} money_transferred{Money transferred} node_purchased{Skill bought} offer_posted{Offer made} offer_accepted{Offer accepted} offer_refused{Offer refused} manager_changed{HQ manager changed} battle_started{The battle starts} battle_start_time{Start time} battle_ended{The battle is over} object_damaged{Object damaged} object_destroyed{Object destroyed} crater_dug{Crater dug} section_joined{Joined the battle} other{{kind}}}",
+  "@battleLogEvent": {
+    "description": "Something that happened, by its kind in snake case",
+    "placeholders": {
+      "kind": {
         "type": "String"
       }
     }

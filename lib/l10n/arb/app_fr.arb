@@ -248,14 +248,15 @@
   "battleLogResult": "Résultat",
   "battleLogYou": "{player} (vous)",
   "battleLogNoName": "Un joueur",
-  "battleLogOrder": "{kind, select, move{Aller à {target}} fire{Tirer sur {target}} fire_at{Tirer sur {target}} capture{Capturer {target}} push{Pousser {target}} buy_unit{Acheter : {target}} other{{kind}}}",
+  "battleLogOrder": "{kind, select, move{Aller à {target}} fire{Tirer sur {target}} fire_at{Tirer sur {target}} capture{Capturer {target}} push{Pousser {target}} buy_unit{Acheter : {target}} fire_aimed{Tir visé} reload{Recharger} unload_weapon{Décharger l’arme} swap_weapon{Changer d’arme} pick_up_weapon{Ramasser une arme} land{Atterrir} take_off{Décoller} embark{Embarquer} disembark{Débarquer} build{Construire} repair{Réparer} resume{Reprendre le travail} heal{Soigner} observe{Observer} store{Ranger} recall{Rappeler} deploy{Déployer} buy_node{Acheter une compétence} move_hq{Déplacer le QG} buy_weapon{Acheter une arme} buy_guild_camp{Acheter un camp de guilde} transfer_money{Transférer de l’argent} offer_exchange{Proposer un échange} offer_ransom{Proposer une rançon} accept_offer{Accepter une offre} refuse_offer{Refuser une offre} delegate_hq{Confier le QG} enter_battle{Entrer dans la bataille} admit_section{Rejoindre la bataille} other{{kind}}}",
   "battleLogShot": "{outcome, select, hit{Touché} missed{Manqué} other{Tir, résultat inconnu}} ({weapon})",
-  "battleLogImpact": "{unit} : −{damage} PV, {result, select, damaged{touché} killed{tué} prisoner{fait prisonnier} defected{passé à l’ennemi} other{{result}}}",
-  "battleLogUnseenHit": "Touché par un tireur invisible : −{damage} PV, {result, select, damaged{touché} killed{tué} prisoner{fait prisonnier} defected{passé à l’ennemi} other{{result}}}",
+  "battleLogImpact": "{unit} : −{damage} PV, {result, select, damaged{blessé} killed{tué} prisoner{fait prisonnier} defected{passé à l’ennemi} other{{result}}}",
+  "battleLogUnseenHit": "Touché par un tireur invisible : −{damage} PV, {result, select, damaged{blessé} killed{tué} prisoner{fait prisonnier} defected{passé à l’ennemi} other{{result}}}",
   "battleLogMoving": "En route, arrive à {time}",
   "battleLogStopped": "Arrêté en {place}",
   "battleLogRefused": "Refusé : {reason}",
   "battleLogWaiting": "Attend son arme jusqu’à {time}",
   "battleLogCapturing": "Capture de {relic}",
-  "battleLogCaptured": "{relic} capturée par {team}"
+  "battleLogCaptured": "{relic} capturée par {team}",
+  "battleLogEvent": "{kind, select, order_refused{Refusé} order_delayed{Attend son arme} move_started{En route} move_stopped{Arrêté} attacked{Tir} crushed{Écrasé} weapon_dropped{Arme lâchée} weapon_picked_up{Arme ramassée} weapon_swapped{Arme changée} time_only_started{Commencé} embarked{Embarqué} disembarked{Débarqué} build_started{Construction} repair_started{Réparation} work_resumed{Travail repris} work_interrupted{Travail interrompu} structure_built{Ouvrage construit} repaired{Réparé} unit_healed{Soigné} observation_started{Observation} added_to_capture{Capture} added_to_push{Poussée} capture_lost{Capture perdue} relic_captured{Relique capturée} relic_lost{Relique perdue} victory_hold_started{Compte à rebours de victoire lancé} victory_hold_reset{Compte à rebours de victoire remis à zéro} eliminated{Une équipe est éliminée} unit_stored{Rangé} recall_began{Rappel commencé} unit_deployed{Déployé} section_locked{Section bloquée} unit_purchased{Unité achetée} weapon_purchased{Arme achetée} money_transferred{Argent transféré} node_purchased{Compétence achetée} offer_posted{Offre faite} offer_accepted{Offre acceptée} offer_refused{Offre refusée} manager_changed{Gestionnaire du QG changé} battle_started{La bataille commence} battle_start_time{Heure de début} battle_ended{La bataille est terminée} object_damaged{Objet endommagé} object_destroyed{Objet détruit} crater_dug{Cratère creusé} section_joined{A rejoint la bataille} other{{kind}}}"
 }
