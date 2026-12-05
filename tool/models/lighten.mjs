@@ -2,9 +2,11 @@
 // Brings a downloaded glTF model down to a triangle and texture budget.
 //
 //   node lighten.mjs <in> <out> --triangles N [--no-textures] [--texture-size 256]
-//                    [--error 1] [--keep-parts name,name]
+//                    [--error 1] [--keep-parts name,name] [--up +z] [--front -y]
 //
-// <in> is a .gltf or .glb, <out> a .glb. Both recipes end with a static model
+// <in> is a .gltf, a .glb or an .obj, <out> a .glb. An .obj is read by
+// obj.mjs: one part coloured by its vertices, turned from its `--up` and
+// `--front` axes (+y and +z by default) to up on +Y and the front on +Z. Both recipes end with a static model
 // (a skinned source is baked in its rest pose and loses its skeleton and
 // animations): the game draws models as instances, and a skinned model cannot
 // be instanced (stack decision 4).
@@ -43,6 +45,7 @@ import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { bakeSkins } from './bake_skins.mjs';
 import { countTriangles, makeIO, parseArgs } from './common.mjs';
+import { readObj } from './obj.mjs';
 
 const { positional, options } = parseArgs(process.argv.slice(2), [
   'no-textures',
@@ -61,13 +64,15 @@ if (!input || !output || !Number.isFinite(target) || target <= 0) {
   console.error(
     'usage: lighten.mjs <in> <out> --triangles N ' +
       '[--no-textures] [--texture-size 256] [--error 1] ' +
-      '[--keep-parts name,name]',
+      '[--keep-parts name,name] [--up +z] [--front -y]',
   );
   process.exit(2);
 }
 
 const io = await makeIO();
-const document = await io.read(input);
+const document = input.toLowerCase().endsWith('.obj')
+  ? readObj(input, { up: options.up, front: options.front })
+  : await io.read(input);
 document.setLogger(new Logger(Logger.Verbosity.WARN));
 const before = countTriangles(document);
 

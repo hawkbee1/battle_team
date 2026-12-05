@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prints what a glTF/GLB costs to draw, and fails when it is over a budget.
 //
-//   node inspect.mjs <file>... [--budget tree|infantry|vehicle|hq]
+//   node inspect.mjs <file>... [--budget tree|infantry|spider|vehicle|hq]
 //
 // A file named *_far.* is checked against the far budget of the kind, any
 // other file against the near budget. Budgets are the starting guesses of
@@ -14,6 +14,7 @@ import { countParts, countTriangles, makeIO, parseArgs } from './common.mjs';
 const BUDGETS = {
   tree: { near: 1200, far: 12, texture: 256, cutOutOnly: true },
   infantry: { near: 3000, far: 150, texture: 256 },
+  spider: { near: 3000, far: 300, texture: 256 },
   vehicle: { near: 3000, far: 300, texture: 256 },
   hq: { near: 6000, far: null, texture: 256 },
 };
@@ -21,7 +22,7 @@ const BUDGETS = {
 const { positional: files, options } = parseArgs(process.argv.slice(2));
 if (files.length === 0) {
   console.error(
-    'usage: inspect.mjs <file>... [--budget tree|infantry|vehicle|hq]',
+    'usage: inspect.mjs <file>... [--budget tree|infantry|spider|vehicle|hq]',
   );
   process.exit(2);
 }

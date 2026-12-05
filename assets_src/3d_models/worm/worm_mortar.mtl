@@ -1,0 +1,102 @@
+newmtl worm
+Kd 0.3400 0.4700 0.2200
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl worm_light
+Kd 0.4800 0.6000 0.3100
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl uniform
+Kd 0.2200 0.3200 0.1500
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl uniform_light
+Kd 0.3600 0.4600 0.2200
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl helmet
+Kd 0.1800 0.2900 0.1300
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl helmet_light
+Kd 0.3100 0.4300 0.2000
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl skin
+Kd 0.7600 0.5300 0.3500
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl white
+Kd 0.9600 0.9400 0.8200
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl black
+Kd 0.0250 0.0300 0.0250
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl metal
+Kd 0.1900 0.2200 0.2100
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl metal_light
+Kd 0.4200 0.4400 0.3900
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl gold
+Kd 0.8800 0.6400 0.1700
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl brown
+Kd 0.2400 0.1500 0.0800
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl rubber
+Kd 0.0550 0.0600 0.0550
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl jeep
+Kd 0.2900 0.4000 0.1800
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl glass
+Kd 0.2400 0.4200 0.4800
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+
+newmtl red
+Kd 0.6500 0.1200 0.0800
+Ka .12 .12 .12
+Ks .12 .12 .12
+Ns 18
+

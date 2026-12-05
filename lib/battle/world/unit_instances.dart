@@ -19,9 +19,9 @@ import 'package:vector_math/vector_math.dart';
 /// A unit within [nearM] of the eye is drawn with its near model, the others
 /// with the far one (`unitLevelAt`).
 ///
-/// Each unit shows its team by its model, tinted in the team's colour (the
-/// far one whole, the near one on some parts and mixed with white: see
-/// `UnitShape.tint`).
+/// Each unit shows its team by its model: the model of its team's army
+/// (`armyModelOf`), and tinted in the team's colour (the far one whole, the
+/// near one on some parts and mixed with white: see `UnitShape.tint`).
 /// {@endtemplate}
 class UnitInstances {
   /// {@macro unit_instances}
@@ -61,14 +61,15 @@ class UnitInstances {
     );
   }
 
-  /// Draws the unit [id] of [unitType] standing at [at] and facing [yaw]
-  /// (radians around +Y from +Z), seen from [eye], in its team's [color]
-  /// (linear RGB, `teamColor`). Call it again when any of these changes: it
-  /// does nothing for a unit that did not move nor change colour. A [hidden]
-  /// unit is not drawn.
+  /// Draws the unit [id] of [unitType] and of [team] standing at [at] and
+  /// facing [yaw] (radians around +Y from +Z), seen from [eye], in its
+  /// team's [color] (linear RGB, `teamColor`). Call it again when any of
+  /// these changes: it does nothing for a unit that did not move nor change
+  /// colour. A [hidden] unit is not drawn.
   void place(
     String id, {
     required String unitType,
+    required String? team,
     required Vector4 color,
     required Vector3 at,
     required double yaw,
@@ -76,7 +77,7 @@ class UnitInstances {
     bool hidden = false,
   }) {
     final unit = _units[id] ??= _Unit();
-    final model = models.of(unitType);
+    final model = models.of(unitType, team);
     final level = eye == null
         ? UnitLevel.far
         : unitLevelAt(at.distanceTo(eye), now: unit.level, nearM: nearM);

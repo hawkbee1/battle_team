@@ -27,6 +27,7 @@ Guesses to test, replaced by measured values in step 8.
 |---|---|---|---|
 | Tree | 1,200 triangles, within 100 m of the eye | 12 (cone or crossed quads) | 256² each, cut-out leaves (alpha MASK, never BLEND) |
 | Infantry (commander) | 3,000, for the unit in first person and those close to it | 150, no texture | 256² each near, none far |
+| Spider (the second team's infantry) | 3,000 | 300, no texture: under 250 its legs go | none |
 | Vehicle (tank) | 3,000 | 300, no texture | same |
 | Building | 200 per building, batched per chunk | drawn by the ground colour | none |
 | Relic, HQ | 6,000 (few of them) | none | 256² each |
@@ -47,12 +48,21 @@ Downloaded by the owner on 2026-11-13 from Sketchfab, all CC-BY 4.0, measured th
 
 `hcr2_tank` is the tank of the game Hill Climb Racing 2 redrawn by a fan: the owner confirms it may be used before it reaches `main`.
 
+The armies, made by the designer and given on 2026-12-04 (the worms' soldier on 2026-12-05) as OBJ files coloured by their materials (no texture, no normal), Z up:
+
+| Source (`assets_src/3d_models/`) | Content | Lightened |
+|---|---|---|
+| `worm` | Worms: commander, soldier, engineer, mortar, scout (1,900 to 2,100 triangles, about 2 m tall, facing +Y) and a jeep (2,446, 2.6 m long, facing +X) | `worms_<unit>_near`: as is, one part (37 to 46 KB); `worms_<unit>_far`: 150 (300 for the jeep), one part |
+| `spider` | Spiders: commander, soldier, engineer, mortar, scout (1,550 to 1,600 triangles, 2 m tall and 3.7 m across the legs) and a jeep (a box on six legs, 1,080), facing -Y | `spiders_<unit>_near`: as is, one part (25 to 39 KB); `spiders_<unit>_far`: 300, one part |
+
 ### Which model each element uses
 | Element | Near | Far |
 |---|---|---|
 | Tree | `tree_pine_near` and `tree_flow_near`, as they are | a cone made in code, in the colour of the leaves |
-| Commander, and every infantry unit for now | `infantry_near` | `infantry_far` |
-| Tank, and every vehicle for now | `vehicle_near`; `vehicle_hcr2_near` as the second candidate, for its separate tower and gun | `vehicle_far` |
+| The first team's commander, soldier (the medic too), engineer (the test unit too), mortar, scout and jeep | `worms_<unit>_near` | `worms_<unit>_far` |
+| The second team's, the same | `spiders_<unit>_near` | `spiders_<unit>_far` |
+| Every other infantry unit | `infantry_near` | `infantry_far` |
+| Every other vehicle, the scout of the other teams too | `vehicle_near`; `vehicle_hcr2_near` as the second candidate, for its separate tower and gun | `vehicle_far` |
 | HQ | `hq_near` | none |
 | Building (82,000 cells) | boxes made in code, batched per chunk (step 6) | ground colour |
 | Relic | today's pillar: no model yet | none |
@@ -71,7 +81,7 @@ Knobs: `GroundSelector.detail`, `GroundStreamer.objectRangeM`, the per-frame bui
 Sources are in `assets_src/3d_models/`, credits in `assets/3d_models/SOURCES.md`.
 
 1. **`tool/models/`**, a small Node project (`@gltf-transform/core`, `extensions`, `functions`, `cli`, `meshoptimizer`; needs only Node, which the container has):
-   - `lighten.mjs <in> <out> --triangles N [--no-textures] [--texture-size 256] [--error 1] [--keep-parts name,name]`. Both recipes first bake a skinned source in the pose of the file (the game draws models as instances, which a skeleton forbids) and drop its animations. With textures: `metalrough` (converts spec-gloss materials, which flutter_scene does not read), `weld`, `simplify`, a textured BLEND material turned into MASK (the soldier's helmet net), `resize`, `prune`, `dedup`. Without: drop every vertex attribute but the position and every texture, one neutral material for all, then `flatten`, `join`, `weld`, `simplify`, `normals`, `prune`, `dedup`; the result is one part (but the `--keep-parts` ones), flat-shaded. The seams of UVs and normals are what stops the simplifier: `hcr2_tank` stops at 10,514 with them and reaches 294 without.
+   - `lighten.mjs <in> <out> --triangles N [--no-textures] [--texture-size 256] [--error 1] [--keep-parts name,name]`. Both recipes first bake a skinned source in the pose of the file (the game draws models as instances, which a skeleton forbids) and drop its animations. With textures: `metalrough` (converts spec-gloss materials, which flutter_scene does not read), `weld`, `simplify`, a textured BLEND material turned into MASK (the soldier's helmet net), `resize`, `prune`, `dedup`. Without: drop every vertex attribute but the position and every texture, one neutral material for all, then `flatten`, `join`, `weld`, `simplify`, `normals`, `prune`, `dedup`; the result is one part (but the `--keep-parts` ones), flat-shaded. The seams of UVs and normals are what stops the simplifier: `hcr2_tank` stops at 10,514 with them and reaches 294 without. An `.obj` (the armies) is read by `obj.mjs` and turned from its `--up` and `--front` axes onto +Y and +Z: one part, one white material, the `Kd` of each face's material in its vertex colours (`COLOR_0`) and no normal, so flutter_scene shades it flat.
    - `inspect.mjs <file>... [--budget tree|infantry|vehicle|hq]` prints triangles, parts, materials, alpha modes, textures and extensions, and fails when over the budget (a file named `*_far.glb` is held to the far budget).
    - `build.sh` runs `lighten.mjs` for every row of "Which model each element uses" and writes `assets/3d_models/<element>_<near|far>.glb`, so the folder is rebuilt from the sources by one command, and checks each file against its budget. `npm test` in `tool/models/` runs the tests.
 2. **Produced**: the models of the table above. The models keep the scale of their download (soldier 194 units tall, tank 2.9 long, pine 463, flow tree 5): steps 3 and 4 scale them in code.
@@ -96,14 +106,14 @@ Check: a forest in first person and from above; that the flow tree shows its col
 `unit_model.dart` loads the models of step 2 (`infantryKind`, `vehicleKind`: assets, size in metres, which way the front is); `unit_levels.dart` holds the logic (tested); `unit_instances.dart` draws; `scene_battle_world.dart` moves the units.
 
 - One `InstancedMesh` per unit model, per level and per part of the model, one instance per unit, moved with `setInstanceTransform` only when the unit moved. All units then cost 30 draws at most: 16 for the near soldier, 10 for the near tank (its 10 parts share one material: joining them is a job for `lighten.mjs`), 1 each for the two far models and 2 for the discs (disc and rim, step 5). Static models only: a skinned model cannot be instanced (stack decision 4), so animation is out of this POC.
-- Every infantry unit is the soldier and every vehicle the tank, drawn whole: its tower does not turn.
+- The units of the first two teams take their army's model (`unit_armies.dart`, tested): worms for the first team (`team-1`, `blue` in the playtest), spiders for the second (`team-2`, `red`). A type its army has no model of, and every unit of the other teams, is the soldier or the tank, drawn whole: its tower does not turn. An army's near model keeps its own colours; the team's colour tints its far model and its disc.
 - A unit within `nearM` (100 m) of the eye uses the near model, the others the far model; it keeps its level until 25 % past the limit. The unit under first-person control is not drawn at all, as before: the eye is inside it.
-- **Units are drawn at their real size**, no longer three times bigger: the soldier 1.8 m tall, the tank 5.85 m long. From above a unit shows by its disc (3 m in radius, in its team's colour: step 5).
+- **Units are drawn at their real size**, no longer three times bigger: the soldier 1.8 m tall, the tank 5.85 m long, the armies' models at the size they were made in (a worm 2 m tall, a spider 2 m tall and 3.7 m across, the worms' jeep 2.6 m long). From above a unit shows by its disc (3 m in radius, in its team's colour: step 5).
 - A unit faces where it last moved. `frontYaw` of each kind turns its model's front onto the way it walks (set by the owner on a screen).
 - The selected unit and the target have a ring around their disc (yellow, white) instead of a highlight of the model.
 - The debug switch is the last button of the toolbar (the group icon): 1,000 units in a square of 32 by 32, 8 m apart, around the middle of the screen, four soldiers for one tank, of the five teams in turn. Each walks a circle of 3 m, so every instance moves every frame. They are only drawn: no label, no tap. The switch logs the counts (`SceneBattleWorld.unitCounts`).
 
-Knobs: `UnitInstances.nearM`; `sizeM` and `frontYaw` of `infantryKind` and `vehicleKind`; `SceneBattleWorld.crowdCount`; spacing, circle and speed in `crowdAt`.
+Knobs: `UnitInstances.nearM`; `sizeM` and `frontYaw` of `infantryKind`, `vehicleKind` and `armyKind`; `armyUnitTypes` and `drawnAs`; `SceneBattleWorld.crowdCount`; spacing, circle and speed in `crowdAt`.
 
 Checked by the owner (2026-11-13): 1,000 walking units draw, top-down and in first person; they walk forwards; both levels stand on the ground and the switch at 100 m looks good; from above a unit shows as its disc and a white figure, partly hidden by the ground on a steep slope, which is accepted.
 

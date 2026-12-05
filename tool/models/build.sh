@@ -12,12 +12,14 @@ cd "$(dirname "$0")"
 src=../../assets_src/3d_models
 out=../../assets/3d_models
 
-# lighten <output> <source folder> <budget kind> <lighten.mjs options...>
+# lighten <output> <source folder or file> <budget kind> <lighten.mjs options...>
+# A folder holds a downloaded scene.gltf.
 failed=0
 lighten() {
-  local name=$1 source=$2 kind=$3
+  local name=$1 source=$src/$2 kind=$3
   shift 3
-  node lighten.mjs "$src/$source/scene.gltf" "$out/$name.glb" "$@"
+  [ -d "$source" ] && source=$source/scene.gltf
+  node lighten.mjs "$source" "$out/$name.glb" "$@"
   node inspect.mjs "$out/$name.glb" --budget "$kind" >/dev/null || {
     node inspect.mjs "$out/$name.glb" --budget "$kind" | grep OVER
     failed=1
@@ -41,6 +43,27 @@ lighten vehicle_hcr2_near  hcr2_tank       vehicle  --triangles 3000 --no-textur
 
 # HQ.
 lighten hq_near         low_poly_building  hq       --triangles 3000
+
+# The armies, the designer's OBJ models: worms for the first team, spiders for
+# the second. Both are made Z up; the spiders face -Y, the worms +Y and the
+# worms' jeep +X. A far spider needs 300 triangles: under 250 its legs go.
+# army <army> <unit> <source file> <budget kind> <front>
+army() {
+  local army=$1 unit=$2 source=$3 kind=$4 front=$5
+  local far=150
+  [ "$kind" != infantry ] && far=300
+  lighten "${army}_${unit}_near" "$source" "$kind" --triangles 3000 --up +z --front "$front"
+  lighten "${army}_${unit}_far"  "$source" "$kind" --triangles "$far" --no-textures \
+    --up +z --front "$front"
+}
+for unit in commander soldier engineer mortar scout; do
+  army worms "$unit" "worm/worm_$unit.obj" infantry +y
+done
+army worms jeep worm/worm_jeep.obj vehicle +x
+for unit in commander soldier engineer mortar scout; do
+  army spiders "$unit" "spider/$unit.obj" spider -y
+done
+army spiders jeep spider/jeep.obj vehicle -y
 
 node inspect.mjs "$out"/*.glb
 exit $failed

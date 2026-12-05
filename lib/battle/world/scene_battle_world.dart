@@ -150,6 +150,7 @@ class SceneBattleWorld implements BattleWorld {
       final position = unit.position!;
       final drawn = _units[unit.unitId] ??= _Unit(
         unit.unitType,
+        unit.team,
         teamColor(unit.team),
         Glide(to),
         position,
@@ -362,6 +363,7 @@ class SceneBattleWorld implements BattleWorld {
       _instances.place(
         id,
         unitType: unit.unitType,
+        team: unit.team,
         color: unit.color,
         at: _drawnAt(unit),
         yaw: unit.glide.yawAt(_clock),
@@ -573,12 +575,13 @@ class _ShotNode {
   final Matrix4 base;
 }
 
-/// A unit drawn: its type, its team's colour, its glide, and where the host
-/// had it last.
+/// A unit drawn: its type, its team and its team's colour, its glide, and
+/// where the host had it last.
 class _Unit {
-  new(this.unitType, this.color, this.glide, this.at);
+  new(this.unitType, this.team, this.color, this.glide, this.at);
 
   final String unitType;
+  final String team;
   final Vector4 color;
   final Glide glide;
   Position at;
