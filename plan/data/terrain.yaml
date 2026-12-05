@@ -2,7 +2,7 @@
 # ap_multiplier: factor on the unit's ap_per_m (data/units.yaml), per movement class and terrain,
 #   before the slope factor. Grass is 1.0 for every class (decision 169). Neither changes move_speed (decision 180).
 # null means impassable for that movement class or profile.
-version: 7
+version: 8
 movement_classes: [foot, wheeled, tracked]
 # The `flying` and `sail` entries below are movement PROFILES, used by units that have the
 # flying or sail capability (data/units.yaml). They are not movement classes.
@@ -33,6 +33,9 @@ vision:
   # line crosses less forest, so it sees forest targets more easily.
   forest_vision_cost_per_m: 4.0
   destroyed_objects_block: false
+  # A sight line to a place of the ground ends this high above it: the place is seen when
+  # a soldier standing there would be (decision 246).
+  ground_target_height_m: 1.8
 
 # Weather is a per-battle state that changes randomly, per map (decisions 59, 90; data/battle.yaml).
 weather:
