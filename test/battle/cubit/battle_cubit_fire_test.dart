@@ -197,7 +197,8 @@ void main() {
         await cubit.aimAt(AimPoint(unitId: enemy));
       }
 
-      test('COMBAT-11 fires at the target it sees, once confirmed', () async {
+      test('COMBAT-11 fires at the target it sees, once confirmed, and keeps '
+          'it in focus with the next shot prepared', () async {
         await play();
         await aimAtEnemy('u-1', 'r-1');
 
@@ -208,14 +209,37 @@ void main() {
           cubit.state.notice,
           const OrderNotice(order: 'fire', unitId: 'u-1'),
         );
-        // The aiming is over: another shot is another choice.
+        // The target stays in focus and the aiming on: Confirm fires again.
+        expect(cubit.state.aiming, UnitAction.fire);
+        expect(cubit.state.targetId, 'r-1');
+        expect(
+          cubit.state.pendingAction?.order,
+          const Fire(unitId: 'u-1', targetId: 'r-1'),
+        );
+
+        await cubit.confirm();
+
+        expect(host.orders, hasLength(2));
+        expect(cubit.state.targetId, 'r-1');
+      });
+
+      test('a shot the player moved on from while it went is not prepared '
+          'again', () async {
+        await play();
+        await aimAtEnemy('u-1', 'r-1');
+
+        final sent = cubit.confirm();
+        cubit.select('g-1');
+        await sent;
+
+        expect(host.orders, [const Fire(unitId: 'u-1', targetId: 'r-1')]);
+        expect(cubit.state.selectedId, 'g-1');
         expect(cubit.state.aiming, isNull);
         expect(cubit.state.pendingAction, isNull);
-        expect(cubit.state.targetId, isNull);
       });
 
       test('COMBAT-11 a target beyond the range is previewed refused and '
-          'not fired at', () async {
+          'not fired at; it stays aimed at, refused', () async {
         await play(_view(extra: [_farEnemy]));
         await aimAtEnemy('u-1', 'r-far');
 
@@ -224,6 +248,8 @@ void main() {
 
         expect(host.orders, isEmpty);
         expect(cubit.state.notice?.refusal, 'out_of_range');
+        expect(cubit.state.targetId, 'r-far');
+        expect(cubit.state.pendingAction!.refusal, 'out_of_range');
       });
 
       test("COMBAT-06 a shot beyond the unit's AP is off: nothing is chosen "
@@ -254,6 +280,8 @@ void main() {
             ownUnits: [_rifleman(ap: 0.5)],
           ),
         );
+        // The preview was planned again on the update.
+        expect(cubit.state.pendingAction!.refusal, 'not_enough_ap');
 
         await cubit.confirm();
 

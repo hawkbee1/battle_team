@@ -261,10 +261,12 @@ class _BattleViewState extends State<BattleView> {
   }
 
   /// What is under [at] on the screen: the unit and the relic nearest to it
-  /// within 28 px, and the ground it points at. With [enemiesOnly] the unit
-  /// is one of another team than the selected unit's: a fire order aims at
-  /// enemies only (decision 247), so a friend beside the enemy does not take
-  /// the tap.
+  /// within 28 px, and the ground it points at. A unit is as near as its
+  /// body, from its feet to the top of its hit volume: close up it is taller
+  /// than the margin, and a tap on it must not miss it. With [enemiesOnly]
+  /// the unit is one of another team than the selected unit's: a fire order
+  /// aims at enemies only (decision 247), so a friend beside the enemy does
+  /// not take the tap.
   ({String? unitId, String? relicId, Vector3? ground}) _pick(
     Offset at, {
     bool enemiesOnly = false,
@@ -276,10 +278,14 @@ class _BattleViewState extends State<BattleView> {
     var best = 28.0;
     for (final MapEntry(key: id, value: drawn) in widget.world.drawn.entries) {
       if (id == _camera.insideUnit) continue;
-      if (friends != null && state.units[id]?.team == friends) continue;
-      final onScreen = view.project(drawn + Vector3(0, 3, 0));
-      if (onScreen == null) continue;
-      final distance = (onScreen - at).distance;
+      final unit = state.units[id];
+      if (friends != null && unit?.team == friends) continue;
+      final type = unit?.unitType;
+      final height = type == null ? null : widget.bodies.eyeHeightOf(type);
+      final feet = view.project(drawn);
+      final top = view.project(drawn + Vector3(0, height ?? 2, 0));
+      if (feet == null || top == null) continue;
+      final distance = _toSegment(at, feet, top);
       if (distance < best) {
         best = distance;
         unitId = id;
@@ -1124,4 +1130,16 @@ class _Panel extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// How far the screen point [at] is from the segment from [a] to [b], in
+/// pixels: a unit's body on the screen, from its feet to its top.
+double _toSegment(Offset at, Offset a, Offset b) {
+  final along = b - a;
+  final length = along.distanceSquared;
+  final from = at - a;
+  final t = length == 0
+      ? 0.0
+      : ((from.dx * along.dx + from.dy * along.dy) / length).clamp(0.0, 1.0);
+  return (at - (a + along * t)).distance;
 }

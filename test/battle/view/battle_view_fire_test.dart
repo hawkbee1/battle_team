@@ -10,6 +10,7 @@ import 'package:battle_team/battle/shots/shot_effect.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
+import 'package:battle_team/battle/world/top_down_camera.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
@@ -218,6 +219,29 @@ void main() {
 
       expect(cubit.state.targetId, 'r-near');
       expect(host.orders, isEmpty);
+    });
+
+    testWidgets('close up a tap anywhere on the body of a unit picks it, its '
+        'feet included', (tester) async {
+      await play(tester);
+      cubit.select('u-1');
+      await settle(tester);
+      await press(tester, 'Fire');
+      // As close as the camera goes, the enemy at the middle of the screen.
+      (world.cameras.first as TopDownCamera)
+        ..target = world.drawn['r-near']!.clone()
+        ..distance = 30;
+      await tester.pump();
+
+      final view = camera.view(tester.getSize(find.byType(BattleView)));
+      final feet = view.project(world.drawn['r-near']!)!;
+      // Taller on the screen than the margin of a tap.
+      final above = view.project(world.drawn['r-near']! + Vector3(0, 3, 0))!;
+      expect((feet - above).distance, greaterThan(28));
+      await tester.tapAt(feet);
+      await settle(tester);
+
+      expect(cubit.state.targetId, 'r-near');
     });
 
     testWidgets('M7.17 a tap on the ground sends no order, with or without a '

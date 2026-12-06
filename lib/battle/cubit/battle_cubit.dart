@@ -138,6 +138,12 @@ class BattleCubit extends Cubit<BattleState> {
         (next.selectedId != prepared.unitId ||
             !next.canSeeFrom(next.units[prepared.unitId]) ||
             _gone(next, prepared));
+    // What stays prepared is planned again on the new view: the AP and the
+    // rounds a shot left, a target that walks.
+    final time = battleTime;
+    final replanned = prepared == null || preparedStale || time == null
+        ? null
+        : _replan(prepared, next, time);
     final note = _arrivalNote(next);
     emit(
       next.copyWith(
@@ -146,7 +152,11 @@ class BattleCubit extends Cubit<BattleState> {
         // The role went to someone else: no move of the HQ is armed.
         hqMove: next.managesHq ? null : false,
         pendingMove: stale ? () => null : null,
-        pendingAction: preparedStale ? () => null : null,
+        pendingAction: preparedStale
+            ? () => null
+            : replanned == null
+            ? null
+            : () => replanned,
         arrivalNote: note == null ? null : () => note,
       ),
     );
@@ -489,6 +499,8 @@ class BattleCubit extends Cubit<BattleState> {
 
   /// Sends what the player prepared: the previewed move, or the other order,
   /// planned again now (the AP and the view have moved on since the preview).
+  /// A shot keeps its target in focus and the aiming on, with the next shot
+  /// prepared: Confirm fires again, a tap picks another target.
   Future<void> confirm() async {
     if (state.pendingMove != null) {
       await confirmMove();
@@ -498,23 +510,16 @@ class BattleCubit extends Cubit<BattleState> {
     final unit = state.units[pending?.unitId];
     final time = battleTime;
     if (pending == null || unit == null || time == null) return;
+    // A shot keeps its target and the aiming: the next one is a Confirm away.
+    final keeps = pending.action == UnitAction.fire;
     emit(
       state.copyWith(
         pendingAction: () => null,
-        aiming: () => null,
-        targetId: () => null,
+        aiming: keeps ? null : () => null,
+        targetId: keeps ? null : () => null,
       ),
     );
-    final fresh = _planner.plan(
-      unit: unit,
-      action: pending.action,
-      time: time,
-      target: state.units[pending.targetId],
-      relic: state.relics
-          .where((relic) => relic.relicId == pending.targetId)
-          .firstOrNull,
-      place: pending.place,
-    );
+    final fresh = _replan(pending, state, time);
     final refusal = fresh?.refusal ?? (fresh == null ? 'unknown_target' : null);
     if (refusal != null) {
       _log.warning('order ${pending.action.orderName} not sent: $refusal');
@@ -527,9 +532,48 @@ class BattleCubit extends Cubit<BattleState> {
           ),
         ),
       );
+    } else {
+      await _order(unit.unitId, pending.action.orderName, fresh!.order);
+    }
+    if (keeps) _aimAgain(pending);
+  }
+
+  /// After [shot], prepares the next shot at the same target, unless the
+  /// player moved on while it went (another target, unit or action).
+  void _aimAgain(PendingAction shot) {
+    final time = battleTime;
+    if (isClosed ||
+        time == null ||
+        state.pendingAction != null ||
+        state.aiming != shot.action ||
+        state.selectedId != shot.unitId ||
+        state.targetId != shot.targetId) {
       return;
     }
-    await _order(unit.unitId, pending.action.orderName, fresh!.order);
+    final next = _replan(shot, state, time);
+    if (next != null) emit(state.copyWith(pendingAction: () => next));
+  }
+
+  /// [pending] planned again on [from] at battle time [time]: the AP, the
+  /// rounds and where its target stands have moved on since it was prepared.
+  /// Null when its unit is gone or it aims at nothing any more.
+  PendingAction? _replan(
+    PendingAction pending,
+    BattleState from,
+    Duration time,
+  ) {
+    final unit = from.units[pending.unitId];
+    if (unit == null) return null;
+    return _planner.plan(
+      unit: unit,
+      action: pending.action,
+      time: time,
+      target: from.units[pending.targetId],
+      relic: from.relics
+          .where((relic) => relic.relicId == pending.targetId)
+          .firstOrNull,
+      place: pending.place,
+    );
   }
 
   /// Escape and the back button: gives up what is under way, one step at a
