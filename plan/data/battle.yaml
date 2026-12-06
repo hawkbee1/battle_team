@@ -44,7 +44,7 @@ hq:
   ap_max: 30                 # recovers at ap.recovery_delay_s
   ap_per_m: 0.2              # placeholder: flat grass, times the push profile (data/terrain.yaml)
   speed_m_per_h: 5           # placeholder: slower than any unit
-  hit_box_m: { width: 20, length: 20, height: 8 }   # placeholder: first-person shots (decision 183)
+  hit_box_m: { width: 10, length: 10, height: 12 }  # the building as drawn (decisions 183, 248)
 
 # Victory (decisions 45, 46c): hold relics_to_hold relics for hold_s, or be the last HQ.
 victory:

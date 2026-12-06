@@ -25,7 +25,7 @@ Status: **ready**. Decisions come from the Q&A with the game designer; changes g
 - **COMBAT-13** A unit with **no weapon** (radio, truck) cannot attack. (Decision 64)
 
 ### Hit resolution: hybrid
-- **COMBAT-14** When a player is **inside a unit** (first-person control), hits depend on the player's **aim**: projectiles travel in 3D and obstacles block them. The unit's `attack` tightens weapon spread and sway, so an evolved unit still aims better. A shot flies at its weapon's `projectile_speed_mps` and hits the first **hit volume** (`hit_box_m` of a unit or the HQ) or obstacle on its path, so a moving target can leave the line before it arrives. Artillery and the explosive charge do not fly (decision 183).
+- **COMBAT-14** When a player is **inside a unit** (first-person control), hits depend on the player's **aim**: projectiles travel in 3D and obstacles block them. The unit's `attack` tightens weapon spread and sway, so an evolved unit still aims better. A shot leaves from the unit's eyes, the top of its hit volume, where the player looks from (decision 248), flies at its weapon's `projectile_speed_mps` and hits the first **hit volume** (`hit_box_m` of a unit or the HQ) or obstacle on its path, so a moving target can leave the line before it arrives. Artillery and the explosive charge do not fly (decision 183).
 - **COMBAT-15** When a unit acts under **orders or section AI** (top-down control or offline-passive), a **hit chance** is computed (decision 65):
 
   `chance = weapon base accuracy × (1 + (attack − defense) / 100) × distance × cover × size × speed × morale factors` (× indirect factor), **clamped to 5–95 %**.
