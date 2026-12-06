@@ -752,7 +752,6 @@ class _BattleViewState extends State<BattleView> {
                   builder: (context, _, _) => _UnitLabels(
                     world: widget.world,
                     view: _camera.view(_size),
-                    all: _firstPerson != null || _topDown.distance < 200,
                     hide: _camera.insideUnit,
                   ),
                 ),
@@ -911,19 +910,13 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// The type over the head of the unit the player picked: the selected one and
+/// the one it would fire at. The others go unnamed, close up as from afar.
 class _UnitLabels extends StatelessWidget {
-  const new({
-    required this.world,
-    required this.view,
-    required this.all,
-    required this.hide,
-  });
+  const new({required this.world, required this.view, required this.hide});
 
   final BattleWorld world;
   final ViewProjection view;
-
-  /// Whether every unit is named, or only the selected one.
-  final bool all;
 
   /// The unit whose eyes the view is, which has no name over its head.
   final String? hide;
@@ -937,7 +930,7 @@ class _UnitLabels extends StatelessWidget {
           if ((state.units[id], view.project(at + Vector3(0, 7.5, 0)))
               case (final unit?, final onScreen?)
               when id != hide &&
-                  (all || id == state.selectedId || id == state.targetId))
+                  (id == state.selectedId || id == state.targetId))
             Positioned(
               left: onScreen.dx - 40,
               top: onScreen.dy - 16,
@@ -947,10 +940,9 @@ class _UnitLabels extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: id == state.selectedId || id == state.targetId
-                      ? FontWeight.bold
-                      : FontWeight.normal,
-                  // The target is named in orange, to tell it from the rest.
+                  fontWeight: FontWeight.bold,
+                  // The target is named in orange, to tell it from the
+                  // selected unit.
                   color: id == state.targetId
                       ? Colors.deepOrangeAccent
                       : Colors.white,

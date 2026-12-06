@@ -14,7 +14,6 @@ import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -206,23 +205,13 @@ void main() {
       expect(find.textContaining('fire accepted'), findsOneWidget);
     });
 
-    testWidgets('COMBAT-11 the target is named in orange, from far away', (
-      tester,
-    ) async {
+    testWidgets('COMBAT-11 the target is named in orange, and no unit but it '
+        'and the selected one', (tester) async {
       await play(tester);
       cubit.select('u-1');
       await cubit.chooseAction(UnitAction.fire);
       await cubit.aimAt(const AimPoint(unitId: 'r-near'));
       await settle(tester);
-
-      // Far away, only the selected unit and the target are named.
-      await tester.sendEventToBinding(
-        const PointerScrollEvent(
-          position: Offset(400, 300),
-          scrollDelta: Offset(0, 2000),
-        ),
-      );
-      await tester.pump();
 
       expect(find.text('commander'), findsNothing);
       expect(find.text('mortar'), findsNothing);

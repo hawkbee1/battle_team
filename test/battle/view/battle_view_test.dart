@@ -563,15 +563,19 @@ void main() {
       },
     );
 
-    testWidgets('M7.1 names the units close up, and moves on each frame', (
-      tester,
-    ) async {
+    testWidgets('names only the selected unit, close up too, and moves on '
+        'each frame', (tester) async {
       await pump(tester);
       tick(0.5);
       await tester.pump();
 
       expect(world.seconds, 0.5);
+      expect(find.text('commander'), findsNothing);
+      expect(find.text('soldier'), findsNothing);
+
+      await show(tester, _playing.copyWith(selectedId: () => 'c-1'));
       expect(find.text('commander'), findsOneWidget);
+      expect(find.text('soldier'), findsNothing);
     });
 
     testWidgets('M7.1 selects a unit of its section, and lets it go', (
@@ -1104,10 +1108,14 @@ void main() {
       'M7.1 Centre looks at the section again, and selects from its list',
       (tester) async {
         await pump(tester);
+        final above = world.cameras.first as TopDownCamera
+          ..target = Vector3(900, 0, 900);
         await tester.tap(find.text('Centre'));
         await tester.pump();
 
-        expect(find.text('commander'), findsOneWidget);
+        final at = worldOf(blueCommander.position!);
+        expect(above.target.x, closeTo(at.x, 1e-9));
+        expect(above.target.z, closeTo(at.z, 1e-9));
 
         await tester.tap(find.text('commander · HP 200/200 · AP 30.0'));
         verify(() => cubit.select('c-1')).called(1);
@@ -1190,7 +1198,7 @@ void main() {
         ]) {
           await tester.sendKeyEvent(key);
         }
-        // Far away, only the selected unit is named.
+        // Far away too, only the selected unit is named.
         await tester.sendEventToBinding(
           const PointerScrollEvent(
             position: Offset(400, 300),
@@ -1460,13 +1468,16 @@ void main() {
         },
       );
 
-      testWidgets('M7.4 names the units in sight, not the unit it looks from', (
-        tester,
-      ) async {
+      testWidgets('names no unit in sight, only the target, and not the unit '
+          'it looks from', (tester) async {
         await enter(tester);
 
         // The soldier of the section and the red one are in sight.
-        expect(find.text('soldier'), findsNWidgets(2));
+        expect(find.text('soldier'), findsNothing);
+        expect(find.text('commander'), findsNothing);
+
+        await show(tester, _fromCommander.copyWith(targetId: () => 'r-1'));
+        expect(find.text('soldier'), findsOneWidget);
         expect(find.text('commander'), findsNothing);
       });
 
