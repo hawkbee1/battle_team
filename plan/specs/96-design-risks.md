@@ -23,7 +23,7 @@ The numbers below come from `data/*.yaml` at the time of the review. They are pl
 Accepted for now (designer, 2026-10-31).
 - When a commander dies, every unit of his section on the field goes to storage at once (UNIT-29), with no 24-hour lock (decision 125), and his money becomes at least `minStartingMoney` (SOC-10).
 - Friendly fire does full damage (COMBAT-34), and the XP penalty only takes unspent XP (UNIT-29).
-- So a surrounded section, or a player who wants to log off, can have a teammate shoot the commander. That skips the 6-hour recall, which the design note under HQ-32 calls the only thing that stops units from escaping fights.
+- So a surrounded section, or a player who wants to log off, can have a teammate kill the commander: not with a fire order (decision 247), but with a pound or an explosive charge next to him, or a first-person shot. That skips the 6-hour recall, which the design note under HQ-32 calls the only thing that stops units from escaping fights.
 - A player who first transfers his money away gets 500 w€ back each time without losing a unit. ECO-14 accepted the transfer loop on the assumption that units are lost.
 
 ## R-02 Money is paid per hit, not per damage

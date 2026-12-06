@@ -183,6 +183,7 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [x] **Q-CBT-40** Pounding a place: one shot per order, or a standing order? → decision 244 (one shot per order)
 - [ ] **Q-CBT-41** With decision 245 (a unit spends only the AP it has), what still waits? Assumed (2026-11-30): an order can still wait for its weapon (rate of fire, reload, COMBAT-26 to COMBAT-33), never for AP; the HQ follows the same rule (HQ-14); a move's cost is the cost of its whole path at the time of the order.
 - [ ] **Q-CBT-42** Does the interface show the chance to hit before a shot is confirmed (mockup `Aim`: "Chance to hit 48 %")? Assumed (M7.17, 2026-11-30): no. The host sends no hit chance and the app computes no rule (decision 3, stack decision 8), so the preview shows the distance, the AP cost and the range; showing a chance asks the host to send it, which is a protocol change.
+- [x] **Q-CBT-43** Decision 247 forbids firing at a unit of the own team. Does it cover the own HQ, and a bombard or first-person shot aimed where a friend stands? → decision 247 (the own HQ is no target; place-aimed and first-person shots stay possible)
 
 ## Section AI and automation (80)
 - [x] **Q-AI-01** ~~A player unit with no order: stays still, or follows a simple behaviour?~~ Dropped by the designer (2026-10-31).

@@ -18,7 +18,7 @@ Status: **ready**. Decisions come from the Q&A with the game designer; changes g
 
 ## 2. Seeing and hitting
 ### Targets
-- **COMBAT-11** A unit fires only at targets **it sees itself**, up to its weapon's range. Seeing is limited by vision range, weather, terrain and height (see `specs/10-map-and-terrain.md`, section 5). Scouts and radios share information for awareness, not for aiming. (Decision 59)
+- **COMBAT-11** A unit fires only at **enemy** targets **it sees itself**, up to its weapon's range: never at a unit or the HQ of its own team (decision 247). Seeing is limited by vision range, weather, terrain and height (see `specs/10-map-and-terrain.md`, section 5). Scouts and radios share information for awareness, not for aiming. (Decision 59)
 - **COMBAT-12** **Exception: indirect fire** (artillery, `indirect_fire: true`). It may target a **ground position** that a unit of its own section currently sees, or that a scout reports through a radio in range. Its hit chance is lower than direct fire (`indirect_factor`). (Decision 62) Splash: COMBAT-55.
 - **COMBAT-57** A section whose unit is **hit by a shooter it does not see** learns the hit and its damage, **not the shooter nor where the shot came from**. The shooter shows only once one of the section's units sees it. (Decision 234)
 - **COMBAT-58** **The unseen leaves no clue.** A unit the section sees, hit by a shooter it does not see, shows its hit and damage only, as in COMBAT-57, not even whether the shooter is a friend. A unit it sees that fires at a target it does not see, or whose outcome it does not see, shows as firing, outcome unknown, with only the hits on units it sees. A weapon dropped where none of its units sees is not shown. (Decision 237)
@@ -82,7 +82,7 @@ Each weapon has, besides damage, range and AP per shot:
 | `projectile_speed_mps` | Speed of a first-person shot (decision 183). Not set for artillery or the explosive charge. |
 
 ## 5. Friendly fire
-- **COMBAT-34** **On, full damage.** Artillery, explosions and crossfire hurt allies exactly like enemies.
+- **COMBAT-34** **On, full damage, by accident only.** Artillery, explosions and crossfire hurt allies exactly like enemies, but no fire order aims at a friend (COMBAT-11, decision 247).
 - **COMBAT-35** Consequence with permadeath: careless artillery can kill friendly units for good. Statistics and medals track friendly kills (decision 143).
 
 ## 6. Reaching 0 HP: death, prisoner or defection
