@@ -92,7 +92,15 @@ void main() {
       final shown = overlay(
         shooter,
         UnitAction.fire,
-        units: [shooter, near, far, ownUnit('f-1', x: 120)],
+        units: [
+          shooter,
+          near,
+          far,
+          ownUnit('f-1', x: 120),
+          // An ally, of another section of the team: no target (decision
+          // 247).
+          ownUnit('a-1', x: 130, sectionId: 's-green'),
+        ],
       )!;
 
       expect(shown.rangeM, preCheck.weaponType('rifle')!.rangeM);

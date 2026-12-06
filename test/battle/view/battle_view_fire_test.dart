@@ -48,6 +48,32 @@ final _view = SectionView(
   world: armedView.world,
 );
 
+/// A soldier of another section of the blue team, an ally, at [at].
+UnitView _ally(String id, Position at) => UnitView(
+  unitId: id,
+  unitType: 'soldier',
+  sectionId: 's-green',
+  team: 'blue',
+  hp: 100,
+  maxHp: 100,
+  position: at,
+);
+
+/// [_view] with two allies: one 15 m north of the enemy, one 1 m south of it.
+final _withAllies = SectionView(
+  weather: 'clear',
+  at: armedView.at,
+  section: armedView.section,
+  units: [
+    ..._view.units,
+    _ally('a-alone', const Position(48500, 4500, 3000)),
+    _ally('a-beside', const Position(48500, 6100, 3000)),
+  ],
+  hqs: armedView.hqs,
+  relics: armedView.relics,
+  world: armedView.world,
+);
+
 void main() {
   late MapData map;
   late UnitBodies bodies;
@@ -165,6 +191,33 @@ void main() {
       expect(find.textContaining('fire accepted'), findsOneWidget);
       // A tap on an enemy moves nothing.
       expect(host.orders.whereType<Move>(), isEmpty);
+    });
+
+    testWidgets('decision 247 Fire never aims at a friend: a tap on an ally '
+        'aims at nothing, and an enemy beside an ally takes the tap', (
+      tester,
+    ) async {
+      await playOn(tester, FakeHost(view: _withAllies));
+      cubit.select('u-1');
+      await settle(tester);
+      await press(tester, 'Fire');
+
+      final alone = onScreen(tester, 'a-alone');
+      expect((alone - onScreen(tester, 'r-near')).distance, greaterThan(28));
+      await tester.tapAt(alone);
+      await settle(tester);
+
+      expect(cubit.state.targetId, isNull);
+      expect(cubit.state.pendingAction, isNull);
+      expect(cubit.state.aiming, UnitAction.fire);
+      expect(cubit.state.selectedId, 'u-1');
+
+      // Right on the ally beside it, the tap still finds the enemy.
+      await tester.tapAt(onScreen(tester, 'a-beside'));
+      await settle(tester);
+
+      expect(cubit.state.targetId, 'r-near');
+      expect(host.orders, isEmpty);
     });
 
     testWidgets('M7.17 a tap on the ground sends no order, with or without a '

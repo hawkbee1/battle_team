@@ -120,15 +120,21 @@ void main() {
       expect(option(far, UnitAction.fire).refusal, 'out_of_range');
     });
 
-    test('a unit of the own section at the place is no target to fire at', () {
-      final options = optionsOf(
-        ownUnit('u-1'),
-        Position.metres(150, 100, 0),
-        unitAt: ownUnit('f-1', x: 150),
-        actions: [UnitAction.fire],
-      );
+    test('decision 247 a unit of the own team at the place, of the section or '
+        'an ally, is no target to fire at', () {
+      for (final friend in [
+        ownUnit('f-1', x: 150),
+        ownUnit('a-1', x: 150, sectionId: 's-green'),
+      ]) {
+        final options = optionsOf(
+          ownUnit('u-1'),
+          Position.metres(150, 100, 0),
+          unitAt: friend,
+          actions: [UnitAction.fire],
+        );
 
-      expect(options.map((option) => option.action), [UnitAction.move]);
+        expect(options.map((option) => option.action), [UnitAction.move]);
+      }
     });
 
     test('UNIT-35 a friend at the place gives a Heal line', () {

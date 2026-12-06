@@ -117,9 +117,9 @@ final class AimOverlay extends Equatable {
         return overlay(
           range: weapon?.rangeM,
           targets: [
+            // The pre-check passes enemies only (decision 247).
             for (final other in units)
-              if (other.sectionId != unit.sectionId &&
-                  other.position != null &&
+              if (other.position != null &&
                   preCheck.fire(shooter: unit, target: other, time: time)
                       is PreCheckPassed)
                 AimTarget(other.unitId, other.position!),

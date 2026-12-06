@@ -261,14 +261,22 @@ class _BattleViewState extends State<BattleView> {
   }
 
   /// What is under [at] on the screen: the unit and the relic nearest to it
-  /// within 28 px, and the ground it points at.
-  ({String? unitId, String? relicId, Vector3? ground}) _pick(Offset at) {
+  /// within 28 px, and the ground it points at. With [enemiesOnly] the unit
+  /// is one of another team than the selected unit's: a fire order aims at
+  /// enemies only (decision 247), so a friend beside the enemy does not take
+  /// the tap.
+  ({String? unitId, String? relicId, Vector3? ground}) _pick(
+    Offset at, {
+    bool enemiesOnly = false,
+  }) {
     final state = context.read<BattleCubit>().state;
+    final friends = enemiesOnly ? state.selected?.team : null;
     final view = _camera.view(_size);
     String? unitId;
     var best = 28.0;
     for (final MapEntry(key: id, value: drawn) in widget.world.drawn.entries) {
       if (id == _camera.insideUnit) continue;
+      if (friends != null && state.units[id]?.team == friends) continue;
       final onScreen = view.project(drawn + Vector3(0, 3, 0));
       if (onScreen == null) continue;
       final distance = (onScreen - at).distance;
@@ -319,7 +327,7 @@ class _BattleViewState extends State<BattleView> {
     // A path search costs a few milliseconds: not for every pixel.
     if (_hint.value != null && (at - _lastHover).distance < 6) return;
     _lastHover = at;
-    final hit = _pick(at);
+    final hit = _pick(at, enemiesOnly: action == UnitAction.fire);
     final point = switch (action.aim) {
       ActionAim.place when hit.ground != null => AimPoint(
         place: positionOf(hit.ground!),
@@ -360,10 +368,14 @@ class _BattleViewState extends State<BattleView> {
                 : cubit.aimAt(there),
           );
           return;
-        case ActionAim.unit
-            when unit != null &&
-                (unit.sectionId != state.sectionId ||
-                    action != UnitAction.fire):
+        // A fire order aims at enemies only (decision 247): a tap with no
+        // enemy under it goes on to the selection below.
+        case ActionAim.unit when action == UnitAction.fire:
+          if (_pick(at, enemiesOnly: true).unitId case final enemy?) {
+            unawaited(cubit.aimAt(AimPoint(unitId: enemy)));
+            return;
+          }
+        case ActionAim.unit when unit != null:
           unawaited(cubit.aimAt(AimPoint(unitId: unit.unitId)));
           return;
         case ActionAim.relic when hit.relicId != null:

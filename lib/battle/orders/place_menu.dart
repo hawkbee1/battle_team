@@ -147,8 +147,8 @@ final class PlaceMenu {
           planner.plan(unit: unit, action: action, time: time, place: place),
           AimPoint(place: place),
         );
-      case UnitAction.fire
-          when other != null && other.sectionId != unit.sectionId:
+      // A fire order aims at enemies only (decision 247).
+      case UnitAction.fire when other != null && other.team != unit.team:
       case UnitAction.repair || UnitAction.heal when other != null:
         return _from(
           planner.plan(unit: unit, action: action, time: time, target: other),

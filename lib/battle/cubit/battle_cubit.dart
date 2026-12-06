@@ -428,12 +428,9 @@ class BattleCubit extends Cubit<BattleState> {
         time: time,
         place: point.place,
       ),
-      UnitAction.fire when other?.sectionId != state.sectionId => _planner.plan(
-        unit: unit,
-        action: action,
-        time: time,
-        target: other,
-      ),
+      // A fire order aims at enemies only (decision 247).
+      UnitAction.fire when other != null && other.team != unit.team =>
+        _planner.plan(unit: unit, action: action, time: time, target: other),
       UnitAction.repair || UnitAction.heal when other != null => _planner.plan(
         unit: unit,
         action: action,

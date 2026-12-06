@@ -20,6 +20,18 @@ const _farEnemy = UnitView(
   position: Position(50500, 60000, 3000),
 );
 
+/// An ally the blue section sees, 15 m from the rifleman: a soldier of
+/// another section of the blue team.
+const _ally = UnitView(
+  unitId: 'a-1',
+  unitType: 'soldier',
+  sectionId: 's-green',
+  team: 'blue',
+  hp: 100,
+  maxHp: 100,
+  position: Position(50500, 7500, 3000),
+);
+
 /// [armedView] with [extra] units in it, and [rifleman] for the rifleman.
 SectionView _view({
   UnitView rifleman = blueRifleman,
@@ -117,12 +129,15 @@ void main() {
         },
       );
 
-      test('COMBAT-11 a unit of the section is no target', () async {
-        await play();
+      test('decision 247 a unit of the team, of the section or an ally, is '
+          'no target', () async {
+        await play(_view(extra: [_ally]));
         cubit.select('u-1');
         await cubit.chooseAction(UnitAction.fire);
 
         await cubit.aimAt(const AimPoint(unitId: 'c-1'));
+        await cubit.aimAt(const AimPoint(unitId: 'a-1'));
+        expect(cubit.hintAt(const AimPoint(unitId: 'a-1')), isNull);
         await cubit.aimAt(const AimPoint(unitId: 'nobody'));
         await cubit.aimAt(const AimPoint(place: Position(50500, 9000, 0)));
 
