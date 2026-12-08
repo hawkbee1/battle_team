@@ -45,7 +45,7 @@ Future<({BattleCubit battle, FogCubit fog, Map<String, int> held})> _play(
   final battle = realCubit(host);
   final fog = realFogCubit(battle, tracker: tracker);
   final held = {'snapshots': 0, 'others': 0, 'lit': 0, 'outside': 0};
-  final spy = battle.repository.snapshots.listen((snapshot) {
+  final spy = repositoryOf(battle).snapshots.listen((snapshot) {
     final model = fog.state.model;
     final weather = snapshot.weather;
     if (weather == null) return;

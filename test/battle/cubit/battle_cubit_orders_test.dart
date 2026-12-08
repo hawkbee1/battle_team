@@ -336,7 +336,8 @@ void main() {
         await play();
         cubit.select('u-1');
 
-        final options = cubit.placeOptions(
+        final options = placeOptionsOf(
+          cubit,
           const Position(11000, 10500, 0),
           unitAt: cubit.state.units['m-1'],
           relicAt: cubit.state.relics.single,
@@ -356,7 +357,7 @@ void main() {
         await play();
         cubit.select('g-1');
 
-        final options = cubit.placeOptions(const Position(30000, 10500, 0));
+        final options = placeOptionsOf(cubit, const Position(30000, 10500, 0));
 
         expect(
           options.map((option) => option.action),
@@ -372,9 +373,10 @@ void main() {
         await play();
         cubit.select('g-1');
         const there = Position(30000, 10500, 0);
-        final pound = cubit
-            .placeOptions(there)
-            .firstWhere((option) => option.action == UnitAction.pound);
+        final pound = placeOptionsOf(
+          cubit,
+          there,
+        ).firstWhere((option) => option.action == UnitAction.pound);
 
         await cubit.choosePlaceOption(pound);
 
@@ -389,9 +391,10 @@ void main() {
       test('M7.17 a line that is off does nothing', () async {
         await play();
         cubit.select('u-1');
-        final noRelic = cubit
-            .placeOptions(const Position(30000, 10500, 0))
-            .firstWhere((option) => option.action == UnitAction.capture);
+        final noRelic = placeOptionsOf(
+          cubit,
+          const Position(30000, 10500, 0),
+        ).firstWhere((option) => option.action == UnitAction.capture);
 
         await cubit.choosePlaceOption(noRelic);
 
@@ -405,10 +408,10 @@ void main() {
         () async {
           host = FakeHost(view: _view());
           cubit = realCubit(host);
-          expect(cubit.placeOptions(const Position(0, 0, 0)), isEmpty);
+          expect(placeOptionsOf(cubit, const Position(0, 0, 0)), isEmpty);
 
           await play();
-          expect(cubit.placeOptions(const Position(0, 0, 0)), isEmpty);
+          expect(placeOptionsOf(cubit, const Position(0, 0, 0)), isEmpty);
         },
       );
     });
@@ -420,7 +423,8 @@ void main() {
           await play();
           await choose('u-1', UnitAction.move);
 
-          final hint = cubit.hintAt(
+          final hint = hintAt(
+            cubit,
             const AimPoint(place: Position(12000, 10500, 0)),
           );
 
@@ -436,7 +440,8 @@ void main() {
         await play(_view(units: [ownUnit('u-1', x: 105, y: 105, ap: 5)]));
         await choose('u-1', UnitAction.move);
 
-        final hint = cubit.hintAt(
+        final hint = hintAt(
+          cubit,
           const AimPoint(place: Position(12000, 10500, 0)),
         );
 
@@ -449,7 +454,7 @@ void main() {
         await play();
         await choose('u-1', UnitAction.fire);
 
-        final hint = cubit.hintAt(const AimPoint(unitId: 'x-1'));
+        final hint = hintAt(cubit, const AimPoint(unitId: 'x-1'));
 
         expect(hint?.targetType, 'soldier');
         expect(hint?.distanceM, 100);
@@ -464,21 +469,21 @@ void main() {
         await play();
         cubit.select('u-1');
         expect(
-          cubit.hintAt(const AimPoint(unitId: 'x-1')),
+          hintAt(cubit, const AimPoint(unitId: 'x-1')),
           isNull,
           reason: 'no action chosen',
         );
 
         await cubit.chooseAction(UnitAction.fire);
-        expect(cubit.hintAt(const AimPoint(unitId: 'm-1')), isNull);
+        expect(hintAt(cubit, const AimPoint(unitId: 'm-1')), isNull);
         expect(
-          cubit.hintAt(const AimPoint(place: Position(12000, 10500, 0))),
+          hintAt(cubit, const AimPoint(place: Position(12000, 10500, 0))),
           isNull,
         );
 
         cubit.escape();
         await cubit.chooseAction(UnitAction.move);
-        expect(cubit.hintAt(const AimPoint(unitId: 'x-1')), isNull);
+        expect(hintAt(cubit, const AimPoint(unitId: 'x-1')), isNull);
       });
 
       test('a move the client cannot plan has no hint', () async {
@@ -488,7 +493,7 @@ void main() {
         await choose('u-1', UnitAction.move);
 
         expect(
-          cubit.hintAt(const AimPoint(place: Position(12000, 10500, 0))),
+          hintAt(cubit, const AimPoint(place: Position(12000, 10500, 0))),
           isNull,
         );
       });
@@ -497,7 +502,7 @@ void main() {
         host = FakeHost(view: _view());
         cubit = realCubit(host);
 
-        expect(cubit.hintAt(const AimPoint()), isNull);
+        expect(hintAt(cubit, const AimPoint()), isNull);
       });
     });
 
@@ -508,7 +513,7 @@ void main() {
         await play();
         await choose('u-1', UnitAction.fire);
 
-        final overlay = cubit.aimOverlay!;
+        final overlay = cubit.state.aimOverlay!;
 
         expect(overlay.targets.map((target) => target.id), ['x-1']);
         expect(
@@ -522,13 +527,13 @@ void main() {
       test('M7.17 the overlay follows the aiming and ends with it', () async {
         await play();
         cubit.select('u-1');
-        expect(cubit.aimOverlay, isNull);
+        expect(cubit.state.aimOverlay, isNull);
 
         await cubit.chooseAction(UnitAction.move);
-        expect(cubit.aimOverlay!.reachM, 30);
+        expect(cubit.state.aimOverlay!.reachM, 30);
 
         cubit.escape();
-        expect(cubit.aimOverlay, isNull);
+        expect(cubit.state.aimOverlay, isNull);
       });
     });
 

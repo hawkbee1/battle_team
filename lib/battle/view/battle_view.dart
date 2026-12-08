@@ -108,8 +108,9 @@ class _BattleViewState extends State<BattleView> {
   final _frame = ValueNotifier<int>(0);
   final _focus = FocusNode();
   final _hidden = <_Overlay>{};
-  // The cost under the pointer while an action is aimed: where, and what.
-  final _hint = ValueNotifier<({Offset at, AimHint hint})?>(null);
+  // Where the pointer is over the map: the cost of the aimed action there,
+  // the state's hint, shows next to it.
+  final _pointer = ValueNotifier<Offset?>(null);
   Offset _lastHover = Offset.zero;
   double _lastScale = 1;
   double _lastRotation = 0;
@@ -138,7 +139,7 @@ class _BattleViewState extends State<BattleView> {
   void dispose() {
     enableBrowserContextMenu();
     unawaited(_shots.cancel());
-    _hint.dispose();
+    _pointer.dispose();
     _frame.dispose();
     _focus.dispose();
     super.dispose();
@@ -155,17 +156,10 @@ class _BattleViewState extends State<BattleView> {
       relics: state.relics,
       selected: state.selectedId,
       target: state.target?.unitId,
-      battleTime: context.read<BattleCubit>().battleTime,
+      battleTime: state.viewAt,
     );
     widget.world.showPath(state.pendingMove?.points);
-    widget.world.showAim(context.read<BattleCubit>().aimOverlay);
-    // The cost under the pointer gives way to the preview that waits for its
-    // confirmation, and to the end of the aiming.
-    if (state.aiming == null ||
-        state.pendingMove != null ||
-        state.pendingAction != null) {
-      _hint.value = null;
-    }
+    widget.world.showAim(state.aimOverlay);
     if (state.weather != _weather || !_weatherShown) {
       _weatherShown = true;
       _weather = state.weather;
@@ -324,14 +318,14 @@ class _BattleViewState extends State<BattleView> {
     final cubit = context.read<BattleCubit>();
     final state = cubit.state;
     final action = state.aiming;
+    _pointer.value = at;
     if (action == null ||
         state.pendingMove != null ||
         state.pendingAction != null) {
-      _hint.value = null;
       return;
     }
     // A path search costs a few milliseconds: not for every pixel.
-    if (_hint.value != null && (at - _lastHover).distance < 6) return;
+    if (state.hint != null && (at - _lastHover).distance < 6) return;
     _lastHover = at;
     final hit = _pick(at, enemiesOnly: action == UnitAction.fire);
     final point = switch (action.aim) {
@@ -344,8 +338,7 @@ class _BattleViewState extends State<BattleView> {
       ),
       _ => null,
     };
-    final hint = point == null ? null : cubit.hintAt(point);
-    _hint.value = hint == null ? null : (at: at, hint: hint);
+    cubit.hover(point);
   }
 
   /// A tap. With an action chosen it aims it: a place of the ground, a unit or
@@ -405,22 +398,28 @@ class _BattleViewState extends State<BattleView> {
     final ground = _pick(at).ground;
     if (unit == null || ground == null) return;
     final hit = _pick(at);
-    final options = cubit.placeOptions(
+    cubit.openPlaceMenu(
       positionOf(ground),
       unitAt: cubit.state.units[hit.unitId],
       relicAt: cubit.state.relics
           .where((relic) => relic.relicId == hit.relicId)
           .firstOrNull,
     );
+    final options = cubit.state.placeOptions;
     if (options.isEmpty) return;
     final chosen = await showPlaceMenu(
       context: context,
       at: global,
       unit: unit,
-      ap: cubit.apNow(unit),
+      ap: cubit.state.ap[unit.unitId],
       options: options,
     );
-    if (chosen != null && mounted) unawaited(cubit.choosePlaceOption(chosen));
+    if (!mounted) return;
+    if (chosen == null) {
+      cubit.closePlaceMenu();
+    } else {
+      unawaited(cubit.choosePlaceOption(chosen));
+    }
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
@@ -713,7 +712,10 @@ class _BattleViewState extends State<BattleView> {
                     },
                     child: MouseRegion(
                       onHover: (event) => _hover(event.localPosition),
-                      onExit: (_) => _hint.value = null,
+                      onExit: (_) {
+                        _pointer.value = null;
+                        context.read<BattleCubit>().hover(null);
+                      },
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTapUp: (details) => _tap(details.localPosition),
@@ -787,17 +789,21 @@ class _BattleViewState extends State<BattleView> {
             Positioned.fill(
               child: IgnorePointer(
                 child: ValueListenableBuilder(
-                  valueListenable: _hint,
-                  builder: (context, shown, _) => Stack(
-                    children: [
-                      if (shown != null)
-                        Positioned(
-                          left: shown.at.dx + 16,
-                          top: shown.at.dy + 16,
-                          child: AimHintLabel(hint: shown.hint),
+                  valueListenable: _pointer,
+                  builder: (context, at, _) =>
+                      BlocSelector<BattleCubit, BattleState, AimHint?>(
+                        selector: (state) => state.hint,
+                        builder: (context, hint) => Stack(
+                          children: [
+                            if (at != null && hint != null)
+                              Positioned(
+                                left: at.dx + 16,
+                                top: at.dy + 16,
+                                child: AimHintLabel(hint: hint),
+                              ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
                 ),
               ),
             ),
@@ -868,25 +874,23 @@ class _Header extends StatelessWidget {
       ].join('\n'),
     );
     // Once the battle has ended, its log (M7.18).
-    final status = state.ended
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              text,
-              const SizedBox(height: 8),
-              FilledButton.tonalIcon(
-                onPressed: () => Navigator.of(context).push(
-                  BattleLogPage.route(
-                    context.read<BattleCubit>().repository.battleId,
-                  ),
-                ),
-                icon: const Icon(Icons.receipt_long),
-                label: Text(l10n.battleLogOpen),
-              ),
-            ],
-          )
-        : text;
+    final status = switch (state.battleId) {
+      final battleId? when state.ended => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          text,
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: () =>
+                Navigator.of(context).push(BattleLogPage.route(battleId)),
+            icon: const Icon(Icons.receipt_long),
+            label: Text(l10n.battleLogOpen),
+          ),
+        ],
+      ),
+      _ => text,
+    };
     if (compact) {
       return _Panel(
         child: Row(
@@ -983,18 +987,11 @@ class _RelicPots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.watch<BattleCubit>();
-    final state = cubit.state;
+    final pots = context.select<BattleCubit, Map<String, RelicPot>>(
+      (cubit) => cubit.state.pots,
+    );
     return RelicPotLabels(
-      pots: [
-        for (final relic in state.relics)
-          ?RelicPot.of(
-            relic: relic,
-            team: state.team,
-            units: state.units.values,
-            preCheck: cubit.preCheck,
-          ),
-      ],
+      pots: pots.values.toList(),
       view: view,
       anchor: anchor,
     );

@@ -109,6 +109,7 @@ class BattleRepository {
       worldVersion: view.worldVersion,
       hold: view.hold,
       managesHq: seat != null && view.manager == seat.accountId,
+      at: _client.battleTime,
     );
   });
 

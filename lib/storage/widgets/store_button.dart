@@ -3,7 +3,6 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
-import 'package:battle_team/storage/widgets/every_second.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,60 +23,60 @@ class StoreButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cubit = context.read<StorageCubit>();
     return BlocBuilder<StorageCubit, StorageState>(
-      builder: (context, state) => EverySecond(
-        builder: (context) {
-          final notice = state.notice;
-          final ours = notice != null && notice.unitId == unit.unitId;
-          final plan = cubit.planStore(unit);
-          final recalling = cubit.recallRemaining(unit.unitId);
-          final (label, hint) = switch (plan) {
-            StoredNow() => (l10n.storageStoreNow, null),
-            RecalledAfter(:final takes) => (
-              l10n.storageRecallIn(formatWait(takes)),
-              null,
+      builder: (context, state) {
+        final notice = state.notice;
+        final ours = notice != null && notice.unitId == unit.unitId;
+        final plan = state.storePlans[unit.unitId] ?? _notYet;
+        final recalling = state.recallsLeft[unit.unitId];
+        final (label, hint) = switch (plan) {
+          StoredNow() => (l10n.storageStoreNow, null),
+          RecalledAfter(:final takes) => (
+            l10n.storageRecallIn(formatWait(takes)),
+            null,
+          ),
+          StoreNotPossible(:final reason) => (
+            l10n.storageStoreNow,
+            recalling == null
+                ? l10n.battleRefusal(reason.code)
+                : l10n.storageRecalling(formatWait(recalling)),
+          ),
+        };
+        final onTap = plan is StoreNotPossible
+            ? null
+            : () => context.read<StorageCubit>().storeOrRecall(unit.unitId);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              label: l10n.storageStoreUnit(unit.unitType),
+              button: true,
+              enabled: onTap != null,
+              excludeSemantics: true,
+              onTap: onTap,
+              child: TextButton(onPressed: onTap, child: Text(label)),
             ),
-            StoreNotPossible(:final reason) => (
-              l10n.storageStoreNow,
-              recalling == null
-                  ? l10n.battleRefusal(reason.code)
-                  : l10n.storageRecalling(formatWait(recalling)),
-            ),
-          };
-          final onTap = plan is StoreNotPossible
-              ? null
-              : () => cubit.storeOrRecall(unit.unitId);
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                label: l10n.storageStoreUnit(unit.unitType),
-                button: true,
-                enabled: onTap != null,
-                excludeSemantics: true,
-                onTap: onTap,
-                child: TextButton(onPressed: onTap, child: Text(label)),
-              ),
-              ?switch (hint) {
-                final text? => Text(text),
-                null => null,
-              },
-              if (ours && notice.order != 'deploy')
-                Text(switch (notice.refusal) {
-                  null => l10n.battleOrderAccepted(
-                    l10n.battleOrderName(notice.order),
-                  ),
-                  final reason => l10n.battleOrderRefused(
-                    l10n.battleOrderName(notice.order),
-                    l10n.battleRefusal(reason),
-                  ),
-                }),
-            ],
-          );
-        },
-      ),
+            ?switch (hint) {
+              final text? => Text(text),
+              null => null,
+            },
+            if (ours && notice.order != 'deploy')
+              Text(switch (notice.refusal) {
+                null => l10n.battleOrderAccepted(
+                  l10n.battleOrderName(notice.order),
+                ),
+                final reason => l10n.battleOrderRefused(
+                  l10n.battleOrderName(notice.order),
+                  l10n.battleRefusal(reason),
+                ),
+              }),
+          ],
+        );
+      },
     );
   }
 }
+
+/// A unit the cubit has not looked at yet: not on the field for it.
+const _notYet = StoreNotPossible(PreCheckRefusal.notOnField);

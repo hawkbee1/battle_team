@@ -26,6 +26,7 @@ class BattleSnapshot extends Equatable {
     this.worldVersion = 0,
     this.hold,
     this.managesHq = false,
+    this.at,
   });
 
   /// The units the section knows, by ID.
@@ -70,6 +71,10 @@ class BattleSnapshot extends Equatable {
   /// The player's section, once signed in.
   final String? sectionId;
 
+  /// The battle time the client showed when the host's message came: the
+  /// moment the view is of, which the 3D world glides the units from.
+  final Duration? at;
+
   @override
   List<Object?> get props => [
     units,
@@ -85,5 +90,6 @@ class BattleSnapshot extends Equatable {
     worldVersion,
     hold,
     managesHq,
+    at,
   ];
 }

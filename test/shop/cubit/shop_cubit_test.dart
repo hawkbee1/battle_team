@@ -97,8 +97,6 @@ void main() {
       ),
     );
 
-    RosterUnit soldier() => shopRoster.units.first;
-
     test('M7.7 follows the section view: roster, money, portal', () {
       expect(cubit.state.roster, isNull);
 
@@ -175,7 +173,7 @@ void main() {
       see([blueCommander], money: 99);
 
       expect(
-        cubit.checkUnit(soldier()),
+        cubit.state.unitChecks['soldier'],
         const PreCheckRefused(PreCheckRefusal.notEnoughMoney),
       );
       await cubit.buyUnit('soldier');
@@ -201,9 +199,9 @@ void main() {
       () async {
         see([blueCommander], lockedUntil: const Duration(hours: 25));
 
-        expect(cubit.lockRemaining, const Duration(hours: 24));
+        expect(cubit.state.lockRemaining, const Duration(hours: 24));
         expect(
-          cubit.checkUnit(soldier()),
+          cubit.state.unitChecks['soldier'],
           const PreCheckRefused(PreCheckRefusal.sectionLocked),
         );
         await cubit.buyUnit('soldier');
@@ -215,8 +213,8 @@ void main() {
     test('HQ-35 the lock is over when the battle time reaches its end', () {
       see([blueCommander], lockedUntil: const Duration(hours: 1));
 
-      expect(cubit.lockRemaining, isNull);
-      expect(cubit.checkUnit(soldier()), const PreCheckPassed());
+      expect(cubit.state.lockRemaining, isNull);
+      expect(cubit.state.unitChecks['soldier'], const PreCheckPassed());
     });
 
     test('HQ-36 HQ-46 an enemy the section sees within 20 m of the portal '
@@ -224,7 +222,7 @@ void main() {
       see([blueCommander, _red('r-1', 10)]);
 
       expect(
-        cubit.checkUnit(soldier()),
+        cubit.state.unitChecks['soldier'],
         const PreCheckRefused(PreCheckRefusal.arrivalBlocked),
       );
       await cubit.buyUnit('soldier');
@@ -256,7 +254,7 @@ void main() {
       see([blueCommander, for (var i = 0; i < 4; i++) _field('f-$i')]);
 
       expect(
-        cubit.checkUnit(soldier()),
+        cubit.state.unitChecks['soldier'],
         const PreCheckRefused(PreCheckRefusal.noRoom),
       );
       await cubit.buyUnit('soldier');
@@ -286,7 +284,7 @@ void main() {
         see([blueCommander], money: 399);
 
         expect(
-          cubit.checkWeapon(shopRoster.weapons[2]),
+          cubit.state.weaponChecks['anti_tank'],
           const PreCheckRefused(PreCheckRefusal.notEnoughMoney),
         );
         await cubit.buyWeapon('anti_tank');
@@ -308,12 +306,55 @@ void main() {
 
     test('M7.7 before the host sent its view nothing is expected refused: '
         'the host decides', () {
-      expect(cubit.checkUnit(soldier()), const PreCheckPassed());
+      expect(cubit.state.unitChecks, isEmpty);
+      expect(cubit.state.weaponChecks, isEmpty);
+      expect(cubit.state.lockRemaining, isNull);
+
+      // The roster came, not the section's own state yet.
+      snapshots.add(
+        const BattleSnapshot(
+          units: {},
+          hqs: [_hq],
+          relics: [],
+          roster: shopRoster,
+          team: 'blue',
+          sectionId: 's-blue',
+        ),
+      );
+
+      expect(cubit.state.unitChecks['soldier'], const PreCheckPassed());
       expect(
-        cubit.checkWeapon(shopRoster.weapons.first),
+        cubit.state.weaponChecks[shopRoster.weapons.first.weapon],
         const PreCheckPassed(),
       );
-      expect(cubit.lockRemaining, isNull);
+    });
+
+    test(
+      'M7.7 before the battle time is known nothing is expected refused',
+      () {
+        when(() => repository.battleTime).thenReturn(null);
+
+        see([blueCommander], money: 0);
+
+        expect(cubit.state.unitChecks['soldier'], const PreCheckPassed());
+      },
+    );
+
+    test('HQ-35 the lock counts down between the host messages, and the '
+        'purchases come on once it ends', () async {
+      see([blueCommander], lockedUntil: const Duration(hours: 1, seconds: 1));
+      expect(cubit.state.lockRemaining, const Duration(seconds: 1));
+      expect(
+        cubit.state.unitChecks['soldier'],
+        const PreCheckRefused(PreCheckRefusal.sectionLocked),
+      );
+
+      when(() => repository.battleTime)
+          .thenReturn(const Duration(hours: 1, seconds: 1));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+
+      expect(cubit.state.lockRemaining, isNull);
+      expect(cubit.state.unitChecks['soldier'], const PreCheckPassed());
     });
 
     test('M7.7 an order that cannot go out shows its error and is logged '

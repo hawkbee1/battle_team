@@ -1,6 +1,5 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
-import 'package:battle_team/battle/orders/relic_pot.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/relic_pots.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
@@ -29,7 +28,6 @@ class OrderPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<BattleCubit>();
     return BlocBuilder<BattleCubit, BattleState>(
       builder: (context, state) {
         final pending = state.pendingAction;
@@ -37,18 +35,8 @@ class OrderPreview extends StatelessWidget {
           return const SizedBox.shrink();
         }
         final l10n = context.l10n;
-        final ap = cubit.apNow(unit);
-        final relic = state.relics
-            .where((relic) => relic.relicId == pending.targetId)
-            .firstOrNull;
-        final pot = relic == null
-            ? null
-            : RelicPot.of(
-                relic: relic,
-                team: state.team,
-                units: state.units.values,
-                preCheck: cubit.preCheck,
-              );
+        final ap = state.ap[unit.unitId];
+        final pot = state.pots[pending.targetId];
         final target = switch (pending.action) {
           UnitAction.capture || UnitAction.push => pending.targetId ?? '',
           _ => switch (state.units[pending.targetId]) {
@@ -84,18 +72,19 @@ class OrderPreview extends StatelessWidget {
                   ),
                 if (impact != null)
                   Text(l10n.orderPreviewImpact(impact.toStringAsFixed(0))),
-                if (pot != null)
-                  RelicPotLines(pot: pot, time: cubit.battleTime, near: true),
+                if (pot != null) RelicPotLines(pot: pot, near: true),
                 if (refusal != null) Text(l10n.battleRefusal(refusal)),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     FilledButton(
-                      onPressed: pending.isAllowed ? cubit.confirm : null,
+                      onPressed: pending.isAllowed
+                          ? () => context.read<BattleCubit>().confirm()
+                          : null,
                       child: Text(l10n.orderPreviewConfirm),
                     ),
                     TextButton(
-                      onPressed: cubit.escape,
+                      onPressed: () => context.read<BattleCubit>().escape(),
                       child: Text(l10n.orderPreviewCancel),
                     ),
                   ],

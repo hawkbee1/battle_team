@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/clock.dart';
 import '../../helpers/fog.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
@@ -41,12 +42,19 @@ void main() {
   group('the alerts on the battle screen', () {
     late StreamController<BattleSnapshot> snapshots;
     late StreamController<RelicAlert> alerts;
+    late MockBattleRepository repository;
     late AlertsCubit cubit;
 
     setUp(() {
       snapshots = StreamController<BattleSnapshot>.broadcast(sync: true);
       alerts = StreamController<RelicAlert>.broadcast(sync: true);
-      cubit = alertsCubit(snapshots.stream, alerts: alerts.stream);
+      repository = MockBattleRepository();
+      when(() => repository.connection).thenAnswer((_) => const Stream.empty());
+      cubit = alertsCubit(
+        snapshots.stream,
+        alerts: alerts.stream,
+        repository: repository,
+      );
       addTearDown(() async {
         await cubit.close();
         await snapshots.close();
@@ -62,13 +70,16 @@ void main() {
     }
 
     Future<void> pump(WidgetTester tester, {Locale? locale}) => tester.pumpApp(
-      BlocProvider.value(
-        value: cubit,
-        child: Column(
-          children: [
-            StatusStrip(builder: (child) => child),
-            AlertBanners(builder: (child) => child),
-          ],
+      withClock(
+        repository,
+        child: BlocProvider.value(
+          value: cubit,
+          child: Column(
+            children: [
+              StatusStrip(builder: (child) => child),
+              AlertBanners(builder: (child) => child),
+            ],
+          ),
         ),
       ),
       locale: locale,
@@ -118,7 +129,7 @@ void main() {
       await settle(tester);
       expect(find.text('red wins in 24.0 h'), findsOneWidget);
 
-      when(() => (cubit.repository as MockBattleRepository).battleTime)
+      when(() => repository.battleTime)
           .thenReturn(const Duration(hours: 24, minutes: 30));
       await tester.pump(const Duration(seconds: 1));
 

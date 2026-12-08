@@ -5,6 +5,7 @@ import 'package:battle_team/shop/cubit/shop_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_host.dart';
+import '../helpers/pre_check.dart';
 import '../helpers/real_cubit.dart';
 
 /// Plays [host] through the real cubit, repository, client and codec, and
@@ -12,8 +13,8 @@ import '../helpers/real_cubit.dart';
 Future<({BattleCubit battle, ShopCubit shop})> play(FakeHost host) async {
   final battle = realCubit(host);
   final shop = ShopCubit(
-    repository: battle.repository,
-    preCheck: battle.preCheck,
+    repository: repositoryOf(battle),
+    preCheck: testPreCheck(),
   )..start();
   addTearDown(shop.close);
   addTearDown(battle.close);
@@ -83,7 +84,10 @@ void main() {
       )..refusal = 'arrival_blocked';
       final (battle: _, :shop) = await play(host);
 
-      expect(shop.checkUnit(shopRoster.units.first), const PreCheckPassed());
+      expect(
+        shop.state.unitChecks[shopRoster.units.first.unitType],
+        const PreCheckPassed(),
+      );
       await shop.buyUnit('soldier');
 
       expect(host.orders, [const BuyUnit(unitType: 'soldier')]);

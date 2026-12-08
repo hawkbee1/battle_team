@@ -154,8 +154,27 @@ void main() {
     test('HQ-14 the AP of the HQ come from the repository for its pool', () {
       const ap = ApView(value: 10, at: Duration.zero, perHour: 1, max: 30);
       when(() => repository.apNow(ap)).thenReturn(12.5);
+      cubit.start();
 
-      expect(cubit.hqApNow(ap), 12.5);
+      snapshots.add(
+        const BattleSnapshot(
+          units: {},
+          hqs: [
+            HqView(
+              team: 'blue',
+              position: Position(50500, 5500, 3000),
+              hp: 1000,
+              maxHp: 1000,
+              ap: ap,
+            ),
+          ],
+          relics: [],
+          team: 'blue',
+          sectionId: 's-blue',
+        ),
+      );
+
+      expect(cubit.state.hqAp, 12.5);
     });
   });
 }

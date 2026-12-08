@@ -72,16 +72,19 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: MultiBlocProvider(
-              providers: [
-                BlocProvider<BattleCubit>.value(value: cubit),
-                BlocProvider<StorageCubit>.value(value: storage),
-              ],
-              child: SingleChildScrollView(
-                child: SelectedUnitPanel(
-                  compact: compact,
-                  aim: aim,
-                  panel: (child) => child,
+            body: withClock(
+              repositoryOf(cubit),
+              child: MultiBlocProvider(
+                providers: [
+                  BlocProvider<BattleCubit>.value(value: cubit),
+                  BlocProvider<StorageCubit>.value(value: storage),
+                ],
+                child: SingleChildScrollView(
+                  child: SelectedUnitPanel(
+                    compact: compact,
+                    aim: aim,
+                    panel: (child) => child,
+                  ),
                 ),
               ),
             ),

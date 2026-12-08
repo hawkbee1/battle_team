@@ -6,6 +6,7 @@ import 'package:battle_team/battle/widgets/move_panel.dart';
 import 'package:battle_team/battle/widgets/order_preview.dart';
 import 'package:battle_team/battle/widgets/unit_action_bar.dart';
 import 'package:battle_team/battle/widgets/unit_card.dart';
+import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,8 +46,7 @@ class SelectedUnitPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cubit = context.watch<BattleCubit>();
-    final state = cubit.state;
+    final state = context.watch<BattleCubit>().state;
     final unit = state.selected;
     final notice = state.notice;
     if (unit == null) {
@@ -77,13 +77,16 @@ class SelectedUnitPanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        MovePanel(
-          pending: move,
-          note: arrival,
-          ap: cubit.apNow(unit),
-          time: cubit.battleTime,
-          onConfirm: () => unawaited(cubit.confirmMove()),
-          onCancel: cubit.cancelMove,
+        BlocBuilder<BattleClockCubit, Duration?>(
+          builder: (context, time) => MovePanel(
+            pending: move,
+            note: arrival,
+            ap: state.ap[unit.unitId],
+            time: time,
+            onConfirm: () =>
+                unawaited(context.read<BattleCubit>().confirmMove()),
+            onCancel: () => context.read<BattleCubit>().cancelMove(),
+          ),
         ),
         OrderPreview(unit: unit),
       ],

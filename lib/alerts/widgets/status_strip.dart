@@ -1,7 +1,7 @@
 import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
+import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
-import 'package:battle_team/storage/widgets/every_second.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -41,16 +41,11 @@ class StatusStrip extends StatelessWidget {
                 Text(l10n.alertsRelicsOwned(team, '${state.owned(team)}')),
               if (free > 0) Text(l10n.alertsRelicsFree('$free')),
               if (hold != null)
-                EverySecond(
-                  builder: (context) => Text(
+                BlocBuilder<BattleClockCubit, Duration?>(
+                  builder: (context, time) => Text(
                     l10n.alertsCountdown(
                       hold.team,
-                      formatWait(
-                        remainingOf(
-                          hold.winsAt,
-                          context.read<AlertsCubit>().battleTime,
-                        ),
-                      ),
+                      formatWait(remainingOf(hold.winsAt, time)),
                     ),
                   ),
                 ),

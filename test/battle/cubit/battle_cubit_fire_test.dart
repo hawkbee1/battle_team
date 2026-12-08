@@ -137,7 +137,7 @@ void main() {
 
         await cubit.aimAt(const AimPoint(unitId: 'c-1'));
         await cubit.aimAt(const AimPoint(unitId: 'a-1'));
-        expect(cubit.hintAt(const AimPoint(unitId: 'a-1')), isNull);
+        expect(hintAt(cubit, const AimPoint(unitId: 'a-1')), isNull);
         await cubit.aimAt(const AimPoint(unitId: 'nobody'));
         await cubit.aimAt(const AimPoint(place: Position(50500, 9000, 0)));
 
@@ -257,9 +257,9 @@ void main() {
         await play(_view(rifleman: _rifleman(ap: 0.5)));
         cubit.select('u-1');
 
-        final fire = cubit
-            .actionBar(store: const StoredNow())
-            .firstWhere((slot) => slot.action == UnitAction.fire);
+        final fire = cubit.state.actionBar.firstWhere(
+          (slot) => slot.action == UnitAction.fire,
+        );
         await cubit.chooseAction(UnitAction.fire);
 
         // 2 AP a shot, 0.5 held.
@@ -301,7 +301,7 @@ void main() {
         expect(host.orders, isEmpty);
         expect(cubit.state.aiming, isNull);
         expect(cubit.state.notice?.refusal, 'no_weapon');
-        expect(cubit.magazineOf(blueCommander), isNull);
+        expect(cubit.state.magazine, isNull);
       });
 
       test('M7.5 sends nothing before it plays', () async {
@@ -317,20 +317,15 @@ void main() {
         expect(cubit.state.notice, isNull);
       });
 
-      test(
-        'M7.5 the weapon checks refuse for a unit that is not selected',
-        () async {
-          await play();
+      test('M7.5 nothing of the weapon or the bar shows for a unit that is '
+          'not selected', () async {
+        await play();
 
-          expect(
-            cubit.checkSwap('machine_gun'),
-            const PreCheckRefused(PreCheckRefusal.notOnField),
-          );
-          expect(cubit.swappableWeapons, isEmpty);
-          expect(cubit.actionBar(store: const StoredNow()), isEmpty);
-          expect(cubit.aimOverlay, isNull);
-        },
-      );
+        expect(cubit.state.swaps, isEmpty);
+        expect(cubit.state.magazine, isNull);
+        expect(cubit.state.actionBar, isEmpty);
+        expect(cubit.state.aimOverlay, isNull);
+      });
     });
 
     group('pound', () {
@@ -464,7 +459,7 @@ void main() {
         () async {
           await play();
           cubit.select('u-1');
-          expect(cubit.magazineOf(cubit.state.selected!), 10);
+          expect(cubit.state.magazine, 10);
 
           await cubit.reload();
           expect(host.orders, [const Reload(unitId: 'u-1')]);
@@ -510,8 +505,8 @@ void main() {
         cubit.select('u-1');
 
         expect(cubit.state.storedWeapons, ['machine_gun']);
-        expect(cubit.swappableWeapons, ['machine_gun']);
-        expect(cubit.checkSwap('machine_gun'), const PreCheckPassed());
+        expect(cubit.state.swaps.keys, ['machine_gun']);
+        expect(cubit.state.swaps['machine_gun'], const PreCheckPassed());
         await cubit.swap('machine_gun');
 
         expect(host.orders, [
@@ -578,7 +573,7 @@ void main() {
           cubit.select('g-1');
 
           // The mortar uses the mortar only.
-          expect(cubit.swappableWeapons, isEmpty);
+          expect(cubit.state.swaps.keys, isEmpty);
           await cubit.swap('machine_gun');
 
           expect(host.orders, isEmpty);

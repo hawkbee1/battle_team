@@ -17,6 +17,7 @@ import 'package:battle_team/battle/world/scene_battle_world.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
 import 'package:battle_team/battle/world/unit_routes.dart';
+import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/fog/data/ground_sight_loader.dart';
 import 'package:battle_team/fog/model/fog_tracker.dart';
@@ -163,6 +164,11 @@ class _BattlePageState extends State<BattlePage> {
               BlocProvider(
                 lazy: false,
                 create: (_) => AlertsCubit(repository: repository)..start(),
+              ),
+              BlocProvider(
+                lazy: false,
+                create: (_) =>
+                    BattleClockCubit(repository: repository)..start(),
               ),
               BlocProvider(
                 lazy: false,

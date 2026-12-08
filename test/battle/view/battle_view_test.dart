@@ -17,6 +17,7 @@ import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
+import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
@@ -33,18 +34,45 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
+import '../../helpers/clock.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/fake_world.dart';
 import '../../helpers/fog.dart';
 import '../../helpers/log_capture.dart';
 import '../../helpers/mocks.dart';
-import '../../helpers/pre_check.dart';
 import '../../helpers/real_cubit.dart';
 import '../../helpers/settings.dart';
 import '../../helpers/shop_cubit.dart';
 import '../../helpers/storage_cubit.dart';
 
-class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit;
+/// The battle cubit, mocked: its state is the one a test gives, with what the
+/// real cubit adds at the battle time now (the AP, the action bar, what
+/// storing the selected unit does) as the test sets them here.
+class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit {
+  /// The AP of each of the section's units and of its HQ; null: unknown.
+  double? ap = 30;
+
+  /// The action bar of the selected unit.
+  List<ActionSlot> slots = const [];
+
+  /// What storing the selected unit would do.
+  StorePlan? storePlan;
+
+  @override
+  BattleState get state {
+    final given = super.state;
+    final ap = this.ap;
+    return given.copyWith(
+      ap: {
+        if (ap != null)
+          for (final unit in given.sectionUnits) unit.unitId: ap,
+      },
+      hqAp: () => given.ownHq?.ap == null ? null : ap,
+      actionBar: given.selected == null ? const [] : slots,
+      storePlan: () => storePlan,
+    );
+  }
+}
 
 /// An enemy 20 m west of the commander, on screen from above and clear of the
 /// side panel on the right.
@@ -156,37 +184,18 @@ void main() {
       addTearDown(states.close);
       when(() => cubit.state).thenReturn(_playing);
       when(() => cubit.stream).thenAnswer((_) => states.stream);
-      when(() => cubit.battleTime).thenReturn(const Duration(hours: 1));
-      when(() => cubit.apNow(any())).thenReturn(30);
       when(() => cubit.moveSelectedTo(any())).thenAnswer((_) async {});
       when(() => cubit.previewMoveTo(any())).thenAnswer((_) async {});
       when(() => cubit.confirmMove()).thenAnswer((_) async {});
       when(() => cubit.moveHqTo(any())).thenAnswer((_) async {});
-      when(() => cubit.hqApNow(any())).thenReturn(30);
       // The weapon panel of M7.5 asks the cubit what the buttons may do; these
       // tests are about the view, so nothing may fire.
       when(() => cubit.shots).thenAnswer((_) => const Stream.empty());
-      // The unit card and its bar ask the cubit what the actions may do;
-      // these tests are about the view, so the bar is empty unless a test
-      // gives it slots.
-      when(() => cubit.actionBar(store: any(named: 'store')))
-          .thenReturn(const []);
-      when(() => cubit.aimOverlay).thenReturn(null);
-      when(() => cubit.preCheck).thenReturn(testPreCheck());
       when(cubit.escape).thenReturn(null);
       when(cubit.confirm).thenAnswer((_) async {});
       when(() => cubit.chooseAction(any())).thenAnswer((_) async {});
       when(() => cubit.aimAt(any())).thenAnswer((_) async {});
-      when(
-        () => cubit.placeOptions(
-          any(),
-          unitAt: any(named: 'unitAt'),
-          relicAt: any(named: 'relicAt'),
-        ),
-      ).thenReturn(const []);
       when(() => cubit.choosePlaceOption(any())).thenAnswer((_) async {});
-      when(() => cubit.swappableWeapons).thenReturn(const []);
-      when(() => cubit.magazineOf(any())).thenReturn(10);
     });
 
     Future<void> pump(
@@ -213,6 +222,9 @@ void main() {
                   BlocProvider<FogCubit>.value(value: fog),
                   BlocProvider<AlertsCubit>.value(value: alerts),
                   BlocProvider<BattleCubit>.value(value: cubit),
+                  BlocProvider<BattleClockCubit>.value(
+                    value: clockAt(const Duration(hours: 1)),
+                  ),
                   if (authentication != null)
                     BlocProvider<AuthenticationCubit>.value(
                       value: authentication,
@@ -241,10 +253,31 @@ void main() {
     /// The cubit now holds [state]: the view hears of it and rebuilds.
     Future<void> show(WidgetTester tester, BattleState state) async {
       when(() => cubit.state).thenReturn(state);
-      states.add(state);
+      states.add(cubit.state);
       // The stream reaches the view's listener after the frame that was
       // pumped, so the rebuild it asks for needs a second one.
       await tester.pump();
+      await tester.pump();
+    }
+
+    /// The storage cubit hears of [units], far from any portal, and the
+    /// view rebuilds.
+    Future<void> storageSees(
+      WidgetTester tester,
+      Map<String, UnitView> units,
+    ) async {
+      snapshots.add(
+        BattleSnapshot(
+          units: units,
+          hqs: const [],
+          relics: const [],
+          section: const SectionPrivate(money: 0, xp: 0),
+          team: 'blue',
+          sectionId: 's-blue',
+        ),
+      );
+      // The cubit lives in the real zone: let its stream deliver.
+      await tester.runAsync(pumpEventQueue);
       await tester.pump();
     }
 
@@ -312,13 +345,10 @@ void main() {
       final logs = MockBattleLogRepository();
       when(() => logs.read('b-1'))
           .thenAnswer((_) async => (sectionId: 's-1', lines: <LogLine>[]));
-      final repository = MockBattleRepository();
-      when(() => repository.battleId).thenReturn('b-1');
-      when(() => cubit.repository).thenReturn(repository);
       await pump(tester, logs: logs);
       expect(find.text('Battle log'), findsNothing);
 
-      await show(tester, _playing.copyWith(ended: true));
+      await show(tester, _playing.copyWith(ended: true, battleId: () => 'b-1'));
       expect(find.textContaining('The battle is over.'), findsOneWidget);
       await tester.tap(find.text('Battle log'));
       for (var i = 0; i < 5; i++) {
@@ -483,8 +513,7 @@ void main() {
         'under its card, clear of the gesture bar',
         (tester) async {
           when(() => cubit.state).thenReturn(_fromAbove);
-          when(() => cubit.actionBar(store: any(named: 'store')))
-              .thenReturn(_slots);
+          cubit.slots = _slots;
           await pumpPhone(tester);
 
           final view = tester.getRect(find.byTooltip('Unit view'));
@@ -506,8 +535,7 @@ void main() {
       testWidgets('the side panel stacks at the top with its tabs, the unit '
           'panel stays in the sheet at the bottom', (tester) async {
         when(() => cubit.state).thenReturn(_fromAbove);
-        when(() => cubit.actionBar(store: any(named: 'store')))
-            .thenReturn(_slots);
+        cubit.slots = _slots;
         await pumpPhone(tester);
         snapshots.add(
           const BattleSnapshot(
@@ -554,9 +582,11 @@ void main() {
     });
 
     testWidgets(
-      'decision 236 hands the battle time to the world, which glides the '
-      'units to their destination',
+      'decision 236 hands the world the battle time of the view, which '
+      'glides the units to their destination by',
       (tester) async {
+        when(() => cubit.state)
+            .thenReturn(_playing.copyWith(viewAt: const Duration(hours: 1)));
         await pump(tester);
 
         expect(world.battleTime, const Duration(hours: 1));
@@ -906,7 +936,7 @@ void main() {
     testWidgets('M7.1 shows a refused order and an AP it does not know', (
       tester,
     ) async {
-      when(() => cubit.apNow(any())).thenReturn(null);
+      cubit.ap = null;
       when(() => cubit.state).thenReturn(
         _playing.copyWith(
           selectedId: () => 'c-1',
@@ -938,6 +968,7 @@ void main() {
         ),
       );
       await pump(tester);
+      await storageSees(tester, cubit.state.units);
 
       expect(find.text('commander · HP 200/200 · AP 30.0'), findsOneWidget);
       // The stored soldier is in the Storage tab; the enemy is not the
@@ -1095,9 +1126,11 @@ void main() {
         'icon that says what it does, and presses it', (tester) async {
       when(() => cubit.state)
           .thenReturn(_playing.copyWith(selectedId: () => 'c-1'));
-      when(() => cubit.actionBar(store: any(named: 'store')))
-          .thenReturn(_slots);
+      cubit
+        ..slots = _slots
+        ..storePlan = const RecalledAfter(Duration(hours: 6));
       await pump(tester);
+      await storageSees(tester, cubit.state.units);
 
       // One in the Units tab, one in the bar of the unit, as a tooltip.
       expect(find.textContaining('Recall'), findsOneWidget);
@@ -1484,8 +1517,7 @@ void main() {
       testWidgets(
         'M7.4 the bar offers the view from the unit, pressed from its eyes',
         (tester) async {
-          when(() => cubit.actionBar(store: any(named: 'store')))
-              .thenReturn(_slots);
+          cubit.slots = _slots;
           when(() => cubit.state).thenReturn(_fromAbove);
           await pump(tester);
 
@@ -1539,8 +1571,7 @@ void main() {
       testWidgets('M7.4 the buttons and the help are in French', (
         tester,
       ) async {
-        when(() => cubit.actionBar(store: any(named: 'store')))
-            .thenReturn(_slots);
+        cubit.slots = _slots;
         when(() => cubit.state).thenReturn(_fromAbove);
         await pump(tester, locale: const Locale('fr'));
         expect(find.byTooltip('Vue de l’unité'), findsOneWidget);
@@ -1592,22 +1623,8 @@ void main() {
       };
       expect(hidden, isNotEmpty, reason: 'the recordings must differ');
 
-      final apiClient = MockAppwriteApiClient();
-      when(apiClient.createJwt).thenAnswer((_) async => 'jwt');
       final host = FakeHost.recorded('fog_s-2');
-      final cubit = BattleCubit(
-        repository: BattleRepository(
-          settings: const BattleSettings(
-            endpoint: 'http://127.0.0.1:9/v1',
-            projectId: 'hawkbee',
-            battleId: 'b-1',
-          ),
-          apiClient: apiClient,
-          transport: host,
-          address: (_) async => Uri.parse('ws://host/v1/socket'),
-        ),
-        preCheck: testPreCheck(),
-      );
+      final cubit = realCubit(host);
       final storage = realStorageCubit(cubit);
       addTearDown(storage.close);
       final fogOfBattle = realFogCubit(cubit);
@@ -1625,19 +1642,22 @@ void main() {
         MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: MultiBlocProvider(
-            providers: [
-              BlocProvider<StorageCubit>.value(value: storage),
-              BlocProvider<FogCubit>.value(value: fogOfBattle),
-              BlocProvider<AlertsCubit>.value(value: alerts),
-              BlocProvider<BattleCubit>.value(value: cubit),
-              BlocProvider<SettingsCubit>.value(value: realSettings()),
-            ],
-            child: BattleView(
-              map: map,
-              bodies: bodies,
-              world: world,
-              sceneBuilder: (_, _, _, _) => const SizedBox.expand(),
+          home: withClock(
+            repositoryOf(cubit),
+            child: MultiBlocProvider(
+              providers: [
+                BlocProvider<StorageCubit>.value(value: storage),
+                BlocProvider<FogCubit>.value(value: fogOfBattle),
+                BlocProvider<AlertsCubit>.value(value: alerts),
+                BlocProvider<BattleCubit>.value(value: cubit),
+                BlocProvider<SettingsCubit>.value(value: realSettings()),
+              ],
+              child: BattleView(
+                map: map,
+                bodies: bodies,
+                world: world,
+                sceneBuilder: (_, _, _, _) => const SizedBox.expand(),
+              ),
             ),
           ),
         ),

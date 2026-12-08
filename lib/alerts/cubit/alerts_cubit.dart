@@ -17,7 +17,7 @@ part 'alerts_state.dart';
 /// countdown (RELIC-16), which every section knows, with the relics and their
 /// owners (MAP-49, decision 232), for the status strip.
 ///
-/// A cubit of its own, on the same [repository] as the `BattleCubit`. An alert
+/// A cubit of its own, on the same repository as the `BattleCubit`. An alert
 /// shows once: the host may send the same one again after a crash (M6.4), and
 /// the cubit keeps the ones it showed. A banner stays until the player
 /// dismisses it. It computes no rule (decision 3).
@@ -27,10 +27,10 @@ part 'alerts_state.dart';
 /// {@endtemplate}
 class AlertsCubit extends Cubit<AlertsState> {
   /// {@macro alerts_cubit}
-  new({required this.repository}) : super(const AlertsState());
+  new({required this._repository}) : super(const AlertsState());
 
   /// Where the battle's data comes from, the battle cubit's own.
-  final BattleRepository repository;
+  final BattleRepository _repository;
 
   static final _log = Logger('battle_team.AlertsCubit');
 
@@ -42,12 +42,9 @@ class AlertsCubit extends Cubit<AlertsState> {
   /// alerts the host sends on connecting are not missed.
   void start() {
     _subscriptions
-      ..add(repository.alerts.listen(_onAlert))
-      ..add(repository.snapshots.listen(_onSnapshot));
+      ..add(_repository.alerts.listen(_onAlert))
+      ..add(_repository.snapshots.listen(_onSnapshot));
   }
-
-  /// The battle time now, as the client shows it.
-  Duration? get battleTime => repository.battleTime;
 
   void _onAlert(RelicAlert alert) {
     if (!_shown.add((alert.at, alert.relicId, alert.team))) {
@@ -84,7 +81,7 @@ class AlertsCubit extends Cubit<AlertsState> {
       (_, final now?) when now != before => CountdownStarted(
         _next,
         team: now.team,
-        remaining: remainingOf(now.winsAt, repository.battleTime),
+        remaining: remainingOf(now.winsAt, _repository.battleTime),
       ),
       (_?, null) => CountdownReset(_next),
       _ => null,

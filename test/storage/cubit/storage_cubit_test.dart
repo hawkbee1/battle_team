@@ -176,7 +176,7 @@ void main() {
 
         await cubit.deploy('s-1');
 
-        expect(cubit.deployAp, 10);
+        expect(cubit.state.deployAp, 10);
         verify(() => repository.send(const Deploy(unitId: 's-1'))).called(1);
         expect(
           cubit.state.notice,
@@ -207,7 +207,7 @@ void main() {
       see([tired]);
 
       expect(
-        cubit.checkDeploy(tired),
+        cubit.state.deployChecks[tired.unitId],
         const PreCheckRefused(PreCheckRefusal.notEnoughAp),
       );
       await cubit.deploy('s-2');
@@ -224,9 +224,9 @@ void main() {
         ),
       );
 
-      expect(cubit.lockRemaining, const Duration(hours: 24));
+      expect(cubit.state.lockRemaining, const Duration(hours: 24));
       expect(
-        cubit.checkDeploy(storedSoldier),
+        cubit.state.deployChecks[storedSoldier.unitId],
         const PreCheckRefused(PreCheckRefusal.sectionLocked),
       );
       await cubit.deploy('s-1');
@@ -253,10 +253,10 @@ void main() {
           lockedUntil: Duration(minutes: 30),
         ),
       );
-      expect(cubit.lockRemaining, isNull);
+      expect(cubit.state.lockRemaining, isNull);
 
       see([storedSoldier]);
-      expect(cubit.lockRemaining, isNull);
+      expect(cubit.state.lockRemaining, isNull);
     });
 
     test(
@@ -264,9 +264,9 @@ void main() {
       () async {
         see([storedSoldier, _red('r-1', 20)]);
 
-        expect(cubit.blockRadiusM, 20);
+        expect(cubit.state.blockRadiusM, 20);
         expect(
-          cubit.checkDeploy(storedSoldier),
+          cubit.state.deployChecks[storedSoldier.unitId],
           const PreCheckRefused(PreCheckRefusal.blockedByEnemy),
         );
         await cubit.deploy('s-1');
@@ -282,7 +282,10 @@ void main() {
       when(() => repository.send(any()))
           .thenAnswer((_) async => 'blocked_by_enemy');
 
-      expect(cubit.checkDeploy(storedSoldier), const PreCheckPassed());
+      expect(
+        cubit.state.deployChecks[storedSoldier.unitId],
+        const PreCheckPassed(),
+      );
       await cubit.deploy('s-1');
 
       verify(() => repository.send(const Deploy(unitId: 's-1'))).called(1);
@@ -293,7 +296,7 @@ void main() {
     test('HQ-31 a unit next to its portal is stored at once', () async {
       see([_field('u-1')]);
 
-      expect(cubit.planStore(_field('u-1')), const StoredNow());
+      expect(cubit.state.storePlans['u-1'], const StoredNow());
       await cubit.storeOrRecall('u-1');
 
       verify(() => repository.send(const Store(unitId: 'u-1'))).called(1);
@@ -305,7 +308,10 @@ void main() {
         final far = _field('u-1', metresEast: 100);
         see([far]);
 
-        expect(cubit.planStore(far), const RecalledAfter(Duration(hours: 6)));
+        expect(
+          cubit.state.storePlans[far.unitId],
+          const RecalledAfter(Duration(hours: 6)),
+        );
         await cubit.storeOrRecall('u-1');
 
         verify(() => repository.send(const Recall(unitId: 'u-1'))).called(1);
@@ -321,9 +327,9 @@ void main() {
       final far = _field('u-1', metresEast: 100);
       see([far], recalls: {'u-1': const Duration(hours: 4)});
 
-      expect(cubit.recallRemaining('u-1'), const Duration(hours: 3));
+      expect(cubit.state.recallsLeft['u-1'], const Duration(hours: 3));
       expect(
-        cubit.planStore(far),
+        cubit.state.storePlans[far.unitId],
         const StoreNotPossible(PreCheckRefusal.alreadyRecalled),
       );
       await cubit.storeOrRecall('u-1');
@@ -335,8 +341,8 @@ void main() {
     test('HQ-32 no recall, or an ended one, has no remaining time', () {
       see([_field('u-1')], recalls: {'u-2': const Duration(minutes: 30)});
 
-      expect(cubit.recallRemaining('u-1'), isNull);
-      expect(cubit.recallRemaining('u-2'), isNull);
+      expect(cubit.state.recallsLeft['u-1'], isNull);
+      expect(cubit.state.recallsLeft['u-2'], isNull);
     });
 
     test(
@@ -406,15 +412,15 @@ void main() {
       see([storedSoldier, _field('u-1')]);
 
       expect(
-        other.checkDeploy(storedSoldier),
+        other.state.deployChecks[storedSoldier.unitId],
         const PreCheckRefused(PreCheckRefusal.notStored),
       );
       expect(
-        other.planStore(_field('u-1')),
+        other.state.storePlans['u-1'],
         const StoreNotPossible(PreCheckRefusal.notOnField),
       );
-      expect(other.lockRemaining, isNull);
-      expect(other.recallRemaining('u-1'), isNull);
+      expect(other.state.lockRemaining, isNull);
+      expect(other.state.recallsLeft['u-1'], isNull);
     });
 
     test(
@@ -422,8 +428,8 @@ void main() {
       () {
         see([storedSoldier, redSoldier]);
 
-        expect(cubit.apNow(storedSoldier), 30);
-        expect(cubit.apNow(redSoldier), isNull);
+        expect(cubit.state.ap[storedSoldier.unitId], 30);
+        expect(cubit.state.ap[redSoldier.unitId], isNull);
       },
     );
 

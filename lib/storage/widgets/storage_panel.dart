@@ -3,7 +3,6 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
-import 'package:battle_team/storage/widgets/every_second.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,77 +29,73 @@ class StoragePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cubit = context.read<StorageCubit>();
     return BlocBuilder<StorageCubit, StorageState>(
-      builder: (context, state) => EverySecond(
-        builder: (context) {
-          final stored = state.stored;
-          final lock = cubit.lockRemaining;
-          final checks = {
-            for (final unit in stored) unit.unitId: cubit.checkDeploy(unit),
-          };
-          final blocked = checks.values.any(
-            (check) =>
-                check is PreCheckRefused &&
-                check.reason == PreCheckRefusal.blockedByEnemy,
-          );
-          final recalls = [
-            for (final unit in state.sectionUnits)
-              if (cubit.recallRemaining(unit.unitId) case final left?)
-                l10n.storageRecall(unit.unitType, formatWait(left)),
-          ];
-          final notice = state.notice;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                state.portal == null
-                    ? l10n.storageNotInSight
-                    : l10n.storagePortal,
-              ),
-              Text(l10n.storageDeployCost(formatAp(cubit.deployAp))),
-              if (lock != null) Text(l10n.storageLocked(formatWait(lock))),
-              if (blocked)
-                Text(l10n.storageBlocked(formatAp(cubit.blockRadiusM))),
-              if (recalls.isNotEmpty) ...[
-                Semantics(header: true, child: Text(l10n.storageRecalls)),
-                for (final line in recalls) Text(line),
-              ],
-              if (stored.isEmpty) Text(l10n.storageEmpty),
-              for (final unit in stored)
-                _StoredRow(
-                  unit: unit,
-                  ap: cubit.apNow(unit),
-                  check: checks[unit.unitId]!,
-                  onDeploy: () => cubit.deploy(unit.unitId),
-                ),
-              if (state.prisoners.isNotEmpty) ...[
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.storagePrisoners('${state.prisoners.length}'),
-                  ),
-                ),
-                for (final prisoner in state.prisoners) Text(prisoner.unitType),
-              ],
-              if (notice != null && notice.order == 'deploy')
-                Text(switch (notice.refusal) {
-                  null => l10n.battleOrderAccepted(
-                    l10n.battleOrderName(notice.order),
-                  ),
-                  final reason => l10n.battleOrderRefused(
-                    l10n.battleOrderName(notice.order),
-                    l10n.battleRefusal(reason),
-                  ),
-                }),
+      builder: (context, state) {
+        final stored = state.stored;
+        final lock = state.lockRemaining;
+        final blocked = state.deployChecks.values.any(
+          (check) =>
+              check is PreCheckRefused &&
+              check.reason == PreCheckRefusal.blockedByEnemy,
+        );
+        final recalls = [
+          for (final unit in state.sectionUnits)
+            if (state.recallsLeft[unit.unitId] case final left?)
+              l10n.storageRecall(unit.unitType, formatWait(left)),
+        ];
+        final notice = state.notice;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              state.portal == null
+                  ? l10n.storageNotInSight
+                  : l10n.storagePortal,
+            ),
+            Text(l10n.storageDeployCost(formatAp(state.deployAp))),
+            if (lock != null) Text(l10n.storageLocked(formatWait(lock))),
+            if (blocked)
+              Text(l10n.storageBlocked(formatAp(state.blockRadiusM))),
+            if (recalls.isNotEmpty) ...[
+              Semantics(header: true, child: Text(l10n.storageRecalls)),
+              for (final line in recalls) Text(line),
             ],
-          );
-        },
-      ),
+            if (stored.isEmpty) Text(l10n.storageEmpty),
+            for (final unit in stored)
+              _StoredRow(
+                unit: unit,
+                ap: state.ap[unit.unitId],
+                check: state.deployChecks[unit.unitId] ?? _notYet,
+                onDeploy: () =>
+                    context.read<StorageCubit>().deploy(unit.unitId),
+              ),
+            if (state.prisoners.isNotEmpty) ...[
+              Semantics(
+                header: true,
+                child: Text(l10n.storagePrisoners('${state.prisoners.length}')),
+              ),
+              for (final prisoner in state.prisoners) Text(prisoner.unitType),
+            ],
+            if (notice != null && notice.order == 'deploy')
+              Text(switch (notice.refusal) {
+                null => l10n.battleOrderAccepted(
+                  l10n.battleOrderName(notice.order),
+                ),
+                final reason => l10n.battleOrderRefused(
+                  l10n.battleOrderName(notice.order),
+                  l10n.battleRefusal(reason),
+                ),
+              }),
+          ],
+        );
+      },
     );
   }
 }
+
+/// A stored unit the cubit has not looked at yet: not deployable.
+const _notYet = PreCheckRefused(PreCheckRefusal.notStored);
 
 class _StoredRow extends StatelessWidget {
   const new({

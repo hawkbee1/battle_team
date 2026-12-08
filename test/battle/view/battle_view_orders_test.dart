@@ -91,6 +91,7 @@ void main() {
               BlocProvider<FogCubit>.value(value: fog),
               BlocProvider<AlertsCubit>.value(value: alerts),
               BlocProvider<BattleCubit>.value(value: cubit),
+              clockOver(repositoryOf(cubit)),
               BlocProvider<SettingsCubit>.value(value: settings),
             ],
             child: BattleView(
@@ -558,6 +559,7 @@ void main() {
               BlocProvider<FogCubit>.value(value: fog),
               BlocProvider<AlertsCubit>.value(value: alerts),
               BlocProvider<BattleCubit>.value(value: cubit),
+              clockOver(repositoryOf(cubit)),
               BlocProvider<SettingsCubit>.value(value: realSettings()),
             ],
             child: BattleView(

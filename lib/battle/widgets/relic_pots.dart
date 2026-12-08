@@ -2,8 +2,9 @@ import 'package:battle_protocol/battle_protocol.dart' show Position;
 import 'package:battle_team/battle/orders/relic_pot.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
+import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
-import 'package:battle_team/storage/widgets/every_second.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
@@ -16,18 +17,10 @@ import 'package:vector_math/vector_math.dart' show Vector3;
 /// {@endtemplate}
 class RelicPotLines extends StatelessWidget {
   /// {@macro relic_pot_lines}
-  const new({
-    required this.pot,
-    required this.time,
-    this.near = false,
-    super.key,
-  });
+  const new({required this.pot, this.near = false, super.key});
 
   /// The pot of the section's team.
   final RelicPot pot;
-
-  /// The battle time now, as the client shows it.
-  final Duration? time;
 
   /// Whether the units and enemies near the relic show too.
   final bool near;
@@ -51,8 +44,8 @@ class RelicPotLines extends StatelessWidget {
         ),
         Text(l10n.relicPotOrders(pot.ordersLeft)),
         if (ends != null)
-          EverySecond(
-            builder: (context) => Text(
+          BlocBuilder<BattleClockCubit, Duration?>(
+            builder: (context, time) => Text(
               l10n.relicPotEnds(formatWait(remainingOf(ends, time)), radius),
               style: const TextStyle(color: Color(0xFF9CBC7E)),
             ),

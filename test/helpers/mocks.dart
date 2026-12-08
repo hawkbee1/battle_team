@@ -5,6 +5,7 @@ import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/backend_status/backend_status.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
+import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -43,3 +44,6 @@ void registerBattleFallbackValues() {
     const ApView(value: 0, at: Duration.zero, perHour: 1, max: 1),
   );
 }
+
+class MockBattleClockCubit extends MockCubit<Duration?>
+    implements BattleClockCubit;

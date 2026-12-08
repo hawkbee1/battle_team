@@ -135,6 +135,16 @@ void main() {
           sectionId: 's-blue',
           weather: 'clear',
           worldVersion: 1,
+          at: snapshot.at,
+        ),
+      );
+      // The moment of the view: the host's time of the message, plus the
+      // wall time since it came.
+      expect(
+        snapshot.at,
+        allOf(
+          greaterThanOrEqualTo(blueView.at),
+          lessThan(blueView.at + const Duration(seconds: 5)),
         ),
       );
     });

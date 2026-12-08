@@ -89,6 +89,7 @@ void main() {
 
     setUp(() {
       repository = MockBattleRepository();
+      when(() => repository.connection).thenAnswer((_) => const Stream.empty());
       snapshots = StreamController<BattleSnapshot>.broadcast(sync: true);
       cubit = storageCubit(snapshots.stream, repository: repository);
     });
@@ -113,9 +114,12 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: BlocProvider<StorageCubit>.value(
-              value: cubit,
-              child: SingleChildScrollView(child: child),
+            body: withClock(
+              repository,
+              child: BlocProvider<StorageCubit>.value(
+                value: cubit,
+                child: SingleChildScrollView(child: child),
+              ),
             ),
           ),
         ),
@@ -228,12 +232,12 @@ void main() {
 
         when(() => repository.battleTime)
             .thenReturn(const Duration(hours: 2, minutes: 30));
-        await tester.pump(const Duration(seconds: 1));
+        await tick(tester);
 
         expect(find.text('Locked for 30 min: no unit can deploy'), findsOne);
 
         when(() => repository.battleTime).thenReturn(const Duration(hours: 3));
-        await tester.pump(const Duration(seconds: 1));
+        await tick(tester);
 
         expect(find.textContaining('Locked for'), findsNothing);
         final button = tester.widget<TextButton>(
@@ -559,4 +563,13 @@ void main() {
       });
     });
   });
+}
+
+/// The cubit was made in setUp, so its one-second timer runs on real time:
+/// wait for one tick, then rebuild.
+Future<void> tick(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 1100)),
+  );
+  await tester.pump();
 }

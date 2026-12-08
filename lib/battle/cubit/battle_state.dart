@@ -153,6 +153,19 @@ class BattleState extends Equatable {
     this.problem,
     this.ended = false,
     this.revision = 0,
+    this.viewAt,
+    this.recalls = const {},
+    this.ap = const {},
+    this.hqAp,
+    this.storePlan,
+    this.actionBar = const [],
+    this.aimOverlay,
+    this.swaps = const {},
+    this.magazine,
+    this.pots = const {},
+    this.hint,
+    this.placeOptions = const [],
+    this.battleId,
   });
 
   /// Where it stands.
@@ -226,6 +239,57 @@ class BattleState extends Equatable {
   /// Grows with each message of the host.
   final int revision;
 
+  /// The battle time the view is of: when the host's last message came.
+  final Duration? viewAt;
+
+  /// The recalls the section's units run: the battle time each is stored, by
+  /// unit ID (HQ-32).
+  final Map<String, Duration> recalls;
+
+  /// The AP of each of the section's units at the battle time now, by unit ID.
+  final Map<String, double> ap;
+
+  /// The AP of the HQ of the player's team at the battle time now, once the
+  /// section sees its pool.
+  final double? hqAp;
+
+  /// What storing the selected unit would do at the battle time now (HQ-31,
+  /// HQ-32): display only, sending it is `StorageCubit`'s.
+  final StorePlan? storePlan;
+
+  /// The bar of the selected unit at the battle time now: its own actions,
+  /// each on or off with the refusal the pre-check expects (decision 245).
+  /// Empty without a selection.
+  final List<ActionSlot> actionBar;
+
+  /// What the map shows while the chosen action is aimed: its range, how far
+  /// the AP reach, the valid targets of the section's view and where a pound
+  /// lands; null while nothing is aimed.
+  final AimOverlay? aimOverlay;
+
+  /// The spare weapons the selected unit's type may use (COMBAT-26), each with
+  /// what the client expects of swapping for it.
+  final Map<String, PreChecked> swaps;
+
+  /// The rounds a magazine of the selected unit's weapon holds; null without a
+  /// selection or a weapon.
+  final int? magazine;
+
+  /// The capture pots of the section's team, by relic ID: only the pots the
+  /// host sent, which are the team's own (Q-REL-17).
+  final Map<String, RelicPot> pots;
+
+  /// What the chosen action would cost where the pointer is (`hover`); null
+  /// when nothing is aimed there.
+  final AimHint? hint;
+
+  /// What the selected unit can do at the place the player pressed
+  /// (`openPlaceMenu`), until the menu closes.
+  final List<PlaceOption> placeOptions;
+
+  /// The battle, once the host said it has ended: its log may be read.
+  final String? battleId;
+
   /// The HQ of the player's team, once the section sees it.
   HqView? get ownHq => hqs.where((hq) => hq.team == team).firstOrNull;
 
@@ -265,8 +329,8 @@ class BattleState extends Equatable {
   }
 
   /// This state with the values given; [selectedId], [aiming], [notice],
-  /// [pendingMove], [pendingAction] and [arrivalNote] are functions so that
-  /// they can be cleared.
+  /// [pendingMove], [pendingAction], [arrivalNote] and the values that may
+  /// go back to null are functions so that they can be cleared.
   BattleState copyWith({
     BattleStatus? status,
     Map<String, UnitView>? units,
@@ -289,6 +353,19 @@ class BattleState extends Equatable {
     String? problem,
     bool? ended,
     int? revision,
+    Duration? viewAt,
+    Map<String, Duration>? recalls,
+    Map<String, double>? ap,
+    double? Function()? hqAp,
+    StorePlan? Function()? storePlan,
+    List<ActionSlot>? actionBar,
+    AimOverlay? Function()? aimOverlay,
+    Map<String, PreChecked>? swaps,
+    int? Function()? magazine,
+    Map<String, RelicPot>? pots,
+    AimHint? Function()? hint,
+    List<PlaceOption>? placeOptions,
+    String? Function()? battleId,
   }) => BattleState(
     status: status ?? this.status,
     units: units ?? this.units,
@@ -311,6 +388,19 @@ class BattleState extends Equatable {
     problem: problem ?? this.problem,
     ended: ended ?? this.ended,
     revision: revision ?? this.revision,
+    viewAt: viewAt ?? this.viewAt,
+    recalls: recalls ?? this.recalls,
+    ap: ap ?? this.ap,
+    hqAp: hqAp == null ? this.hqAp : hqAp(),
+    storePlan: storePlan == null ? this.storePlan : storePlan(),
+    actionBar: actionBar ?? this.actionBar,
+    aimOverlay: aimOverlay == null ? this.aimOverlay : aimOverlay(),
+    swaps: swaps ?? this.swaps,
+    magazine: magazine == null ? this.magazine : magazine(),
+    pots: pots ?? this.pots,
+    hint: hint == null ? this.hint : hint(),
+    placeOptions: placeOptions ?? this.placeOptions,
+    battleId: battleId == null ? this.battleId : battleId(),
   );
 
   @override
@@ -336,5 +426,18 @@ class BattleState extends Equatable {
     problem,
     ended,
     revision,
+    viewAt,
+    recalls,
+    ap,
+    hqAp,
+    storePlan,
+    actionBar,
+    aimOverlay,
+    swaps,
+    magazine,
+    pots,
+    hint,
+    placeOptions,
+    battleId,
   ];
 }

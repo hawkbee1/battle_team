@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
+import '../../helpers/clock.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/fake_world.dart';
 import '../../helpers/move_previewer.dart';
@@ -117,6 +118,7 @@ void main() {
               BlocProvider<FogCubit>.value(value: fog),
               BlocProvider<AlertsCubit>.value(value: alerts),
               BlocProvider<BattleCubit>.value(value: cubit),
+              clockOver(repositoryOf(cubit)),
               BlocProvider<SettingsCubit>.value(value: realSettings()),
             ],
             child: BattleView(

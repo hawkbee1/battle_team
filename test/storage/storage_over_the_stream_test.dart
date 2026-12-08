@@ -79,7 +79,10 @@ void main() {
       )..refusal = 'blocked_by_enemy';
       final (battle: _, :storage) = await play(host);
 
-      expect(storage.checkDeploy(storedSoldier), const PreCheckPassed());
+      expect(
+        storage.state.deployChecks[storedSoldier.unitId],
+        const PreCheckPassed(),
+      );
       await storage.deploy('s-1');
 
       expect(host.orders, [const Deploy(unitId: 's-1')]);
@@ -110,7 +113,7 @@ void main() {
       final (battle: _, :storage) = await play(host);
 
       expect(storage.state.recalls, {'c-1': const Duration(hours: 7)});
-      expect(storage.recallRemaining('c-1'), isNotNull);
+      expect(storage.state.recallsLeft['c-1'], isNotNull);
     });
   });
 }

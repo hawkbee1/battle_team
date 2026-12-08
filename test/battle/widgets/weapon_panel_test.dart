@@ -2,6 +2,7 @@ import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
+import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/clock.dart';
 import '../../helpers/fake_host.dart';
 
 class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit;
@@ -44,21 +46,26 @@ void main() {
   group(WeaponPanel, () {
     late _MockBattleCubit cubit;
 
+    /// The cubit's state: the selected rifleman, its magazine of [magazine]
+    /// rounds and the [swaps] it may make.
+    void given({
+      int? magazine = 10,
+      Map<String, PreChecked> swaps = const {},
+    }) => when(() => cubit.state).thenReturn(
+      BattleState(
+        status: BattleStatus.playing,
+        units: const {'u-1': blueRifleman, 'r-1': redSoldier},
+        team: 'blue',
+        sectionId: 's-blue',
+        selectedId: 'u-1',
+        magazine: magazine,
+        swaps: swaps,
+      ),
+    );
+
     setUp(() {
       cubit = _MockBattleCubit();
-      when(() => cubit.state).thenReturn(
-        const BattleState(
-          status: BattleStatus.playing,
-          units: {'u-1': blueRifleman, 'r-1': redSoldier},
-          team: 'blue',
-          sectionId: 's-blue',
-          selectedId: 'u-1',
-        ),
-      );
-      when(() => cubit.battleTime).thenReturn(_now);
-      when(() => cubit.checkSwap(any())).thenReturn(_passed);
-      when(() => cubit.swappableWeapons).thenReturn(const []);
-      when(() => cubit.magazineOf(any())).thenReturn(10);
+      given();
       when(() => cubit.swap(any())).thenAnswer((_) async {});
     });
 
@@ -69,8 +76,11 @@ void main() {
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
-              body: BlocProvider<BattleCubit>.value(
-                value: cubit,
+              body: MultiBlocProvider(
+                providers: [
+                  BlocProvider<BattleCubit>.value(value: cubit),
+                  BlocProvider<BattleClockCubit>.value(value: clockAt(_now)),
+                ],
                 child: WeaponPanel(unit: unit ?? blueRifleman),
               ),
             ),
@@ -108,7 +118,7 @@ void main() {
     });
 
     testWidgets('M7.5 shows a magazine it has no size for', (tester) async {
-      when(() => cubit.magazineOf(any())).thenReturn(null);
+      given(magazine: null);
 
       await pump(tester);
 
@@ -132,7 +142,7 @@ void main() {
     testWidgets('COMBAT-28 offers each spare weapon the unit may take', (
       tester,
     ) async {
-      when(() => cubit.swappableWeapons).thenReturn(const ['machine_gun']);
+      given(swaps: {'machine_gun': _passed});
 
       await pump(tester);
       await tester.tap(find.widgetWithText(TextButton, 'Swap to Machine gun'));
@@ -143,9 +153,11 @@ void main() {
     testWidgets(
       'COMBAT-28 away from the storage place it cannot swap, and says why',
       (tester) async {
-        when(() => cubit.swappableWeapons).thenReturn(const ['machine_gun']);
-        when(() => cubit.checkSwap(any()))
-            .thenReturn(const PreCheckRefused(PreCheckRefusal.notAtStorage));
+        given(
+          swaps: {
+            'machine_gun': const PreCheckRefused(PreCheckRefusal.notAtStorage),
+          },
+        );
 
         await pump(tester);
 
@@ -155,7 +167,7 @@ void main() {
     );
 
     testWidgets('M7.5 says everything in French', (tester) async {
-      when(() => cubit.swappableWeapons).thenReturn(const ['machine_gun']);
+      given(swaps: {'machine_gun': _passed});
 
       await pump(tester, locale: const Locale('fr'));
 

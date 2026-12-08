@@ -90,16 +90,18 @@ FogCubit fogCubit(Stream<BattleSnapshot> snapshots, {FogTracker? tracker}) {
     ..start();
 }
 
-/// An alerts cubit over a mocked repository that follows [snapshots] and
-/// [alerts], at battle time [time]; started; the caller closes it.
+/// An alerts cubit over a mocked repository ([repository] when given) that
+/// follows [snapshots] and [alerts], at battle time [time]; started; the
+/// caller closes it.
 AlertsCubit alertsCubit(
   Stream<BattleSnapshot> snapshots, {
   Stream<RelicAlert> alerts = const Stream.empty(),
   Duration? time = const Duration(hours: 1),
+  MockBattleRepository? repository,
 }) {
-  final repository = MockBattleRepository();
-  when(() => repository.snapshots).thenAnswer((_) => snapshots);
-  when(() => repository.alerts).thenAnswer((_) => alerts);
-  when(() => repository.battleTime).thenReturn(time);
-  return AlertsCubit(repository: repository)..start();
+  final repo = repository ?? MockBattleRepository();
+  when(() => repo.snapshots).thenAnswer((_) => snapshots);
+  when(() => repo.alerts).thenAnswer((_) => alerts);
+  when(() => repo.battleTime).thenReturn(time);
+  return AlertsCubit(repository: repo)..start();
 }

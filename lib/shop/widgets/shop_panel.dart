@@ -3,7 +3,6 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/shop/cubit/shop_cubit.dart';
-import 'package:battle_team/storage/widgets/every_second.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,82 +33,84 @@ class ShopPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cubit = context.read<ShopCubit>();
     return BlocBuilder<ShopCubit, ShopState>(
-      builder: (context, state) => EverySecond(
-        builder: (context) {
-          final roster = state.roster;
-          final section = state.section;
-          final lock = cubit.lockRemaining;
-          final own = switch (selected) {
-            final unit? when unit.private != null => unit,
-            _ => null,
-          };
-          final usable = own == null
-              ? const <String>[]
-              : [
-                  for (final unit in roster?.units ?? const <RosterUnit>[])
-                    if (unit.unitType == own.unitType) ...unit.weapons,
-                ];
-          final notice = state.notice;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (roster == null || section == null)
-                Text(l10n.shopWaiting)
-              else ...[
-                Text(l10n.shopMoney(section.money)),
-                if (lock != null) Text(l10n.shopLocked(formatWait(lock))),
-                Semantics(header: true, child: Text(l10n.shopUnits)),
-                for (final unit in roster.units)
-                  _ShopRow(
-                    name: l10n.unitTypeName(unit.unitType),
-                    price: unit.price,
-                    check: cubit.checkUnit(unit),
-                    onBuy: () => cubit.buyUnit(unit.unitType),
-                  ),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    own == null
-                        ? l10n.shopWeapons
-                        : l10n.shopWeaponsFor(l10n.unitTypeName(own.unitType)),
-                  ),
+      builder: (context, state) {
+        final roster = state.roster;
+        final section = state.section;
+        final lock = state.lockRemaining;
+        final own = switch (selected) {
+          final unit? when unit.private != null => unit,
+          _ => null,
+        };
+        final usable = own == null
+            ? const <String>[]
+            : [
+                for (final unit in roster?.units ?? const <RosterUnit>[])
+                  if (unit.unitType == own.unitType) ...unit.weapons,
+              ];
+        final notice = state.notice;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (roster == null || section == null)
+              Text(l10n.shopWaiting)
+            else ...[
+              Text(l10n.shopMoney(section.money)),
+              if (lock != null) Text(l10n.shopLocked(formatWait(lock))),
+              Semantics(header: true, child: Text(l10n.shopUnits)),
+              for (final unit in roster.units)
+                _ShopRow(
+                  name: l10n.unitTypeName(unit.unitType),
+                  price: unit.price,
+                  check: state.unitChecks[unit.unitType] ?? _expectNothing,
+                  onBuy: () => context.read<ShopCubit>().buyUnit(unit.unitType),
                 ),
-                if (own == null)
-                  Text(l10n.shopPickUnit)
-                else if (usable.isEmpty)
-                  Text(l10n.shopNoWeapons)
-                else ...[
-                  Text(l10n.shopWeaponsNote),
-                  for (final weapon in roster.weapons)
-                    if (usable.contains(weapon.weapon))
-                      _ShopRow(
-                        name: l10n.battleWeapon(weapon.weapon),
-                        price: weapon.price,
-                        check: cubit.checkWeapon(weapon),
-                        onBuy: () => cubit.buyWeapon(weapon.weapon),
-                      ),
-                ],
-                if (notice != null)
-                  Text(switch (notice.refusal) {
-                    null => l10n.battleOrderAccepted(
-                      l10n.battleOrderName(notice.order),
+              Semantics(
+                header: true,
+                child: Text(
+                  own == null
+                      ? l10n.shopWeapons
+                      : l10n.shopWeaponsFor(l10n.unitTypeName(own.unitType)),
+                ),
+              ),
+              if (own == null)
+                Text(l10n.shopPickUnit)
+              else if (usable.isEmpty)
+                Text(l10n.shopNoWeapons)
+              else ...[
+                Text(l10n.shopWeaponsNote),
+                for (final weapon in roster.weapons)
+                  if (usable.contains(weapon.weapon))
+                    _ShopRow(
+                      name: l10n.battleWeapon(weapon.weapon),
+                      price: weapon.price,
+                      check:
+                          state.weaponChecks[weapon.weapon] ?? _expectNothing,
+                      onBuy: () =>
+                          context.read<ShopCubit>().buyWeapon(weapon.weapon),
                     ),
-                    final reason => l10n.battleOrderRefused(
-                      l10n.battleOrderName(notice.order),
-                      l10n.battleRefusal(reason),
-                    ),
-                  }),
               ],
+              if (notice != null)
+                Text(switch (notice.refusal) {
+                  null => l10n.battleOrderAccepted(
+                    l10n.battleOrderName(notice.order),
+                  ),
+                  final reason => l10n.battleOrderRefused(
+                    l10n.battleOrderName(notice.order),
+                    l10n.battleRefusal(reason),
+                  ),
+                }),
             ],
-          );
-        },
-      ),
+          ],
+        );
+      },
     );
   }
 }
+
+/// No check yet: the host decides.
+const _expectNothing = PreCheckPassed();
 
 class _ShopRow extends StatelessWidget {
   const new({

@@ -111,6 +111,25 @@ void main() {
       },
     );
 
+    test('M7.1 keeps the battle time the view is of, which the 3D world '
+        'glides the units by', () async {
+      await play();
+      expect(cubit.state.viewAt, isNull);
+
+      snapshots.add(
+        BattleSnapshot(
+          units: _snapshot.units,
+          hqs: _snapshot.hqs,
+          relics: _snapshot.relics,
+          team: 'blue',
+          sectionId: 's-blue',
+          at: const Duration(hours: 1),
+        ),
+      );
+
+      expect(cubit.state.viewAt, const Duration(hours: 1));
+    });
+
     test('M7.1 shows a lost host, then the host back', () async {
       await play();
       connection.add(ConnectionStatus.lost);
@@ -435,15 +454,25 @@ void main() {
       });
     });
 
-    test('M7.1 shows the battle time and the AP between updates', () async {
-      when(() => repository.battleTime).thenReturn(const Duration(hours: 1));
+    test('M7.1 shows the AP between updates', () async {
       when(() => repository.apNow(any())).thenReturn(30);
 
-      expect(cubit.battleTime, const Duration(hours: 1));
-      expect(cubit.apNow(blueCommander), 30);
-      verify(() => repository.apNow(blueCommander.private!.ap)).called(1);
+      await play();
+
       // Another section's unit has no AP to show.
-      expect(cubit.apNow(redSoldier), isNull);
+      expect(cubit.state.ap, {'c-1': 30});
+      verify(() => repository.apNow(blueCommander.private!.ap))
+          .called(greaterThan(0));
+    });
+
+    test('M7.1 looks at the battle time again every second', () async {
+      when(() => repository.apNow(any())).thenReturn(30);
+      await play();
+
+      when(() => repository.apNow(any())).thenReturn(31);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+
+      expect(cubit.state.ap, {'c-1': 31});
     });
 
     test('M7.1 selects only the units of its section', () async {

@@ -81,7 +81,6 @@ void main() {
       expect(cubit.state.banners, isEmpty);
       expect(cubit.state.relics, isEmpty);
       expect(cubit.state.hold, isNull);
-      expect(cubit.battleTime, const Duration(hours: 1));
     });
 
     test('RELIC-10 the relic alert shows as a banner that names the relic and '

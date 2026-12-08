@@ -1,6 +1,7 @@
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,21 +27,19 @@ class WeaponPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cubit = context.watch<BattleCubit>();
+    final state = context.watch<BattleCubit>().state;
     final weapon = unit.weapon;
     final private = unit.private!;
-    final time = cubit.battleTime;
+    final time = context.watch<BattleClockCubit>().state;
     final busyUntil = private.busyUntil;
     final busy = time != null && busyUntil != null && busyUntil > time
         ? busyUntil - time
         : null;
-    final swaps = cubit.swappableWeapons;
-    final swapHint = swaps.isEmpty
-        ? null
-        : switch (cubit.checkSwap(swaps.first)) {
-            PreCheckRefused(:final reason) => l10n.battleRefusal(reason.code),
-            PreCheckPassed() => null,
-          };
+    final swaps = state.swaps;
+    final swapHint = switch (swaps.values.firstOrNull) {
+      PreCheckRefused(:final reason) => l10n.battleRefusal(reason.code),
+      PreCheckPassed() || null => null,
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,7 +54,7 @@ class WeaponPanel extends StatelessWidget {
                 l10n.battleWeapon(weapon),
                 l10n.battleRounds(
                   '${private.rounds}',
-                  '${cubit.magazineOf(unit) ?? '?'}',
+                  '${state.magazine ?? '?'}',
                 ),
               ],
               if (busy != null)
@@ -66,10 +65,10 @@ class WeaponPanel extends StatelessWidget {
         if (swaps.isNotEmpty)
           Wrap(
             children: [
-              for (final spare in swaps)
+              for (final MapEntry(key: spare, value: check) in swaps.entries)
                 TextButton(
-                  onPressed: cubit.checkSwap(spare) is PreCheckPassed
-                      ? () => cubit.swap(spare)
+                  onPressed: check is PreCheckPassed
+                      ? () => context.read<BattleCubit>().swap(spare)
                       : null,
                   child: Text(l10n.battleSwapTo(l10n.battleWeapon(spare))),
                 ),

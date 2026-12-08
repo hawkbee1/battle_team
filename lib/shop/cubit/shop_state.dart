@@ -23,9 +23,9 @@ class PurchaseNotice extends Equatable {
 
 /// {@template shop_state}
 /// What the shop shows: the host's roster, the section's money and lock, its
-/// own units (for the room it has and the weapons a unit may use) and the
-/// answer to the last purchase. Everything is the section's own view
-/// (HQ-29, decision 237).
+/// own units (for the room it has and the weapons a unit may use), what the
+/// client expects of each purchase, and the answer to the last purchase.
+/// Everything is the section's own view (HQ-29, decision 237).
 /// {@endtemplate}
 class ShopState extends Equatable {
   /// {@macro shop_state}
@@ -38,6 +38,9 @@ class ShopState extends Equatable {
     this.portal,
     this.notice,
     this.revision = 0,
+    this.lockRemaining,
+    this.unitChecks = const {},
+    this.weaponChecks = const {},
   });
 
   /// What the battle lets the section buy; null until the host sent it.
@@ -65,14 +68,26 @@ class ShopState extends Equatable {
   /// Grows with each message of the host.
   final int revision;
 
+  /// How long the section's lock has to run at the battle time now; null
+  /// when it is not locked (HQ-35).
+  final Duration? lockRemaining;
+
+  /// What the client expects of buying each unit type of the roster, by
+  /// type (ECO-04, HQ-46): display only, the host decides.
+  final Map<String, PreChecked> unitChecks;
+
+  /// What the client expects of buying each weapon of the roster, by weapon
+  /// (COMBAT-27): display only, the host decides.
+  final Map<String, PreChecked> weaponChecks;
+
   /// The section's own units, wherever they are, in ID order.
   List<UnitView> get ownUnits => [
     for (final unit in units.values)
       if (unit.sectionId == sectionId && unit.private != null) unit,
   ]..sort((a, b) => a.unitId.compareTo(b.unitId));
 
-  /// This state with the values given; [portal] and [notice] are functions so
-  /// that they can be cleared.
+  /// This state with the values given; [portal], [notice] and
+  /// [lockRemaining] are functions so that they can be cleared.
   ShopState copyWith({
     Roster? roster,
     SectionPrivate? section,
@@ -82,6 +97,9 @@ class ShopState extends Equatable {
     Position? Function()? portal,
     PurchaseNotice? Function()? notice,
     int? revision,
+    Duration? Function()? lockRemaining,
+    Map<String, PreChecked>? unitChecks,
+    Map<String, PreChecked>? weaponChecks,
   }) => ShopState(
     roster: roster ?? this.roster,
     section: section ?? this.section,
@@ -91,6 +109,9 @@ class ShopState extends Equatable {
     portal: portal == null ? this.portal : portal(),
     notice: notice == null ? this.notice : notice(),
     revision: revision ?? this.revision,
+    lockRemaining: lockRemaining == null ? this.lockRemaining : lockRemaining(),
+    unitChecks: unitChecks ?? this.unitChecks,
+    weaponChecks: weaponChecks ?? this.weaponChecks,
   );
 
   @override
@@ -103,5 +124,8 @@ class ShopState extends Equatable {
     portal,
     notice,
     revision,
+    lockRemaining,
+    unitChecks,
+    weaponChecks,
   ];
 }

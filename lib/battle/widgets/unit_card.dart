@@ -2,8 +2,8 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
+import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
-import 'package:battle_team/storage/widgets/every_second.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,9 +25,8 @@ class UnitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cubit = context.watch<BattleCubit>();
-    final state = cubit.state;
-    final ap = cubit.apNow(unit);
+    final state = context.watch<BattleCubit>().state;
+    final ap = state.ap[unit.unitId];
     final max = unit.private?.ap.max;
     final notice = state.notice;
     final answers = [
@@ -111,10 +110,9 @@ class _Waiting extends StatelessWidget {
     final waiting = unit.private?.waiting ?? const <WaitingOrder>[];
     if (waiting.isEmpty) return const SizedBox.shrink();
     final l10n = context.l10n;
-    final cubit = context.read<BattleCubit>();
-    final state = cubit.state;
-    return EverySecond(
-      builder: (context) => Padding(
+    final state = context.read<BattleCubit>().state;
+    return BlocBuilder<BattleClockCubit, Duration?>(
+      builder: (context, time) => Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,7 +127,7 @@ class _Waiting extends StatelessWidget {
                   Expanded(child: Text(_name(l10n, order.order, state))),
                   Text(
                     l10n.unitCardWaitingIn(
-                      formatWait(remainingOf(order.until, cubit.battleTime)),
+                      formatWait(remainingOf(order.until, time)),
                     ),
                     style: const TextStyle(color: Color(0xFFF0965A)),
                   ),

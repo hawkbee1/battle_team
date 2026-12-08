@@ -1,3 +1,4 @@
+export 'clock.dart';
 export 'fog.dart';
 export 'log_capture.dart';
 export 'mocks.dart';

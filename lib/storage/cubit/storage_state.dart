@@ -3,7 +3,8 @@ part of 'storage_cubit.dart';
 /// {@template storage_state}
 /// What the storage view shows: the section's own units, its lock and its
 /// prisoners, the recalls it runs, the units it sees (for the enemy that
-/// blocks a deployment) and the answer to the last order. Everything comes
+/// blocks a deployment), what storing or deploying each unit would do at the
+/// battle time now, and the answer to the last order. Everything comes
 /// from the section's own view (HQ-29, decision 237): nothing of another
 /// section's storage.
 /// {@endtemplate}
@@ -20,6 +21,13 @@ class StorageState extends Equatable {
     this.recalls = const {},
     this.notice,
     this.revision = 0,
+    this.deployAp = 0,
+    this.blockRadiusM = 0,
+    this.lockRemaining,
+    this.recallsLeft = const {},
+    this.storePlans = const {},
+    this.deployChecks = const {},
+    this.ap = const {},
   });
 
   /// The units the section sees, by ID.
@@ -56,6 +64,34 @@ class StorageState extends Equatable {
   /// Grows with each message of the host.
   final int revision;
 
+  /// AP a deployment costs (`storage.deploy_ap`, HQ-33).
+  final double deployAp;
+
+  /// How close an enemy blocks a deployment, in metres
+  /// (`storage.deploy_block_radius_m`, HQ-36).
+  final double blockRadiusM;
+
+  /// How long the lock has to run at the battle time now; null when the
+  /// section is not locked (HQ-35).
+  final Duration? lockRemaining;
+
+  /// How long each recall has to run at the battle time now, by unit ID
+  /// (HQ-32).
+  final Map<String, Duration> recallsLeft;
+
+  /// What a store order would do for each of the section's units, by unit
+  /// ID: stored at once next to the portal, a recall from afar, or not
+  /// possible and why (HQ-31, HQ-32). Display only, the host decides.
+  final Map<String, StorePlan> storePlans;
+
+  /// What the client expects of deploying each stored unit, by unit ID
+  /// (HQ-33 to HQ-36). Display only, the host decides.
+  final Map<String, PreChecked> deployChecks;
+
+  /// The AP of each of the section's units at the battle time now, by unit
+  /// ID.
+  final Map<String, double> ap;
+
   /// The section's units, in ID order.
   List<UnitView> get sectionUnits => [
     for (final unit in units.values)
@@ -69,7 +105,8 @@ class StorageState extends Equatable {
   ];
 
   /// This state with the values given; [lockedUntil], [portal], [section],
-  /// [capacity] and [notice] are functions so that they can be cleared.
+  /// [capacity], [notice] and [lockRemaining] are functions so that they can
+  /// be cleared.
   StorageState copyWith({
     Map<String, UnitView>? units,
     String? sectionId,
@@ -81,6 +118,11 @@ class StorageState extends Equatable {
     Map<String, Duration>? recalls,
     OrderNotice? Function()? notice,
     int? revision,
+    Duration? Function()? lockRemaining,
+    Map<String, Duration>? recallsLeft,
+    Map<String, StorePlan>? storePlans,
+    Map<String, PreChecked>? deployChecks,
+    Map<String, double>? ap,
   }) => StorageState(
     units: units ?? this.units,
     sectionId: sectionId ?? this.sectionId,
@@ -92,6 +134,13 @@ class StorageState extends Equatable {
     recalls: recalls ?? this.recalls,
     notice: notice == null ? this.notice : notice(),
     revision: revision ?? this.revision,
+    deployAp: deployAp,
+    blockRadiusM: blockRadiusM,
+    lockRemaining: lockRemaining == null ? this.lockRemaining : lockRemaining(),
+    recallsLeft: recallsLeft ?? this.recallsLeft,
+    storePlans: storePlans ?? this.storePlans,
+    deployChecks: deployChecks ?? this.deployChecks,
+    ap: ap ?? this.ap,
   );
 
   @override
@@ -106,5 +155,12 @@ class StorageState extends Equatable {
     recalls,
     notice,
     revision,
+    deployAp,
+    blockRadiusM,
+    lockRemaining,
+    recallsLeft,
+    storePlans,
+    deployChecks,
+    ap,
   ];
 }

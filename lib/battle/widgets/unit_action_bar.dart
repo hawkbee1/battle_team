@@ -9,7 +9,6 @@ import 'package:battle_team/battle/widgets/action_icons.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
-import 'package:battle_team/storage/widgets/every_second.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,59 +42,47 @@ class UnitActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final battle = context.read<BattleCubit>();
-    final storage = context.read<StorageCubit>();
+    // The cubit looks at the bar again as time goes: the AP recover, an
+    // action may come on.
     return BlocBuilder<BattleCubit, BattleState>(
-      builder: (context, state) => BlocBuilder<StorageCubit, StorageState>(
-        // The AP recover as time goes: an action may come on.
-        builder: (context, _) => EverySecond(
-          builder: (context) {
-            final plan = storage.planStore(unit);
-            final slots = battle.actionBar(store: plan);
-            final buttons = [
-              for (final slot in slots)
-                _ActionButton(
-                  slot: slot,
-                  label: _label(l10n, slot, plan, storage),
-                  pressed: switch (slot.action) {
-                    UnitAction.view => state.viewMode is FirstPersonMode,
-                    final action => state.aiming == action,
-                  },
-                  onPressed: () => _press(battle, storage, slot.action),
-                ),
-            ];
-            return Semantics(
-              container: true,
-              label: l10n.battleActionBar(l10n.unitTypeName(unit.unitType)),
-              child: wrap
-                  ? Wrap(alignment: WrapAlignment.center, children: buttons)
-                  : Row(mainAxisSize: MainAxisSize.min, children: buttons),
-            );
-          },
-        ),
-      ),
+      builder: (context, state) {
+        final buttons = [
+          for (final slot in state.actionBar)
+            _ActionButton(
+              slot: slot,
+              label: _label(l10n, slot, state.storePlan),
+              pressed: switch (slot.action) {
+                UnitAction.view => state.viewMode is FirstPersonMode,
+                final action => state.aiming == action,
+              },
+              onPressed: () => _press(context, slot.action),
+            ),
+        ];
+        return Semantics(
+          container: true,
+          label: l10n.battleActionBar(l10n.unitTypeName(unit.unitType)),
+          child: wrap
+              ? Wrap(alignment: WrapAlignment.center, children: buttons)
+              : Row(mainAxisSize: MainAxisSize.min, children: buttons),
+        );
+      },
     );
   }
 
-  void _press(BattleCubit battle, StorageCubit storage, UnitAction action) {
+  void _press(BuildContext context, UnitAction action) {
     switch (action) {
       case UnitAction.store:
-        unawaited(storage.storeOrRecall(unit.unitId));
+        unawaited(context.read<StorageCubit>().storeOrRecall(unit.unitId));
       case UnitAction.fire when aim != null:
-        unawaited(battle.fireAimed(aim!()));
+        unawaited(context.read<BattleCubit>().fireAimed(aim!()));
       case _:
-        unawaited(battle.chooseAction(action));
+        unawaited(context.read<BattleCubit>().chooseAction(action));
     }
   }
 
   /// The name of the action, with, for storing, what it would do, and, when it
   /// is off, why.
-  String _label(
-    AppLocalizations l10n,
-    ActionSlot slot,
-    StorePlan plan,
-    StorageCubit storage,
-  ) {
+  String _label(AppLocalizations l10n, ActionSlot slot, StorePlan? plan) {
     final name = switch ((slot.action, plan)) {
       (UnitAction.store, RecalledAfter(:final takes)) => l10n.storageRecallIn(
         formatWait(takes),

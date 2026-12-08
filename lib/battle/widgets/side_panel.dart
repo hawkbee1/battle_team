@@ -6,7 +6,6 @@ import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/shop/widgets/shop_panel.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
-import 'package:battle_team/storage/widgets/every_second.dart';
 import 'package:battle_team/storage/widgets/storage_panel.dart';
 import 'package:battle_team/storage/widgets/store_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -170,53 +169,45 @@ class _UnitsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cubit = context.read<BattleCubit>();
+    // The cubit looks at the AP again as time goes.
     return BlocBuilder<BattleCubit, BattleState>(
-      builder: (context, state) => EverySecond(
-        builder: (context) {
-          final active = [
-            for (final unit in state.sectionUnits)
-              if (unit.private?.place != UnitPlace.stored) unit,
-          ];
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextButton(
-                onPressed: onCentreAll,
-                child: Text(l10n.battleCentre),
+      builder: (context, state) {
+        final active = [
+          for (final unit in state.sectionUnits)
+            if (unit.private?.place != UnitPlace.stored) unit,
+        ];
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextButton(onPressed: onCentreAll, child: Text(l10n.battleCentre)),
+            if (state.ownHq case final hq?)
+              _HqRow(
+                hq: hq,
+                ap: state.hqAp,
+                managed: state.managesHq,
+                moving: state.hqMove,
+                onCentre: () => onCentreUnit(hq.position),
+                onMove: () => context.read<BattleCubit>().toggleHqMove(),
               ),
-              if (state.ownHq case final hq?)
-                _HqRow(
-                  hq: hq,
-                  ap: switch (hq.ap) {
-                    final ap? => cubit.hqApNow(ap),
-                    null => null,
+            if (active.isEmpty) Text(l10n.unitsEmpty),
+            for (final unit in active)
+              _UnitRow(
+                unit: unit,
+                ap: state.ap[unit.unitId],
+                selected: unit.unitId == state.selectedId,
+                onSelect: () => context.read<BattleCubit>().select(unit.unitId),
+                onCentre: switch (unit.position) {
+                  final at? => () {
+                    context.read<BattleCubit>().select(unit.unitId);
+                    onCentreUnit(at);
                   },
-                  managed: state.managesHq,
-                  moving: state.hqMove,
-                  onCentre: () => onCentreUnit(hq.position),
-                  onMove: cubit.toggleHqMove,
-                ),
-              if (active.isEmpty) Text(l10n.unitsEmpty),
-              for (final unit in active)
-                _UnitRow(
-                  unit: unit,
-                  ap: cubit.apNow(unit),
-                  selected: unit.unitId == state.selectedId,
-                  onSelect: () => cubit.select(unit.unitId),
-                  onCentre: switch (unit.position) {
-                    final at? => () {
-                      cubit.select(unit.unitId);
-                      onCentreUnit(at);
-                    },
-                    null => null,
-                  },
-                ),
-            ],
-          );
-        },
-      ),
+                  null => null,
+                },
+              ),
+          ],
+        );
+      },
     );
   }
 }

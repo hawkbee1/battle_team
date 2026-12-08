@@ -60,6 +60,7 @@ void main() {
 
     setUp(() {
       repository = MockBattleRepository();
+      when(() => repository.connection).thenAnswer((_) => const Stream.empty());
       snapshots = StreamController<BattleSnapshot>.broadcast(sync: true);
       cubit = shopCubit(snapshots.stream, repository: repository);
     });
@@ -85,10 +86,13 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: BlocProvider<ShopCubit>.value(
-              value: cubit,
-              child: SingleChildScrollView(
-                child: ShopPanel(selected: selected),
+            body: withClock(
+              repository,
+              child: BlocProvider<ShopCubit>.value(
+                value: cubit,
+                child: SingleChildScrollView(
+                  child: ShopPanel(selected: selected),
+                ),
               ),
             ),
           ),
