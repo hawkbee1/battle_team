@@ -211,6 +211,64 @@ void main() {
         await refused(BattleLogFailureReason.unreachable);
       });
 
+      test('decision 249 asks bt_battle_log for the names of the players, '
+          'and has none to ask for no account', () async {
+        when(
+          () => apiClient.execute(
+            functionId: AppwriteIds.battleLogFunctionId,
+            body: {
+              'battle': 'b-1',
+              'names': ['a-1', 'a-2'],
+            },
+          ),
+        ).thenAnswer(
+          (_) async => const AppwriteExecution(
+            statusCode: 200,
+            body: {
+              'names': {'a-1': 'Camille', 'a-2': 3},
+            },
+          ),
+        );
+
+        expect(await repository.playerNames('b-1', {'a-1', 'a-2'}), {
+          'a-1': 'Camille',
+        });
+        expect(await repository.playerNames('b-1', {}), isEmpty);
+      });
+
+      test('decision 249 says why it cannot name the players', () async {
+        Future<void> refused(Object reason) => expectLater(
+          repository.playerNames('b-1', {'a-1'}),
+          throwsA(
+            isA<BattleLogFailure>().having((f) => f.reason, 'reason', reason),
+          ),
+        );
+        for (final answer in [
+          const AppwriteExecution(statusCode: 403, body: {'error': 'no'}),
+          const AppwriteExecution(statusCode: 200, body: {}),
+        ]) {
+          when(
+            () => apiClient.execute(
+              functionId: AppwriteIds.battleLogFunctionId,
+              body: any(named: 'body'),
+            ),
+          ).thenAnswer((_) async => answer);
+          await refused(BattleLogFailureReason.other);
+        }
+        when(
+          () => apiClient.execute(
+            functionId: any(named: 'functionId'),
+            body: any(named: 'body'),
+          ),
+        ).thenThrow(
+          const AppwriteExecutionFailure(
+            'down',
+            kind: AppwriteFailureKind.unreachable,
+          ),
+        );
+        await refused(BattleLogFailureReason.unreachable);
+      });
+
       test('a failure names its reason', () {
         expect(
           const BattleLogFailure(BattleLogFailureReason.notReady).toString(),

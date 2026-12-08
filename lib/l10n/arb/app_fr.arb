@@ -243,6 +243,8 @@
   "battleLogFilter": "Filtrer les lignes",
   "battleLogSortBy": "Trier par",
   "battleLogNoMatch": "Aucune ligne ne correspond.",
+  "battleLogRefresh": "Relire le journal",
+  "battleLogLiveNote": "Ce que votre section a vu jusqu'ici. Rien des unités qu'elle n'a pas vues.",
   "battleLogRetry": "Réessayer",
   "battleLogTime": "Date et heure",
   "battleLogSection": "Section",

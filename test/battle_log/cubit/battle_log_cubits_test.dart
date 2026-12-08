@@ -48,7 +48,7 @@ void main() {
       "M7.18 reads the section's log of the battle",
       setUp: () =>
           when(() => repository.read('b-1')).thenAnswer((_) async => log),
-      build: () => BattleLogCubit(repository: repository, battleId: 'b-1'),
+      build: () => BattleLogCubit(read: () => repository.read('b-1')),
       act: (cubit) => cubit.load(),
       expect: () => [const BattleLogLoading(), const BattleLogLoaded(log)],
     );
@@ -57,7 +57,7 @@ void main() {
       'M7.18 says why it cannot read it, and reads again',
       setUp: () => when(() => repository.read('b-1'))
           .thenThrow(const BattleLogFailure(BattleLogFailureReason.notReady)),
-      build: () => BattleLogCubit(repository: repository, battleId: 'b-1'),
+      build: () => BattleLogCubit(read: () => repository.read('b-1')),
       act: (cubit) async {
         await cubit.load();
         when(() => repository.read('b-1')).thenAnswer((_) async => log);
@@ -76,7 +76,7 @@ void main() {
       'round when asked again',
       setUp: () =>
           when(() => repository.read('b-1')).thenAnswer((_) async => log),
-      build: () => BattleLogCubit(repository: repository, battleId: 'b-1'),
+      build: () => BattleLogCubit(read: () => repository.read('b-1')),
       act: (cubit) async {
         await cubit.load();
         cubit
@@ -100,8 +100,27 @@ void main() {
     );
 
     blocTest<BattleLogCubit, BattleLogState>(
+      'decision 249 reads the log again, keeping the filter and the order',
+      setUp: () =>
+          when(() => repository.read('b-1')).thenAnswer((_) async => log),
+      build: () => BattleLogCubit(read: () => repository.read('b-1')),
+      act: (cubit) async {
+        await cubit.load();
+        cubit
+          ..filter('mortar')
+          ..sortBy(LogColumn.unit);
+        await cubit.load();
+      },
+      skip: 4,
+      expect: () => [
+        const BattleLogLoading(),
+        const BattleLogLoaded(log, query: 'mortar', column: LogColumn.unit),
+      ],
+    );
+
+    blocTest<BattleLogCubit, BattleLogState>(
       'M7.19 has nothing to filter or order before the log is read',
-      build: () => BattleLogCubit(repository: repository, battleId: 'b-1'),
+      build: () => BattleLogCubit(read: () => repository.read('b-1')),
       act: (cubit) => cubit
         ..filter('mortar')
         ..sortBy(LogColumn.unit),

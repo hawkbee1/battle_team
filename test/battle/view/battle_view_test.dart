@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_stats/battle_stats.dart' show LogLine;
+import 'package:battle_stats/battle_stats.dart' show LogLine, encodeLogLines;
 import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
@@ -205,42 +205,46 @@ void main() {
       AuthenticationCubit? authentication,
       BattleEntryCubit? entry,
       BattleLogRepository? logs,
+      BattleRepository? repository,
     }) async {
       await tester.pumpWidget(
         BlocProvider<SettingsCubit>.value(
           value: settings,
           child: RepositoryProvider<BattleLogRepository>.value(
             value: logs ?? MockBattleLogRepository(),
-            child: MaterialApp(
-              locale: locale,
-              localizationsDelegates: appLocalizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: MultiBlocProvider(
-                providers: [
-                  BlocProvider<StorageCubit>.value(value: storage),
-                  BlocProvider<ShopCubit>.value(value: shop),
-                  BlocProvider<FogCubit>.value(value: fog),
-                  BlocProvider<AlertsCubit>.value(value: alerts),
-                  BlocProvider<BattleCubit>.value(value: cubit),
-                  BlocProvider<BattleClockCubit>.value(
-                    value: clockAt(const Duration(hours: 1)),
-                  ),
-                  if (authentication != null)
-                    BlocProvider<AuthenticationCubit>.value(
-                      value: authentication,
+            child: RepositoryProvider<BattleRepository>.value(
+              value: repository ?? MockBattleRepository(),
+              child: MaterialApp(
+                locale: locale,
+                localizationsDelegates: appLocalizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: MultiBlocProvider(
+                  providers: [
+                    BlocProvider<StorageCubit>.value(value: storage),
+                    BlocProvider<ShopCubit>.value(value: shop),
+                    BlocProvider<FogCubit>.value(value: fog),
+                    BlocProvider<AlertsCubit>.value(value: alerts),
+                    BlocProvider<BattleCubit>.value(value: cubit),
+                    BlocProvider<BattleClockCubit>.value(
+                      value: clockAt(const Duration(hours: 1)),
                     ),
-                  if (entry != null)
-                    BlocProvider<BattleEntryCubit>.value(value: entry),
-                ],
-                child: BattleView(
-                  map: map,
-                  bodies: unitBodies ?? bodies,
-                  world: world,
-                  sceneBuilder: (context, world, camera, onTick) {
-                    tick = onTick;
-                    sceneCamera = camera;
-                    return const SizedBox.expand();
-                  },
+                    if (authentication != null)
+                      BlocProvider<AuthenticationCubit>.value(
+                        value: authentication,
+                      ),
+                    if (entry != null)
+                      BlocProvider<BattleEntryCubit>.value(value: entry),
+                  ],
+                  child: BattleView(
+                    map: map,
+                    bodies: unitBodies ?? bodies,
+                    world: world,
+                    sceneBuilder: (context, world, camera, onTick) {
+                      tick = onTick;
+                      sceneCamera = camera;
+                      return const SizedBox.expand();
+                    },
+                  ),
                 ),
               ),
             ),
@@ -357,6 +361,36 @@ void main() {
 
       expect(find.byType(BattleLogPage), findsOneWidget);
       expect(find.text('Nothing in this log.'), findsOneWidget);
+    });
+
+    testWidgets('decision 249 during the battle, the log of the section so '
+        'far is a tap away, and names its players', (tester) async {
+      final repository = MockBattleRepository();
+      final logs = MockBattleLogRepository();
+      const line = LogLine(
+        at: Duration(seconds: 3),
+        sectionId: 's-blue',
+        player: 'a-1',
+        unitId: 'c-1',
+        unitType: 'commander',
+      );
+      when(() => repository.requestLog(0)).thenAnswer(
+        (_) async => LogReply(from: 0, total: 1, lines: encodeLogLines([line])),
+      );
+      when(() => logs.playerNames('b-1', {'a-1'}))
+          .thenAnswer((_) async => {'a-1': 'Camille'});
+      await pump(tester, logs: logs, repository: repository);
+
+      await show(tester, _playing.copyWith(battleId: () => 'b-1'));
+      await tester.tap(find.text('Battle log'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+
+      expect(find.byType(BattleLogPage), findsOneWidget);
+      expect(find.text('Camille (you)'), findsOneWidget);
+      expect(find.textContaining('What your section has seen'), findsOneWidget);
+      expect(find.text('a-1'), findsNothing);
     });
 
     testWidgets('M7.12 Switch battle goes back to the list of battles', (

@@ -7,29 +7,37 @@ import 'package:logging/logging.dart';
 part 'battle_log_state.dart';
 
 /// {@template battle_log_cubit}
-/// The whole log of one ended battle (decision 249): [load] reads it, again after a failure, for example before the host has written it.
-/// [filter] and [sortBy] set which lines the player sees and in what order
-/// (M7.19).
+/// A battle log, whole once the battle has ended, or the section's so far
+/// while it runs (decision 249): [load] reads it, again after a failure, for
+/// example before the host has written it, or for the lines since. [filter]
+/// and [sortBy] set which lines the player sees and in what order (M7.19).
 /// The lines stay in the state only: no line, unit or player goes to the
 /// app's logs (decision 237).
 /// {@endtemplate}
 class BattleLogCubit extends Cubit<BattleLogState> {
   /// {@macro battle_log_cubit}
-  new({required this._repository, required this.battleId})
-    : super(const BattleLogLoading());
+  new({required this._read}) : super(const BattleLogLoading());
 
-  final BattleLogRepository _repository;
-
-  /// The battle.
-  final String battleId;
+  final Future<SectionLog> Function() _read;
 
   static final _log = Logger('battle_team.BattleLogCubit');
 
-  /// Reads the log.
+  /// Reads the log, again when it was read: the filter and the order stay.
   Future<void> load() async {
+    final before = state;
     emit(const BattleLogLoading());
     try {
-      emit(BattleLogLoaded(await _repository.read(battleId)));
+      final log = await _read();
+      emit(switch (before) {
+        BattleLogLoaded(:final query, :final column, :final ascending) =>
+          BattleLogLoaded(
+            log,
+            query: query,
+            column: column,
+            ascending: ascending,
+          ),
+        _ => BattleLogLoaded(log),
+      });
     } on BattleLogFailure catch (failure) {
       _log.warning('battle log not shown: ${failure.reason.name}');
       emit(BattleLogFailed(failure.reason));

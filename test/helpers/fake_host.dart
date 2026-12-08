@@ -253,6 +253,10 @@ final class FakeHost implements Transport {
   /// Whether commands get no answer.
   bool silent = false;
 
+  /// The lines of the section's log it sends, as text, one reply for each
+  /// request; none when null.
+  String? logLines;
+
   /// The orders it got.
   final orders = <Order>[];
 
@@ -314,6 +318,10 @@ final class FakeHostSocket implements TransportSocket {
           ),
           final reason => CommandRefused(requestId: requestId, reason: reason),
         });
+      case LogRequest(:final from):
+        if (_host.logLines case final lines?) {
+          deliver(LogReply(from: from, total: from + 1, lines: lines));
+        }
       case _:
         break;
     }

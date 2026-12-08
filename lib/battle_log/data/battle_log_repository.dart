@@ -54,6 +54,16 @@ abstract interface class BattleLogRepository {
   ///
   /// Throws a [BattleLogFailure] when it cannot give it.
   Future<SectionLog> read(String battleId);
+
+  /// The names of the players of [accounts] in the battle [battleId], for
+  /// the lines of its live log (decision 249); an account whose name is not
+  /// known is left out. The accounts themselves are never shown (UNIT-32).
+  ///
+  /// Throws a [BattleLogFailure] when it cannot give them.
+  Future<Map<String, String>> playerNames(
+    String battleId,
+    Set<String> accounts,
+  );
 }
 
 /// {@template appwrite_battle_log_repository}
@@ -155,6 +165,34 @@ class AppwriteBattleLogRepository implements BattleLogRepository {
       _log.severe('battle log not readable', error, stackTrace);
       throw const BattleLogFailure(BattleLogFailureReason.other);
     }
+  }
+
+  @override
+  Future<Map<String, String>> playerNames(
+    String battleId,
+    Set<String> accounts,
+  ) async {
+    if (accounts.isEmpty) return const {};
+    final AppwriteExecution answer;
+    try {
+      answer = await apiClient.execute(
+        functionId: AppwriteIds.battleLogFunctionId,
+        body: {'battle': battleId, 'names': accounts.toList()},
+      );
+    } on AppwriteExecutionFailure catch (failure) {
+      _log.warning('player names not read: ${failure.kind.name}', failure);
+      throw BattleLogFailure(_reasonOf(failure.kind));
+    }
+    if (answer.statusCode == 200) {
+      if (answer.body['names'] case final Map<Object?, Object?> names) {
+        return {
+          for (final MapEntry(:key, :value) in names.entries)
+            if (key is String && value is String) key: value,
+        };
+      }
+    }
+    _log.warning('player names refused: ${answer.body['error']}');
+    throw const BattleLogFailure(BattleLogFailureReason.other);
   }
 
   static BattleLogFailureReason _reasonOf(AppwriteFailureKind kind) =>

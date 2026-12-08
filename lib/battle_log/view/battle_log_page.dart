@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:battle_team/battle_log/cubit/battle_log_cubit.dart';
 import 'package:battle_team/battle_log/data/battle_log_repository.dart';
+import 'package:battle_team/battle_log/data/live_battle_log.dart';
 import 'package:battle_team/battle_log/model/log_column.dart';
 import 'package:battle_team/battle_log/model/log_line_texts.dart';
 import 'package:battle_team/battle_log/model/log_selection.dart';
@@ -22,27 +23,36 @@ import 'package:material_ui/material_ui.dart';
 /// {@endtemplate}
 class BattleLogPage extends StatelessWidget {
   /// {@macro battle_log_page}
-  const new({required this.battleId, super.key});
+  const new({required this.read, this.live = false, super.key});
 
-  /// The battle.
-  final String battleId;
+  /// Reads the log, again each time the player asks.
+  final Future<SectionLog> Function() read;
 
-  /// The route to this page for [battleId].
+  /// Whether the battle still runs: the log holds what the section learned so
+  /// far, and may be read again for the lines since (decision 249).
+  final bool live;
+
+  /// The route to the whole log of the ended battle [battleId].
   static Route<void> route(String battleId) => MaterialPageRoute(
-    builder: (context) => BattleLogPage(battleId: battleId),
+    builder: (context) {
+      final repository = context.read<BattleLogRepository>();
+      return BattleLogPage(read: () => repository.read(battleId));
+    },
+  );
+
+  /// The route to the log of [log]'s section so far, during its battle.
+  static Route<void> liveRoute(LiveBattleLog log) => MaterialPageRoute(
+    builder: (context) => BattleLogPage(read: log.read, live: true),
   );
 
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (context) {
-      final cubit = BattleLogCubit(
-        repository: context.read<BattleLogRepository>(),
-        battleId: battleId,
-      );
+      final cubit = BattleLogCubit(read: read);
       unawaited(cubit.load());
       return cubit;
     },
-    child: const BattleLogView(),
+    child: BattleLogView(live: live),
   );
 }
 
@@ -51,13 +61,27 @@ class BattleLogPage extends StatelessWidget {
 /// {@endtemplate}
 class BattleLogView extends StatelessWidget {
   /// {@macro battle_log_view}
-  const new({super.key});
+  const new({this.live = false, super.key});
+
+  /// Whether the log is the section's so far: it says so, and can be read
+  /// again.
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.battleLogTitle)),
+      appBar: AppBar(
+        title: Text(l10n.battleLogTitle),
+        actions: [
+          if (live)
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: l10n.battleLogRefresh,
+              onPressed: () => unawaited(context.read<BattleLogCubit>().load()),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: BlocBuilder<BattleLogCubit, BattleLogState>(
           builder: (context, state) => switch (state) {
@@ -70,7 +94,7 @@ class BattleLogView extends StatelessWidget {
             BattleLogLoaded(log: (sectionId: _, :final lines))
                 when lines.isEmpty =>
               Center(child: Text(l10n.battleLogEmpty)),
-            final BattleLogLoaded loaded => _Lines(loaded),
+            final BattleLogLoaded loaded => _Lines(loaded, live: live),
           },
         ),
       ),
@@ -79,9 +103,10 @@ class BattleLogView extends StatelessWidget {
 }
 
 class _Lines extends StatelessWidget {
-  const new(this.loaded);
+  const new(this.loaded, {required this.live});
 
   final BattleLogLoaded loaded;
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +135,14 @@ class _Lines extends StatelessWidget {
         final wide = constraints.maxWidth >= logTableWidth;
         return Column(
           children: [
+            if (live)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  l10n.battleLogLiveNote,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             _FilterBar(
               query: loaded.query,
               onQuery: cubit.filter,

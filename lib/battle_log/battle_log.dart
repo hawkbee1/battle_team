@@ -1,6 +1,7 @@
 export 'cubit/battle_log_cubit.dart';
 export 'cubit/battle_logs_cubit.dart';
 export 'data/battle_log_repository.dart';
+export 'data/live_battle_log.dart';
 export 'model/log_column.dart';
 export 'model/log_line_texts.dart';
 export 'model/log_selection.dart';

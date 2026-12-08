@@ -279,6 +279,15 @@ void main() {
       expect(host.orders, [order, order]);
     });
 
+    test('decision 249 asks the host for a page of the section log', () async {
+      host.logLines = 'lines';
+      await play();
+
+      final reply = await repository.requestLog(7);
+
+      expect(reply, const LogReply(from: 7, total: 8, lines: 'lines'));
+    });
+
     test('M7.1 refuses to send before it signed in to the host', () {
       expect(repository.send(const Deploy(unitId: 'c-1')), throwsStateError);
     });

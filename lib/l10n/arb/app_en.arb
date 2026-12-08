@@ -1177,6 +1177,14 @@
   "@battleLogNoMatch": {
     "description": "The filter of the battle log keeps no line"
   },
+  "battleLogRefresh": "Read the log again",
+  "@battleLogRefresh": {
+    "description": "Tooltip of the button that reads the live battle log again"
+  },
+  "battleLogLiveNote": "What your section has seen so far. Nothing of the units it has not seen.",
+  "@battleLogLiveNote": {
+    "description": "Said above the battle log read while the battle runs"
+  },
   "battleLogRetry": "Try again",
   "@battleLogRetry": {
     "description": "Reads the log or the list again"

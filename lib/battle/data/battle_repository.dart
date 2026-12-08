@@ -91,6 +91,11 @@ class BattleRepository {
     },
   );
 
+  /// A page of the section's battle log so far, from the line [from] on
+  /// (decision 249), cut by the host to what the section learned; null when
+  /// the socket is lost before the host answers.
+  Future<LogReply?> requestLog(int from) => _client.requestLog(from: from);
+
   /// The section's view after each message of the host.
   Stream<BattleSnapshot> get snapshots => _client.messages.map((_) {
     final view = _client.view;

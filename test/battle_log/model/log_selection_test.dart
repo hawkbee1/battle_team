@@ -30,7 +30,7 @@ const _third = LogLine(
   action: LogAction('capture', target: 'relic-1'),
   results: [LogResult('capturing', subject: 'relic-1')],
 );
-const _lines = [_first, _second, _third];
+const List<LogLine> _lines = [_first, _second, _third];
 
 void main() {
   late LogLineTexts texts;

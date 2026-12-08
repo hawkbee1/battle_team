@@ -8,6 +8,7 @@ import 'package:battle_team/alerts/widgets/status_strip.dart';
 import 'package:battle_team/authentication/widgets/log_out_button.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/cubit/battle_entry_cubit.dart';
+import 'package:battle_team/battle/data/battle_repository.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
 import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
@@ -27,6 +28,8 @@ import 'package:battle_team/battle/world/battle_world.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
+import 'package:battle_team/battle_log/data/battle_log_repository.dart';
+import 'package:battle_team/battle_log/data/live_battle_log.dart';
 import 'package:battle_team/battle_log/view/battle_log_page.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -900,24 +903,35 @@ class _Header extends StatelessWidget {
         if (state.ended) l10n.battleLogEnded,
       ].join('\n'),
     );
-    // Once the battle has ended, its log (M7.18).
-    final status = switch (state.battleId) {
-      final battleId? when state.ended => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          text,
-          const SizedBox(height: 8),
-          FilledButton.tonalIcon(
-            onPressed: () =>
-                Navigator.of(context).push(BattleLogPage.route(battleId)),
-            icon: const Icon(Icons.receipt_long),
-            label: Text(l10n.battleLogOpen),
-          ),
-        ],
-      ),
-      _ => text,
-    };
+    // The battle's log (M7.18, decision 249): the whole log once it has
+    // ended, the section's so far, cut to what it learned, while it runs.
+    final battleId = state.battleId;
+    final status = battleId == null
+        ? text
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              text,
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: () => Navigator.of(context).push(
+                  state.ended || section == null
+                      ? BattleLogPage.route(battleId)
+                      : BattleLogPage.liveRoute(
+                          LiveBattleLog(
+                            battleId: battleId,
+                            sectionId: section,
+                            page: context.read<BattleRepository>().requestLog,
+                            repository: context.read<BattleLogRepository>(),
+                          ),
+                        ),
+                ),
+                icon: const Icon(Icons.receipt_long),
+                label: Text(l10n.battleLogOpen),
+              ),
+            ],
+          );
     if (compact) {
       return _Panel(
         child: Row(
