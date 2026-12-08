@@ -233,13 +233,13 @@ Rules: decisions 83, 143, 234, 237; UNIT-32.
 Packages: `battle_stats`, `battle_host`, `battle_backend`, `battle_team`.
 Depends on: 17.
 
-- After a battle, each section gets its own log, cut to what it learned (decisions 234, 237: no unseen shooter): the host records each section's view of each logged event during the battle, and `BattleLog` writes one file per section in `bt_battle_logs`.
-- A section reads its own log through the backend; players have no access to the bucket.
+- During a battle the host records each section's view of each logged event, from the same visibility the update stream uses (decisions 234, 237: no unseen shooter).
+- After a battle, `BattleLog` writes the whole log as one file in `bt_battle_logs` (Issue 20); players have no access to the bucket and read it through the backend.
 - A "Battle log" screen: datetime, section, unit, action, result, with the players' names, not their accounts.
 
 Acceptance criteria:
-- On a scripted battle, a section's log holds a hit by an unseen shooter without the shooter, and nothing of units it never saw.
-- Another section's log can't be read by a player; a screenshot in the session log.
+- On a scripted battle, a section's record holds a hit by an unseen shooter without the shooter, and nothing of units it never saw.
+- A player outside the battle can't read its log.
 
 ## Issue 19: Filter and order the battle log
 Rules: decision 249.
@@ -257,12 +257,12 @@ Rules: decision 249.
 Packages: `battle_stats`, `battle_host`, `battle_backend`, `battle_team`.
 Depends on: 18.
 
-- When a battle has ended, the host writes the whole log of the battle (`BattleLog` with no section) as one more file in `bt_battle_logs`, beside the section logs.
+- When a battle has ended, the host writes the whole log of the battle (`BattleLog` with no section) as one file in `bt_battle_logs`, in place of the section logs.
 - `bt_battle_log` answers any player who had a section in an ended battle with the whole log, the lines naming their players; the bucket stays closed to players.
 - The "Battle log" screen of an ended battle shows the whole log.
 
 Acceptance criteria:
-- On a scripted battle, the whole log holds the events of both teams, shooters included, that a section's own log lacks; a player outside the battle is refused.
+- On a scripted battle, the whole log holds the events of both teams, shooters included, that a section's record lacks; a player outside the battle is refused.
 
 ## Issue 21: The battle log during the battle
 Rules: decision 249, decisions 234, 237.

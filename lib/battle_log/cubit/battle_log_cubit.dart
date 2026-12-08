@@ -7,8 +7,7 @@ import 'package:logging/logging.dart';
 part 'battle_log_state.dart';
 
 /// {@template battle_log_cubit}
-/// The account's own section's log of one ended battle (M7.18): [load] reads
-/// it, again after a failure, for example before the host has written it.
+/// The whole log of one ended battle (decision 249): [load] reads it, again after a failure, for example before the host has written it.
 /// [filter] and [sortBy] set which lines the player sees and in what order
 /// (M7.19).
 /// The lines stay in the state only: no line, unit or player goes to the

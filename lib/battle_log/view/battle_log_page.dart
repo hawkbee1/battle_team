@@ -11,10 +11,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template battle_log_page}
-/// The "Battle log" screen (M7.18): the account's own section's log of an
-/// ended battle, one line per row with its date and time, section (the
-/// player's name, never the account: UNIT-32), unit, action and result, cut
-/// by the host to what the section learned (decisions 234, 237). Reached
+/// The "Battle log" screen (M7.18): the whole log of an ended battle (decision
+/// 249), one line per row with its date and time, section (the player's
+/// name, never the account: UNIT-32), unit, action and result. Reached
 /// from the list of ended battles and from the battle screen once the battle
 /// has ended. Needs a `BattleLogRepository` above it.
 ///

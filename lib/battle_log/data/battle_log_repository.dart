@@ -6,8 +6,8 @@ import 'package:logging/logging.dart';
 /// An ended battle the account had a section in, its map and war.
 typedef EndedBattle = ({String battleId, String mapId, String warId});
 
-/// The account's own section's log of a battle: its section, and its lines,
-/// each naming its player (UNIT-32).
+/// The log of a battle: the account's own section, and the lines, each naming
+/// its player (UNIT-32).
 typedef SectionLog = ({String sectionId, List<LogLine> lines});
 
 /// Why a battle log could not be shown.
@@ -41,9 +41,8 @@ class BattleLogFailure implements Exception {
 }
 
 /// {@template battle_log_repository}
-/// The players' battle logs (decisions 83, 143, M7.18): the ended battles an
-/// account had a section in, and its own section's log of one of them, cut by
-/// the host to what the section learned (decisions 234, 237).
+/// The players' battle logs (decisions 83, 143, 249): the ended battles an
+/// account had a section in, and the whole log of one of them.
 /// {@endtemplate}
 abstract interface class BattleLogRepository {
   /// The ended battles [accountId] had a section in.
@@ -51,7 +50,7 @@ abstract interface class BattleLogRepository {
   /// Throws a [BattleLogFailure] when it cannot find out.
   Future<List<EndedBattle>> endedBattles(String accountId);
 
-  /// The signed-in account's own section's log of [battleId].
+  /// The whole log of the ended battle [battleId], for the signed-in account.
   ///
   /// Throws a [BattleLogFailure] when it cannot give it.
   Future<SectionLog> read(String battleId);
@@ -60,7 +59,7 @@ abstract interface class BattleLogRepository {
 /// {@template appwrite_battle_log_repository}
 /// The battle logs on Appwrite: the ended battles from `bt_battles` and the
 /// account's sections (`bt_sections`), both readable by any signed-in account,
-/// and a section's log from the `bt_battle_log` function, which reads the
+/// and a battle's log from the `bt_battle_log` function, which reads the
 /// closed bucket for the account and names the players, never their accounts
 /// (UNIT-32).
 /// {@endtemplate}
