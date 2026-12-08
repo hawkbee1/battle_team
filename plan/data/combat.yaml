@@ -32,21 +32,146 @@ armor_types: [infantry, light_vehicle, heavy_vehicle, structure, hq, relic]
 #   except indirect_fire weapons.
 # Values are the accepted starting point for the rules core (decision 69).
 weapon_types:
-  rifle:       { base_damage: 12, range_m: 400,  ap_per_shot: 2,  base_accuracy: 0.70, rate_of_fire_rpm: 40,  magazine_capacity: 10,  reload_time_s: 3,  unload_time_s: 2,  move_while_loaded: true,  projectile_speed_mps: 900, airborne_factor: 0.2 }
-  machine_gun: { base_damage: 8,  range_m: 300,  ap_per_shot: 1,  base_accuracy: 0.50, rate_of_fire_rpm: 500, magazine_capacity: 100, reload_time_s: 8,  unload_time_s: 4,  move_while_loaded: true,  projectile_speed_mps: 850, airborne_factor: 0.4 }
-  anti_tank:   { base_damage: 60, range_m: 250,  ap_per_shot: 10, base_accuracy: 0.60, rate_of_fire_rpm: 6,   magazine_capacity: 1,   reload_time_s: 6,  unload_time_s: 3,  move_while_loaded: true,  projectile_speed_mps: 300, airborne_factor: 0.1 }
-  mortar:      { base_damage: 30, range_m: 800,  ap_per_shot: 10, base_accuracy: 0.40, rate_of_fire_rpm: 6,   magazine_capacity: 1,   reload_time_s: 8,  unload_time_s: 10, move_while_loaded: false, airborne_factor: 0.0, splash_radius_m: 6, deforms_terrain: true, indirect_fire: true }   # placeholder: the artillery unit's weapon (decision 242)
-  anti_air:    { base_damage: 30, range_m: 800,  ap_per_shot: 6,  base_accuracy: 0.60, rate_of_fire_rpm: 60,  magazine_capacity: 20,  reload_time_s: 10, unload_time_s: 15, move_while_loaded: false, projectile_speed_mps: 600, airborne_factor: 2.0 }
-  explosive:   { base_damage: 80, range_m: 5,    ap_per_shot: 20, rate_of_fire_rpm: 1,   magazine_capacity: 1,   reload_time_s: 10, unload_time_s: 5,  move_while_loaded: true,  airborne_factor: 0.0, splash_radius_m: 4, never_misses: true }   # engineer charge (decision 152)
+  rifle:
+    {
+      base_damage: 12,
+      range_m: 400,
+      ap_per_shot: 2,
+      base_accuracy: 0.70,
+      rate_of_fire_rpm: 40,
+      magazine_capacity: 10,
+      reload_time_s: 3,
+      unload_time_s: 2,
+      move_while_loaded: true,
+      projectile_speed_mps: 900,
+      airborne_factor: 0.2,
+    }
+  machine_gun:
+    {
+      base_damage: 8,
+      range_m: 300,
+      ap_per_shot: 1,
+      base_accuracy: 0.50,
+      rate_of_fire_rpm: 500,
+      magazine_capacity: 100,
+      reload_time_s: 8,
+      unload_time_s: 4,
+      move_while_loaded: true,
+      projectile_speed_mps: 850,
+      airborne_factor: 0.4,
+    }
+  anti_tank:
+    {
+      base_damage: 60,
+      range_m: 250,
+      ap_per_shot: 10,
+      base_accuracy: 0.60,
+      rate_of_fire_rpm: 6,
+      magazine_capacity: 1,
+      reload_time_s: 6,
+      unload_time_s: 3,
+      move_while_loaded: true,
+      projectile_speed_mps: 300,
+      airborne_factor: 0.1,
+    }
+  mortar: {
+      base_damage: 30,
+      range_m: 800,
+      ap_per_shot: 10,
+      base_accuracy: 0.40,
+      rate_of_fire_rpm: 6,
+      magazine_capacity: 1,
+      reload_time_s: 8,
+      unload_time_s: 10,
+      move_while_loaded: false,
+      airborne_factor: 0.0,
+      splash_radius_m: 6,
+      deforms_terrain: true,
+      indirect_fire: true,
+    } # placeholder: the artillery unit's weapon (decision 242)
+  anti_air:
+    {
+      base_damage: 30,
+      range_m: 800,
+      ap_per_shot: 6,
+      base_accuracy: 0.60,
+      rate_of_fire_rpm: 60,
+      magazine_capacity: 20,
+      reload_time_s: 10,
+      unload_time_s: 15,
+      move_while_loaded: false,
+      projectile_speed_mps: 600,
+      airborne_factor: 2.0,
+    }
+  explosive: {
+      base_damage: 80,
+      range_m: 5,
+      ap_per_shot: 20,
+      rate_of_fire_rpm: 1,
+      magazine_capacity: 1,
+      reload_time_s: 10,
+      unload_time_s: 5,
+      move_while_loaded: true,
+      airborne_factor: 0.0,
+      splash_radius_m: 4,
+      never_misses: true,
+    } # engineer charge (decision 152)
 # Weapon prices: data/economy.yaml (the default weapon is included in the unit price).
 
 multipliers:
-  rifle:       { infantry: 1.0, light_vehicle: 0.3, heavy_vehicle: 0.05, structure: 0.1, hq: 0.05, relic: 0 }
-  machine_gun: { infantry: 1.2, light_vehicle: 0.4, heavy_vehicle: 0.05, structure: 0.1, hq: 0.05, relic: 0 }
-  anti_tank:   { infantry: 0.5, light_vehicle: 1.5, heavy_vehicle: 1.2,  structure: 0.8, hq: 0.6,  relic: 0 }
-  mortar:      { infantry: 1.0, light_vehicle: 0.8, heavy_vehicle: 0.3,  structure: 1.0, hq: 0.8,  relic: 0 }   # placeholder
-  anti_air:    { infantry: 0.3, light_vehicle: 0.3, heavy_vehicle: 0.1,  structure: 0.1, hq: 0.05, relic: 0 }
-  explosive:   { infantry: 1.5, light_vehicle: 1.2, heavy_vehicle: 1.0,  structure: 2.0, hq: 1.5,  relic: 0 }
+  rifle:
+    {
+      infantry: 1.0,
+      light_vehicle: 0.3,
+      heavy_vehicle: 0.05,
+      structure: 0.1,
+      hq: 1,
+      relic: 0,
+    }
+  machine_gun:
+    {
+      infantry: 1.2,
+      light_vehicle: 0.4,
+      heavy_vehicle: 0.05,
+      structure: 0.1,
+      hq: 1,
+      relic: 0,
+    }
+  anti_tank:
+    {
+      infantry: 0.5,
+      light_vehicle: 1.5,
+      heavy_vehicle: 1.2,
+      structure: 0.8,
+      hq: 1,
+      relic: 0,
+    }
+  mortar: {
+      infantry: 1.0,
+      light_vehicle: 0.8,
+      heavy_vehicle: 0.3,
+      structure: 1.0,
+      hq: 1,
+      relic: 0,
+    } # placeholder
+  anti_air:
+    {
+      infantry: 0.3,
+      light_vehicle: 0.3,
+      heavy_vehicle: 0.1,
+      structure: 0.1,
+      hq: 1,
+      relic: 0,
+    }
+  explosive:
+    {
+      infantry: 1.5,
+      light_vehicle: 1.2,
+      heavy_vehicle: 1.0,
+      structure: 2.0,
+      hq: 1.5,
+      relic: 0,
+    }
 
 # Splash (decision 136): only bombard attacks have splash: weapons with a splash_radius_m
 # (mortar, explosive charge). A mortar shot rolls its hit chance; the explosive charge never misses (decision 152).
@@ -56,14 +181,14 @@ multipliers:
 # Splash damage does not depend on the weapon's range.
 splash:
   falloff: linear
-  damage_factor_at_edge: 0.0     # placeholder
+  damage_factor_at_edge: 0.0 # placeholder
 
 # Missed mortar shot (decision 154): it lands in a random direction from the aimed point,
 # at miss_importance x max_m. The landing point stays within range_m of the mortar: a point
 # beyond it is moved back toward the mortar to range_m.
 # miss_importance = (roll - chance) / (1 - chance): 0 for a near miss, 1 for the worst miss.
 miss_scatter:
-  max_m: 100                     # placeholder
+  max_m: 100 # placeholder
 
 friendly_fire: { enabled: true, damage_factor: 1.0 }
 
@@ -71,17 +196,17 @@ friendly_fire: { enabled: true, damage_factor: 1.0 }
 # transport, recomputed with its own armor type. Ejection damage at transport death: 37e.
 transport:
   carried_damage_share: 0.25
-  ejection_damage_share_of_max_hp: 0.5   # placeholder, explosion damage when ejected (decision 137)
+  ejection_damage_share_of_max_hp: 0.5 # placeholder, explosion damage when ejected (decision 137)
 
 # Morale (decision 70): 0..100, starts at base, changes only through events, no drift.
 morale:
   range: [0, 100]
-  base: 50                         # value of a newly bought unit
-  events:                          # placeholders
-    commander_aura_per_min: +2     # while inside its own commander's aura_radius
-    nearby_enemy_killed: +5        # within nearby_radius_m
+  base: 50 # value of a newly bought unit
+  events: # placeholders
+    commander_aura_per_min: +2 # while inside its own commander's aura_radius
+    nearby_enemy_killed: +5 # within nearby_radius_m
     nearby_ally_killed: -8
-    outnumbered_per_min: -3        # local enemy/ally ratio above outnumbered_ratio
+    outnumbered_per_min: -3 # local enemy/ally ratio above outnumbered_ratio
   nearby_radius_m: 50
   outnumbered_ratio: 1.5
 
@@ -93,14 +218,14 @@ zero_hp:
   k: 0.6
   defection_share: 0.5
   only_when_final_blow_by: commander
-  target: enemy                    # friendly fire never spares a unit (decision 131)
-  never_spared: [commander, encampment]   # decision 149
+  target: enemy # friendly fire never spares a unit (decision 131)
+  never_spared: [commander, encampment] # decision 149
 
 # Prisoners (decision 73): stored instantly in the captor section's storage.
 prisoners:
-  held_in: captor_prisoner_storage   # separate and unlimited (decision 94)
+  held_in: captor_prisoner_storage # separate and unlimited (decision 94)
   can_escape: false
-  ransom_fee: 0                    # ransom goes entirely to the captor section
+  ransom_fee: 0 # ransom goes entirely to the captor section
   at_war_end: lost
 
 # Ammo (decision 54): unlimited. Only the loaded magazine is limited.
@@ -120,24 +245,31 @@ ammo:
 # Cover only lowers hit chance; it never reduces damage (decision 65).
 hit_chance:
   clamp: { min: 0.05, max: 0.95 }
-  distance_factor: { at_zero: 1.0, at_max_range: 0.5 }   # linear between 0 and range_m
-  cover_factor: { none: 1.0, partial: 0.5, full: 0.0 }   # full: the clamp still gives 5 % (decision 135)
-  size_factor:  { infantry: 0.8, light_vehicle: 1.0, heavy_vehicle: 1.2, structure: 1.5, hq: 2.0, relic: 2.0 }  # by target armor_type
-  speed_factor: { per_mps: 0.02, min: 0.5 }   # 1 - per_mps * target speed, not below min
+  distance_factor: { at_zero: 1.0, at_max_range: 0.5 } # linear between 0 and range_m
+  cover_factor: { none: 1.0, partial: 0.5, full: 0.0 } # full: the clamp still gives 5 % (decision 135)
+  size_factor: {
+      infantry: 0.8,
+      light_vehicle: 1.0,
+      heavy_vehicle: 1.2,
+      structure: 1.5,
+      hq: 2.0,
+      relic: 2.0,
+    } # by target armor_type
+  speed_factor: { per_mps: 0.02, min: 0.5 } # 1 - per_mps * target speed, not below min
   indirect_factor: 0.5
-  morale_factor: { at_0: 0.9, at_100: 1.1 }   # linear in attacker morale
+  morale_factor: { at_0: 0.9, at_100: 1.1 } # linear in attacker morale
 
 # First-person aim (decision 58): attack tightens spread and sway.
 aim:
-  base_spread_deg: 2.0                # placeholder
-  spread_reduction_per_attack: 0.01   # fraction of spread removed per attack point (placeholder)
-  min_spread_deg: 0.2                 # placeholder
+  base_spread_deg: 2.0 # placeholder
+  spread_reduction_per_attack: 0.01 # fraction of spread removed per attack point (placeholder)
+  min_spread_deg: 0.2 # placeholder
   # Morale also scales spread (decision 95): spread / hit_chance.morale_factor
 
 # Dropped weapons (decisions 53, 63)
 dropped_weapons:
-  pickup_ap: 5                  # AP to pick up a dropped weapon (exception to time-only handling)
-  despawn_after_s: 600          # placeholder
+  pickup_ap: 5 # AP to pick up a dropped weapon (exception to time-only handling)
+  despawn_after_s: 600 # placeholder
 
 # Weapon swap at storage (decisions 53, 55, 134): time only, no AP. Bought and swapped-out
 # weapons are kept in the section's storage until a unit takes one (decision 151).
@@ -146,19 +278,29 @@ weapon_swap:
 
 ap:
   # AP recovery rate: ap.recovery_delay_s in data/battle.yaml (decisions 168, 172, 238).
-  at_zero: refuse               # decision 245: an order beyond the unit's AP is refused, moves included; only a weapon makes an order wait
+  at_zero: refuse # decision 245: an order beyond the unit's AP is refused, moves included; only a weapon makes an order wait
   # An action that is not in the unit's units.yaml `actions` is refused (decision 132).
   costs_ap: [shot, move, push, pickup_weapon, role_actions]
-  time_only: [reload, unload, swap_weapon, land, take_off]   # decisions 55, 68
+  time_only: [reload, unload, swap_weapon, land, take_off] # decisions 55, 68
 
 # Role actions (decision 66): fixed AP paid up front, then a duration. Capture is paid into a team pot (decision 170).
 # A unit must have the AP to start. Interrupted: AP lost, progress kept.
 # Constructions (build) have their own AP/time per structure: data/terrain.yaml (decision 113).
 actions:
-  heal:    { instant: true, targets: friendly_except_hq }   # AP and HP from the healer's role (units.yaml, decisions 91, 139)
-  repair:  { ap: 10, duration_s: 10, hp_restored: 50, targets: friendly_except_hq }   # placeholder; structures too (decisions 13, 139)
-  capture: { settings: data/battle.yaml, progress_owner: team }   # decisions 97, 140, 170, 173
-  interruption: { ap_refund: false, progress_kept: true, resume_cost: proportional_to_remaining, capture_progress_kept: false }   # decisions 67, 97
+  heal: { instant: true, targets: friendly_except_hq } # AP and HP from the healer's role (units.yaml, decisions 91, 139)
+  repair: {
+      ap: 10,
+      duration_s: 10,
+      hp_restored: 50,
+      targets: friendly_except_hq,
+    } # placeholder; structures too (decisions 13, 139)
+  capture: { settings: data/battle.yaml, progress_owner: team } # decisions 97, 140, 170, 173
+  interruption: {
+      ap_refund: false,
+      progress_kept: true,
+      resume_cost: proportional_to_remaining,
+      capture_progress_kept: false,
+    } # decisions 67, 97
 
 # Pushing a relic (decisions 66, 98, 138, 171, 175): at least min_pushers units that can push
 # (units.yaml actions). The relic moves at speed_m_per_h while its push pot holds AP. The HQ is not pushed (data/battle.yaml hq).
@@ -167,11 +309,11 @@ actions:
 # An empty pot stops the push; it stops too while fewer than min_pushers push.
 # One pot per relic, for its owner; it empties when another team captures the relic or it falls (decision 176).
 push:
-  speed_m_per_h: 5              # decision 138
-  pot_ap_per_m: 10              # placeholder: flat grass (decision 175)
-  contribution_ap: 5            # AP a pusher adds to the pot per action (decision 171)
-  min_pushers: 10               # decision 98
-  pot_empty: stops              # decision 171
+  speed_m_per_h: 5 # decision 138
+  pot_ap_per_m: 10 # placeholder: flat grass (decision 175)
+  contribution_ap: 5 # AP a pusher adds to the pot per action (decision 171)
+  min_pushers: 10 # decision 98
+  pot_empty: stops # decision 171
   # Crushing (decisions 115, 138): with min_pushers + n pushers the relic crushes up to n units
   # in its path; with more blocking units than n it stops. A crushed unit dies.
   crush_units_per_extra_pusher: 1

@@ -40,7 +40,7 @@ capture:
 
 # HQ (decisions 109, 177): moves on its own on the manager's order, paying from its own AP.
 hq:
-  hp: 1000                   # armor type: hq (decision 114)
+  hp: 200                   # armor type: hq (decision 114)
   ap_max: 30                 # recovers at ap.recovery_delay_s
   ap_per_m: 0.2              # placeholder: flat grass, times the push profile (data/terrain.yaml)
   speed_m_per_h: 5           # placeholder: slower than any unit
