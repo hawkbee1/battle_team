@@ -50,7 +50,9 @@ void main() {
     test('M7.14 a unit that sets off is heard, and the end of the battle is '
         "a victory for the player's team", () async {
       final recorded = FakeHost.recorded('clear_s-1');
-      final own = recorded.view.units.firstWhere((u) => u.private != null);
+      final own = recorded.view.units.firstWhere(
+        (u) => u.private != null && u.position != null,
+      );
       final host = FakeHost(
         view: recorded.view,
         updates: [

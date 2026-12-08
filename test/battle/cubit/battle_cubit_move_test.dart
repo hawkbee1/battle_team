@@ -32,6 +32,7 @@ UnitView _soldier({
   hp: 100,
   maxHp: 100,
   position: at,
+  movingUntil: movingUntil,
   weapon: 'rifle',
   private: UnitPrivate(
     sightRangeM: 60,
@@ -41,7 +42,6 @@ UnitView _soldier({
     rounds: 10,
     xpEarned: 0,
     xpUnspent: 0,
-    movingUntil: movingUntil,
   ),
 );
 
@@ -410,7 +410,7 @@ void main() {
 
         expect(cubit.state.arrivalNote, isNull);
         expect(
-          cubit.state.units['u-1']!.private!.movingUntil,
+          cubit.state.units['u-1']!.movingUntil,
           const Duration(hours: 1, seconds: 2),
         );
       });

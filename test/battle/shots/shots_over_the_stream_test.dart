@@ -40,7 +40,9 @@ void main() {
         final recorded = FakeHost.recorded('clear_s-1');
         // A hit by a shooter the section does not see, on one of its units, as
         // the host sends it. No recording holds one, so it is written by hand.
-        final own = recorded.view.units.firstWhere((u) => u.private != null);
+        final own = recorded.view.units.firstWhere(
+          (u) => u.private != null && u.position != null,
+        );
         final host = FakeHost(
           view: recorded.view,
           updates: [

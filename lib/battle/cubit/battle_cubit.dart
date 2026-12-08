@@ -198,7 +198,7 @@ class BattleCubit extends Cubit<BattleState> {
       _awaiting = null;
       return null;
     }
-    final host = unit.private?.movingUntil;
+    final host = unit.movingUntil;
     // Not told yet: the view still holds the end of the previous move.
     if (host == null || host == awaiting.before) return null;
     _awaiting = null;
@@ -793,7 +793,7 @@ class BattleCubit extends Cubit<BattleState> {
     MovePreview? plan,
   }) async {
     if (state.status != BattleStatus.playing) return;
-    final before = unit.private?.movingUntil;
+    final before = unit.movingUntil;
     final refusal = await _order(
       unit.unitId,
       'move',

@@ -156,7 +156,7 @@ class SceneBattleWorld implements BattleWorld {
         position,
       );
       if (drawn.glide.to != to) {
-        final until = unit.private?.movingUntil;
+        final until = unit.movingUntil;
         final seconds = until != null && battleTime != null
             ? math.max(0, (until - battleTime).inMilliseconds / 1000)
             : 0.5;
