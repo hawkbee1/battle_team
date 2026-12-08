@@ -11,7 +11,7 @@ Each issue below is one agent work session (hawkbee `docs/battle_team/`).
 | `battle_client` | The order pre-check for display (stack decision 8), logging. | M6 |
 | `battle_rules`, `battle_host` | The AP recovery delay (decision 238), the test unit (decision 239), the chat and ping messages. | M3, M5 |
 | `battle_protocol` | Pings, map markers, team chat (Issue 10); orders waiting only for their weapon (Issue 15). | M5 |
-| `battle_stats`, `battle_backend` | The players' battle log (Issue 18). | M5 |
+| `battle_stats`, `battle_backend` | The players' battle log (Issue 18); the whole log of an ended battle (Issue 20). | M5 |
 
 ## Conventions
 - Those of M5 and M6 (`milestones/m5-simulation-host.md`, `milestones/m6-networking.md`): one repository per package, 100 % line coverage, numbers only in `plan/data`, rule IDs in test names, ports and adapters, sizes against estimates for new messages, nothing hidden leaves the host, a client is never trusted.
@@ -241,6 +241,40 @@ Acceptance criteria:
 - On a scripted battle, a section's log holds a hit by an unseen shooter without the shooter, and nothing of units it never saw.
 - Another section's log can't be read by a player; a screenshot in the session log.
 
+## Issue 19: Filter and order the battle log
+Rules: decision 249.
+Packages: `battle_team`.
+Depends on: 18.
+
+- A field above the log keeps the lines whose texts hold every word typed, in any case and order.
+- A tap on a column's name orders the lines by it, ascending, then descending; a phone, with no header, has a menu for it.
+
+Acceptance criteria:
+- A screenshot of a filtered and of an ordered log, on the web and a phone width.
+
+## Issue 20: The whole log after the battle
+Rules: decision 249.
+Packages: `battle_stats`, `battle_host`, `battle_backend`, `battle_team`.
+Depends on: 18.
+
+- When a battle has ended, the host writes the whole log of the battle (`BattleLog` with no section) as one more file in `bt_battle_logs`, beside the section logs.
+- `bt_battle_log` answers any player who had a section in an ended battle with the whole log, the lines naming their players; the bucket stays closed to players.
+- The "Battle log" screen of an ended battle shows the whole log.
+
+Acceptance criteria:
+- On a scripted battle, the whole log holds the events of both teams, shooters included, that a section's own log lacks; a player outside the battle is refused.
+
+## Issue 21: The battle log during the battle
+Rules: decision 249, decisions 234, 237.
+Packages: `battle_protocol`, `battle_host`, `battle_client`, `battle_backend`, `battle_team`.
+Depends on: 19.
+
+- A button on the battle screen opens the log of the player's section so far, cut to what it learned (the record of M7.18, no second fog); it can be read again for the lines since.
+- The client asks the host over the socket; the host answers from its own record. The players' names come from the backend, which holds the Users scope the host's key lacks.
+
+Acceptance criteria:
+- On a scripted battle, the log read during the battle holds a hit by an unseen shooter without the shooter, and nothing of units the section never saw; the same log read after the battle is a prefix of the section's final log.
+
 ---
 
-Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
+Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.

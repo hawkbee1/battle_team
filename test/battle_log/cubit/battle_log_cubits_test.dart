@@ -70,5 +70,42 @@ void main() {
         const BattleLogLoaded(log),
       ],
     );
+
+    blocTest<BattleLogCubit, BattleLogState>(
+      'M7.19 filters the lines, and orders them by a column, the other way '
+      'round when asked again',
+      setUp: () =>
+          when(() => repository.read('b-1')).thenAnswer((_) async => log),
+      build: () => BattleLogCubit(repository: repository, battleId: 'b-1'),
+      act: (cubit) async {
+        await cubit.load();
+        cubit
+          ..filter('mortar')
+          ..sortBy(LogColumn.unit)
+          ..sortBy(LogColumn.unit)
+          ..sortBy(LogColumn.result);
+      },
+      skip: 2,
+      expect: () => [
+        const BattleLogLoaded(log, query: 'mortar'),
+        const BattleLogLoaded(log, query: 'mortar', column: LogColumn.unit),
+        const BattleLogLoaded(
+          log,
+          query: 'mortar',
+          column: LogColumn.unit,
+          ascending: false,
+        ),
+        const BattleLogLoaded(log, query: 'mortar', column: LogColumn.result),
+      ],
+    );
+
+    blocTest<BattleLogCubit, BattleLogState>(
+      'M7.19 has nothing to filter or order before the log is read',
+      build: () => BattleLogCubit(repository: repository, battleId: 'b-1'),
+      act: (cubit) => cubit
+        ..filter('mortar')
+        ..sortBy(LogColumn.unit),
+      expect: () => const <BattleLogState>[],
+    );
   });
 }

@@ -1165,6 +1165,18 @@
       }
     }
   },
+  "battleLogFilter": "Filter the lines",
+  "@battleLogFilter": {
+    "description": "Hint of the field whose words the lines of the battle log must hold"
+  },
+  "battleLogSortBy": "Order by",
+  "@battleLogSortBy": {
+    "description": "Tooltip of the menu that orders the lines of the battle log by a column"
+  },
+  "battleLogNoMatch": "No line matches.",
+  "@battleLogNoMatch": {
+    "description": "The filter of the battle log keeps no line"
+  },
   "battleLogRetry": "Try again",
   "@battleLogRetry": {
     "description": "Reads the log or the list again"

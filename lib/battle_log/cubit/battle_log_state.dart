@@ -17,16 +17,30 @@ final class BattleLogLoading extends BattleLogState {
   const new();
 }
 
-/// The [log] of the section.
+/// The [log] of the section, and how the player asks to see it (M7.19).
 final class BattleLogLoaded extends BattleLogState {
-  /// The [log] read.
-  const new(this.log);
+  /// The [log] read, seen by [query], ordered by [column].
+  const new(
+    this.log, {
+    this.query = '',
+    this.column = LogColumn.time,
+    this.ascending = true,
+  });
 
   /// The section and its lines.
   final SectionLog log;
 
+  /// The words the lines shown must hold; empty shows every line.
+  final String query;
+
+  /// What the lines are ordered by.
+  final LogColumn column;
+
+  /// Whether the order goes up.
+  final bool ascending;
+
   @override
-  List<Object?> get props => [log];
+  List<Object?> get props => [log, query, column, ascending];
 }
 
 /// The log could not be read, for [reason].

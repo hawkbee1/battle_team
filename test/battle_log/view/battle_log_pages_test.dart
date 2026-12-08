@@ -139,6 +139,71 @@ void main() {
       );
     });
 
+    testWidgets('M7.19 filters the lines by the words typed', (tester) async {
+      when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+      await pump(tester, const BattleLogPage(battleId: 'b-1'));
+
+      await tester.enterText(find.byType(TextField), 'lou');
+      await tester.pumpAndSettle();
+      expect(find.text('Lou'), findsOneWidget);
+      expect(find.text('Camille (you)'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'nothing like it');
+      await tester.pumpAndSettle();
+      expect(find.text('No line matches.'), findsOneWidget);
+      expect(find.text('Lou'), findsNothing);
+    });
+
+    testWidgets('M7.19 orders the lines by a column header, then the other '
+        'way round', (tester) async {
+      when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+      await pump(tester, const BattleLogPage(battleId: 'b-1'));
+      const unseen = 'Hit by an unseen shooter: −30 HP, damaged';
+      double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+
+      expect(top(unseen), lessThan(top('Move to 10, 20')));
+      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
+
+      await tester.tap(find.text('Date and time'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
+      expect(top('Move to 10, 20'), lessThan(top(unseen)));
+
+      await tester.tap(find.text('Section'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
+      expect(top('Move to 10, 20'), lessThan(top('Lou')));
+    });
+
+    testWidgets('M7.19 filters and orders on a phone, in French', (
+      tester,
+    ) async {
+      when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+      await pump(
+        tester,
+        const BattleLogPage(battleId: 'b-1'),
+        size: const Size(400, 800),
+        locale: const Locale('fr'),
+      );
+
+      await tester.enterText(find.byType(TextField), 'camille');
+      await tester.pumpAndSettle();
+      expect(find.byType(ListTile), findsNWidgets(2));
+
+      await tester.tap(find.byTooltip('Trier par'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unité').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Trier par'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
+      await tester.tap(find.text('Unité').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Trier par'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
+    });
+
     testWidgets('M7.18 says when a log is empty', (tester) async {
       when(() => repository.read('b-1'))
           .thenAnswer((_) async => (sectionId: 's-1', lines: <LogLine>[]));
