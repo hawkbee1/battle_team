@@ -15,6 +15,7 @@ import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,6 +73,25 @@ final _withAllies = SectionView(
     _ally('a-beside', const Position(48500, 6100, 3000)),
   ],
   hqs: armedView.hqs,
+  relics: armedView.relics,
+  world: armedView.world,
+);
+
+/// [_view] with the red HQ 15 m south of the rifleman, clear of the panels.
+final _withRedHq = SectionView(
+  weather: 'clear',
+  at: armedView.at,
+  section: armedView.section,
+  units: _view.units,
+  hqs: [
+    ...armedView.hqs,
+    const HqView(
+      team: 'red',
+      position: Position(50500, 7500, 3000),
+      hp: 1000,
+      maxHp: 1000,
+    ),
+  ],
   relics: armedView.relics,
   world: armedView.world,
 );
@@ -221,6 +241,35 @@ void main() {
 
       expect(cubit.state.targetId, 'r-near');
       expect(host.orders, isEmpty);
+    });
+
+    testWidgets('COMBAT-15 Fire aims at the enemy HQ under the pointer and '
+        'under a tap on its building', (tester) async {
+      await playOn(tester, FakeHost(view: _withRedHq));
+      cubit.select('u-1');
+      await settle(tester);
+      await press(tester, 'Fire');
+      final size = tester.getSize(find.byType(BattleView));
+      final base = worldOf(const Position(50500, 7500, 3000));
+      base.y = world.surface.heightAt(base.x, base.z);
+      final wall = camera.view(size).project(base + Vector3(0, 6, 0))!;
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await gesture.addPointer(location: const Offset(700, 500));
+      await gesture.moveTo(wall);
+      await tester.pump();
+      expect(find.textContaining('HQ · Distance 15 m'), findsOneWidget);
+
+      await tester.tapAt(wall);
+      await settle(tester);
+
+      expect(cubit.state.targetId, 'hq-red');
+      expect(find.text('Fire at HQ'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+      await settle(tester);
+
+      expect(host.orders, [const Fire(unitId: 'u-1', targetId: 'hq-red')]);
     });
 
     testWidgets('close up a tap anywhere on the body of a unit picks it, its '

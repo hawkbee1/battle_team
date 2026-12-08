@@ -23,6 +23,32 @@ Position positionOf(Vector3 world) =>
 /// turns a point: what a first-person shot is aimed along.
 Direction directionOf(Vector3 world) => Direction.of(world.x, world.z, world.y);
 
+/// How far along the ray from [origin] in the unit [direction] it enters the
+/// upright box from [min] to [max], in metres; 0 when [origin] is inside it,
+/// null when the ray misses it. What a tap or the crosshair on an HQ meets.
+double? rayEntersBox(
+  Vector3 origin,
+  Vector3 direction,
+  Vector3 min,
+  Vector3 max,
+) {
+  var enter = 0.0;
+  var leave = double.infinity;
+  for (var axis = 0; axis < 3; axis++) {
+    final from = origin[axis];
+    final along = direction[axis];
+    if (along.abs() < 1e-12) {
+      if (from < min[axis] || from > max[axis]) return null;
+      continue;
+    }
+    final a = (min[axis] - from) / along;
+    final b = (max[axis] - from) / along;
+    enter = math.max(enter, math.min(a, b));
+    leave = math.min(leave, math.max(a, b));
+  }
+  return enter <= leave ? enter : null;
+}
+
 /// Where to draw units that stand on the same spot: [placed] by ID, those
 /// within [near] metres of each other on a ring of [radius] metres around
 /// their middle, in ID order, so that each shows and can be tapped. Only

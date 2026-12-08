@@ -46,6 +46,26 @@ void main() {
       expect(pending.isAllowed, isTrue);
     });
 
+    test('COMBAT-15 a shot at a seen enemy HQ is a Fire at its ID', () {
+      final pending = planner.plan(
+        unit: ownUnit('u-1'),
+        action: UnitAction.fire,
+        time: unitsNow,
+        hq: HqView(
+          team: 'red',
+          position: Position.metres(200, 100, 0),
+          hp: 1000,
+          maxHp: 1000,
+        ),
+      );
+
+      expect(pending!.order, const Fire(unitId: 'u-1', targetId: 'hq-red'));
+      expect(pending.targetId, hqTargetId('red'));
+      expect(pending.place, Position.metres(200, 100, 0));
+      expect(pending.costAp, preCheck.weaponType('rifle')!.apPerShot);
+      expect(pending.isAllowed, isTrue);
+    });
+
     test(
       'COMBAT-11 a shot beyond the range carries the refusal of the host',
       () {

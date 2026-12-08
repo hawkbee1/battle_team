@@ -60,7 +60,7 @@
   "storageRecalling": "Rappelée : en réserve dans {time}",
   "storageStoreUnit": "Mettre {type} en réserve",
   "storageNotInSight": "Le portail n’est pas en vue",
-  "unitTypeName": "{type, select, soldier{Soldat} engineer{Ingénieur} scout{Éclaireur} medic{Médecin} mortar{Mortier} radio{Radio} jeep{Jeep} tank{Char} truck{Camion} helicopter{Hélicoptère} boat{Bateau} test_unit{Unité de test} commander{Commandant} other{{type}}}",
+  "unitTypeName": "{type, select, soldier{Soldat} engineer{Ingénieur} scout{Éclaireur} medic{Médecin} mortar{Mortier} radio{Radio} jeep{Jeep} tank{Char} truck{Camion} helicopter{Hélicoptère} boat{Bateau} test_unit{Unité de test} commander{Commandant} hq{QG} other{{type}}}",
   "shopOpen": "Boutique",
   "shopWaiting": "En attente de la liste de l’hôte…",
   "shopMoney": "Argent : {amount} w€",

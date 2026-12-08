@@ -53,6 +53,40 @@ void main() {
     );
   });
 
+  group('rayEntersBox', () {
+    final min = Vector3(-5, 0, -5);
+    final max = Vector3(5, 12, 5);
+
+    test('gives how far a ray goes before it enters the box', () {
+      expect(rayEntersBox(Vector3(-20, 6, 0), Vector3(1, 0, 0), min, max), 15);
+    });
+
+    test('is 0 from inside the box', () {
+      expect(rayEntersBox(Vector3(0, 6, 0), Vector3(0, 0, 1), min, max), 0);
+    });
+
+    test('is null for a ray that passes by or points away', () {
+      expect(
+        rayEntersBox(Vector3(-20, 6, 8), Vector3(1, 0, 0), min, max),
+        isNull,
+      );
+      expect(
+        rayEntersBox(Vector3(-20, 6, 0), Vector3(-1, 0, 0), min, max),
+        isNull,
+      );
+      // Over the roof, looking down at an angle that lands past it.
+      expect(
+        rayEntersBox(
+          Vector3(-20, 30, 0),
+          Vector3(1, -0.2, 0)..normalize(),
+          min,
+          max,
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('fanOut', () {
     test('spreads units on one spot around it, and leaves the others', () {
       final placed = {

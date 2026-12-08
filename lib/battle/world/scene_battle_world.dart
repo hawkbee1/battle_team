@@ -451,12 +451,12 @@ class SceneBattleWorld implements BattleWorld {
         Vector4(1, 0.85, 0.3, 1),
         Matrix4.translation(_muzzle(at)),
       ),
-      HitMark(:final at, :final result) => (
+      HitMark(:final at, :final result, :final liftM) => (
         SphereGeometry(radius: 2.4, segments: 12, rings: 6) as Geometry,
         result == ImpactResult.damaged
             ? Vector4(1, 0.35, 0.1, 1)
             : Vector4(0.7, 0, 0, 1),
-        Matrix4.translation(_onGround(at)..y += 1.2),
+        Matrix4.translation(_onGround(at)..y += liftM),
       ),
     };
     material.baseColorFactor = color.clone();

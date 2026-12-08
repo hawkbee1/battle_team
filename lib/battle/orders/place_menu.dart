@@ -10,7 +10,7 @@ import 'package:equatable/equatable.dart';
 /// {@endtemplate}
 final class AimPoint extends Equatable {
   /// {@macro aim_point}
-  const new({this.place, this.unitId, this.relicId});
+  const new({this.place, this.unitId, this.hqTeam, this.relicId});
 
   /// The ground aimed at.
   final Position? place;
@@ -18,11 +18,14 @@ final class AimPoint extends Equatable {
   /// The unit aimed at.
   final String? unitId;
 
+  /// The team whose HQ is aimed at.
+  final String? hqTeam;
+
   /// The relic aimed at.
   final String? relicId;
 
   @override
-  List<Object?> get props => [place, unitId, relicId];
+  List<Object?> get props => [place, unitId, hqTeam, relicId];
 }
 
 /// {@template place_option}

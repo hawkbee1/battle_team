@@ -150,11 +150,8 @@ class _Waiting extends StatelessWidget {
     UnitOrder order,
     BattleState state,
   ) => switch (order) {
-    Fire(:final targetId) => switch (state.units[targetId]) {
-      final target? => l10n.orderPreviewTitle(
-        'fire',
-        l10n.unitTypeName(target.unitType),
-      ),
+    Fire(:final targetId) => switch (state.targetTypeOf(targetId)) {
+      final type? => l10n.orderPreviewTitle('fire', l10n.unitTypeName(type)),
       null => l10n.battleActionName('fire'),
     },
     FireAtPosition() => l10n.battleActionName('pound'),

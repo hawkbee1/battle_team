@@ -73,6 +73,10 @@ final class PendingAction extends Equatable {
   ];
 }
 
+/// The ID of [team]'s HQ as a target: in a fire order and in the impacts
+/// of a shot (COMBAT-15).
+String hqTargetId(String team) => 'hq-$team';
+
 /// {@template order_planner}
 /// Prepares what a chosen action does at what the player aimed at (M7 Issue
 /// 17): which order it would be, what it costs and whether the pre-check
@@ -89,13 +93,14 @@ final class OrderPlanner {
   final OrderPreCheck preCheck;
 
   /// The order of [action] for [unit] aimed at [target] (a unit of the view),
-  /// [relic] or [place], at battle time [time]; null when [action] asks for
-  /// something else or none of the three was given.
+  /// [hq], [relic] or [place], at battle time [time]; null when [action] asks
+  /// for something else or none of them was given.
   PendingAction? plan({
     required UnitView unit,
     required UnitAction action,
     required Duration time,
     UnitView? target,
+    HqView? hq,
     RelicView? relic,
     Position? place,
   }) {
@@ -130,6 +135,15 @@ final class OrderPlanner {
           refusal: _code(
             preCheck.fire(shooter: unit, target: target, time: time),
           ),
+        );
+      case UnitAction.fire when hq != null:
+        final id = hqTargetId(hq.team);
+        return pending(
+          Fire(unitId: unit.unitId, targetId: id),
+          targetId: id,
+          at: hq.position,
+          cost: weapon?.apPerShot,
+          refusal: _code(preCheck.fireAtHq(shooter: unit, hq: hq, time: time)),
         );
       case UnitAction.pound when place != null:
         return pending(

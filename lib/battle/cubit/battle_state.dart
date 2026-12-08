@@ -302,6 +302,16 @@ class BattleState extends Equatable {
     _ => null,
   };
 
+  /// The HQ whose target ID (`hqTargetId`) is [id], while the section sees
+  /// it.
+  HqView? hqOf(String? id) =>
+      hqs.where((hq) => hqTargetId(hq.team) == id).firstOrNull;
+
+  /// The type of the unit [id] the section sees, or `hq` for an HQ it sees:
+  /// what a fire order at it names.
+  String? targetTypeOf(String? id) =>
+      units[id]?.unitType ?? (hqOf(id) == null ? null : 'hq');
+
   /// The unit whose eyes the battle is seen through, while the section has
   /// it; null from above.
   UnitView? get seenFrom => switch (viewMode) {

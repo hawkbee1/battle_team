@@ -190,6 +190,88 @@ void main() {
       });
     });
 
+    group('an HQ', () {
+      /// The red HQ, 140 m south of the rifleman: within the rifle's reach.
+      const redHq = HqView(
+        team: 'red',
+        position: Position(50500, 20000, 3000),
+        hp: 1000,
+        maxHp: 1000,
+      );
+
+      Future<void> playWithRedHq() => play(
+        SectionView(
+          weather: 'clear',
+          at: armedView.at,
+          section: armedView.section,
+          units: armedView.units,
+          hqs: [...armedView.hqs, redHq],
+          relics: armedView.relics,
+          world: armedView.world,
+        ),
+      );
+
+      test('COMBAT-15 an enemy HQ it sees is a target, kept after the shot '
+          'and through the next update', () async {
+        await playWithRedHq();
+        cubit.select('u-1');
+        await cubit.chooseAction(UnitAction.fire);
+
+        expect(hintAt(cubit, const AimPoint(hqTeam: 'red'))?.targetType, 'hq');
+        await cubit.aimAt(const AimPoint(hqTeam: 'red'));
+
+        expect(cubit.state.targetId, 'hq-red');
+        expect(cubit.state.hqOf('hq-red'), redHq);
+        expect(cubit.state.targetTypeOf('hq-red'), 'hq');
+        final pending = cubit.state.pendingAction!;
+        expect(pending.order, const Fire(unitId: 'u-1', targetId: 'hq-red'));
+        expect(pending.isAllowed, isTrue);
+
+        await hostSends(const TickUpdate(at: Duration(hours: 1, seconds: 5)));
+        expect(cubit.state.targetId, 'hq-red');
+        expect(cubit.state.pendingAction?.targetId, 'hq-red');
+
+        await cubit.confirm();
+
+        expect(host.orders, [const Fire(unitId: 'u-1', targetId: 'hq-red')]);
+        expect(cubit.state.targetId, 'hq-red');
+        expect(
+          cubit.state.pendingAction?.order,
+          const Fire(unitId: 'u-1', targetId: 'hq-red'),
+        );
+      });
+
+      test('decision 247 the own HQ is no target', () async {
+        await playWithRedHq();
+        cubit.select('u-1');
+        await cubit.chooseAction(UnitAction.fire);
+
+        await cubit.aimAt(const AimPoint(hqTeam: 'blue'));
+        await cubit.aimAt(const AimPoint(hqTeam: 'green'));
+
+        expect(cubit.state.pendingAction, isNull);
+        expect(cubit.state.targetId, isNull);
+        expect(cubit.state.targetTypeOf('hq-green'), isNull);
+      });
+
+      test('COMBAT-11 an HQ the section stops seeing is no target', () async {
+        await playWithRedHq();
+        cubit.select('u-1');
+        await cubit.chooseAction(UnitAction.fire);
+        await cubit.aimAt(const AimPoint(hqTeam: 'red'));
+
+        await hostSends(
+          const TickUpdate(
+            at: Duration(hours: 1, seconds: 5),
+            hqsGone: ['red'],
+          ),
+        );
+
+        expect(cubit.state.targetId, isNull);
+        expect(cubit.state.pendingAction, isNull);
+      });
+    });
+
     group('fire', () {
       Future<void> aimAtEnemy(String unit, String enemy) async {
         cubit.select(unit);

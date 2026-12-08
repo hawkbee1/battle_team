@@ -54,19 +54,23 @@ final class MuzzleFlash extends ShotEffect {
 }
 
 /// {@template hit_mark}
-/// A seen unit at [at] was hit, with [result]: nothing of who hit it
-/// (COMBAT-57).
+/// A seen unit or HQ at [at] was hit, with [result]: nothing of who hit it
+/// (COMBAT-57). The mark shows [liftM] above the ground there.
 /// {@endtemplate}
 final class HitMark extends ShotEffect {
   /// {@macro hit_mark}
-  const new({required this.at, required this.result});
+  const new({required this.at, required this.result, this.liftM = 1.2});
 
-  /// Where the unit hit stands.
+  /// Where the unit hit stands, or the place of the HQ's wall hit.
   final Position at;
 
   /// What the hit did.
   final ImpactResult result;
 
+  /// How high above the ground the mark shows, in metres: a unit's middle,
+  /// or above the roof of an HQ hit from where the section does not see.
+  final double liftM;
+
   @override
-  List<Object?> get props => [at, result];
+  List<Object?> get props => [at, result, liftM];
 }

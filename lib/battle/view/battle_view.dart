@@ -26,6 +26,7 @@ import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/battle_world.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
+import 'package:battle_team/battle/world/unit_model.dart';
 import 'package:battle_team/battle_log/view/battle_log_page.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -255,13 +256,14 @@ class _BattleViewState extends State<BattleView> {
   }
 
   /// What is under [at] on the screen: the unit and the relic nearest to it
-  /// within 28 px, and the ground it points at. A unit is as near as its
-  /// body, from its feet to the top of its hit volume: close up it is taller
-  /// than the margin, and a tap on it must not miss it. With [enemiesOnly]
-  /// the unit is one of another team than the selected unit's: a fire order
+  /// within 28 px, the HQ whose building it points at when no unit is that
+  /// near, and the ground it points at. A unit is as near as its body, from
+  /// its feet to the top of its hit volume: close up it is taller than the
+  /// margin, and a tap on it must not miss it. With [enemiesOnly] the unit
+  /// and the HQ are of another team than the selected unit's: a fire order
   /// aims at enemies only (decision 247), so a friend beside the enemy does
   /// not take the tap.
-  ({String? unitId, String? relicId, Vector3? ground}) _pick(
+  ({String? unitId, String? hqTeam, String? relicId, Vector3? ground}) _pick(
     Offset at, {
     bool enemiesOnly = false,
   }) {
@@ -285,6 +287,26 @@ class _BattleViewState extends State<BattleView> {
         unitId = id;
       }
     }
+    String? hqTeam;
+    if (unitId == null) {
+      final direction = view.directionAt(at);
+      var nearest = double.infinity;
+      for (final hq in state.hqs) {
+        if (friends != null && hq.team == friends) continue;
+        final base = _groundOf(hq.position);
+        final half = hqKind.widthM / 2;
+        final distance = rayEntersBox(
+          view.position,
+          direction,
+          base + Vector3(-half, 0, -half),
+          base + Vector3(half, hqKind.heightM, half),
+        );
+        if (distance != null && distance < nearest) {
+          nearest = distance;
+          hqTeam = hq.team;
+        }
+      }
+    }
     String? relicId;
     best = 28.0;
     for (final relic in state.relics) {
@@ -300,6 +322,7 @@ class _BattleViewState extends State<BattleView> {
     }
     return (
       unitId: unitId,
+      hqTeam: hqTeam,
       relicId: relicId,
       ground: widget.world.surface.hit(view.position, view.directionAt(at)),
     );
@@ -333,6 +356,7 @@ class _BattleViewState extends State<BattleView> {
         place: positionOf(hit.ground!),
       ),
       ActionAim.unit when hit.unitId != null => AimPoint(unitId: hit.unitId),
+      ActionAim.unit when hit.hqTeam != null => AimPoint(hqTeam: hit.hqTeam),
       ActionAim.relic when hit.relicId != null => AimPoint(
         relicId: hit.relicId,
       ),
@@ -370,8 +394,11 @@ class _BattleViewState extends State<BattleView> {
         // A fire order aims at enemies only (decision 247): a tap with no
         // enemy under it goes on to the selection below.
         case ActionAim.unit when action == UnitAction.fire:
-          if (_pick(at, enemiesOnly: true).unitId case final enemy?) {
-            unawaited(cubit.aimAt(AimPoint(unitId: enemy)));
+          final enemy = _pick(at, enemiesOnly: true);
+          if (enemy.unitId != null || enemy.hqTeam != null) {
+            unawaited(
+              cubit.aimAt(AimPoint(unitId: enemy.unitId, hqTeam: enemy.hqTeam)),
+            );
             return;
           }
         case ActionAim.unit when unit != null:

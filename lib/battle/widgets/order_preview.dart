@@ -39,8 +39,8 @@ class OrderPreview extends StatelessWidget {
         final pot = state.pots[pending.targetId];
         final target = switch (pending.action) {
           UnitAction.capture || UnitAction.push => pending.targetId ?? '',
-          _ => switch (state.units[pending.targetId]) {
-            final other? => l10n.unitTypeName(other.unitType),
+          _ => switch (state.targetTypeOf(pending.targetId)) {
+            final type? => l10n.unitTypeName(type),
             null => '',
           },
         };

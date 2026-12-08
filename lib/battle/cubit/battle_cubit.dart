@@ -134,7 +134,10 @@ class BattleCubit extends Cubit<BattleState> {
         next.viewMode is FirstPersonMode && !next.canSeeFrom(next.seenFrom);
     if (lost) _log.info('first person ended: the unit is gone');
     // A target the section stops seeing is no target any more.
-    final targetGone = next.targetId != null && next.target == null;
+    final targetGone =
+        next.targetId != null &&
+        next.target == null &&
+        next.hqOf(next.targetId) == null;
     // A preview of a unit that moved, left or is no longer selected is stale.
     final pending = next.pendingMove;
     final stale =
@@ -181,7 +184,7 @@ class BattleCubit extends Cubit<BattleState> {
     return switch (pending.action) {
       UnitAction.capture ||
       UnitAction.push => !next.relics.any((relic) => relic.relicId == id),
-      _ => next.units[id]?.position == null,
+      _ => next.units[id]?.position == null && next.hqOf(id) == null,
     };
   }
 
@@ -488,7 +491,7 @@ class BattleCubit extends Cubit<BattleState> {
     emit(
       state.copyWith(
         pendingAction: () => prepared,
-        targetId: () => action == UnitAction.fire ? point.unitId : null,
+        targetId: () => action == UnitAction.fire ? prepared.targetId : null,
       ),
     );
   }
@@ -503,6 +506,7 @@ class BattleCubit extends Cubit<BattleState> {
     AimPoint point,
   ) {
     final other = state.units[point.unitId];
+    final hq = state.hqs.where((hq) => hq.team == point.hqTeam).firstOrNull;
     final relic = state.relics
         .where((relic) => relic.relicId == point.relicId)
         .firstOrNull;
@@ -516,6 +520,12 @@ class BattleCubit extends Cubit<BattleState> {
       // A fire order aims at enemies only (decision 247).
       UnitAction.fire when other != null && other.team != unit.team =>
         _planner.plan(unit: unit, action: action, time: time, target: other),
+      UnitAction.fire when hq != null && hq.team != unit.team => _planner.plan(
+        unit: unit,
+        action: action,
+        time: time,
+        hq: hq,
+      ),
       UnitAction.repair || UnitAction.heal when other != null => _planner.plan(
         unit: unit,
         action: action,
@@ -572,7 +582,7 @@ class BattleCubit extends Cubit<BattleState> {
         : AimHint(
             costAp: prepared.costAp,
             distanceM: prepared.distanceM,
-            targetType: state.units[prepared.targetId]?.unitType,
+            targetType: state.targetTypeOf(prepared.targetId),
             refusal: prepared.refusal,
           );
   }
@@ -649,6 +659,7 @@ class BattleCubit extends Cubit<BattleState> {
       action: pending.action,
       time: time,
       target: from.units[pending.targetId],
+      hq: from.hqOf(pending.targetId),
       relic: from.relics
           .where((relic) => relic.relicId == pending.targetId)
           .firstOrNull,

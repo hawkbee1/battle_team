@@ -362,7 +362,7 @@
   "@storageNotInSight": {
     "description": "The HQ is not in the section's view"
   },
-  "unitTypeName": "{type, select, soldier{Soldier} engineer{Engineer} scout{Scout} medic{Medic} mortar{Mortar} radio{Radio} jeep{Jeep} tank{Tank} truck{Truck} helicopter{Helicopter} boat{Boat} test_unit{Test unit} commander{Commander} other{{type}}}",
+  "unitTypeName": "{type, select, soldier{Soldier} engineer{Engineer} scout{Scout} medic{Medic} mortar{Mortar} radio{Radio} jeep{Jeep} tank{Tank} truck{Truck} helicopter{Helicopter} boat{Boat} test_unit{Test unit} commander{Commander} hq{HQ} other{{type}}}",
   "@unitTypeName": {
     "description": "A unit type, by name",
     "placeholders": {

@@ -289,7 +289,7 @@ void main() {
       ]);
     });
 
-    test('a hit on an HQ is marked at the HQ', () {
+    test('decision 248 a hit on an HQ ends on its wall facing the shooter', () {
       final drawn = hear(
         const TickUpdate(
           at: Duration(hours: 1, seconds: 1),
@@ -313,9 +313,86 @@ void main() {
         ),
       );
 
+      // The shooter is south-east-ward on the diagonal: the wall's corner,
+      // 5 m from the centre each way.
+      const wall = Position(49500, 49500, 0);
       expect(drawn, const [
-        Tracer(from: _shooterAt, to: _hqAt, weapon: 'rifle'),
-        HitMark(at: _hqAt, result: ImpactResult.damaged),
+        Tracer(from: _shooterAt, to: wall, weapon: 'rifle'),
+        HitMark(at: wall, result: ImpactResult.damaged),
+      ]);
+    });
+
+    test('a hit on an HQ from straight east ends on its east wall', () {
+      hear(_whole(units: [_unit('b-1', const Position(53000, 50000, 0))]));
+      final drawn = hear(
+        const TickUpdate(
+          at: Duration(hours: 1, seconds: 1),
+          events: [
+            Attacked(
+              attackerId: 'b-1',
+              sectionId: 's-blue',
+              weapon: 'rifle',
+              hit: true,
+              impacts: [
+                Impact(
+                  targetId: 'hq-red',
+                  targetType: 'hq',
+                  damage: 5,
+                  friendly: false,
+                  result: ImpactResult.damaged,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      expect(drawn.first, isA<Tracer>());
+      expect((drawn.last as HitMark).at, const Position(50500, 50000, 0));
+    });
+
+    test('a hit on an HQ by a shooter inside its walls is at the shooter', () {
+      const inside = Position(50200, 50100, 0);
+      hear(_whole(units: [_unit('b-1', inside)]));
+      final drawn = hear(
+        const TickUpdate(
+          at: Duration(hours: 1, seconds: 1),
+          events: [
+            Attacked(
+              attackerId: 'b-1',
+              sectionId: 's-blue',
+              weapon: 'rifle',
+              hit: true,
+              impacts: [
+                Impact(
+                  targetId: 'hq-red',
+                  targetType: 'hq',
+                  damage: 5,
+                  friendly: false,
+                  result: ImpactResult.damaged,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      expect((drawn.last as HitMark).at, inside);
+    });
+
+    test('a hit on an HQ by an unseen shooter shows above its roof', () {
+      final drawn = hear(
+        const TickUpdate(
+          at: Duration(hours: 1, seconds: 1),
+          unseenHits: [
+            UnseenHit(
+              targetId: 'hq-red',
+              damage: 5,
+              result: ImpactResult.damaged,
+            ),
+          ],
+        ),
+      );
+      expect(drawn, const [
+        HitMark(at: _hqAt, result: ImpactResult.damaged, liftM: 13.2),
       ]);
     });
 
