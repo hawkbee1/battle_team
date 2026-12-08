@@ -22,6 +22,7 @@ void main() {
             'la_trinite',
             'vescles',
             'vieux',
+            'mesnil_au_grain',
           ]),
         );
         expect(ids, isNot(contains('valley')));
