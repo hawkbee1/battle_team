@@ -73,13 +73,17 @@ void main() {
       await tester.pump();
     }
 
-    Widget display({String? guild = 'The Owls', String? player = 'Toto'}) =>
-        ActiveUnitDisplay(
-          battleName: 'saint_lo_1km',
-          playerName: player,
-          guildName: guild,
-          panel: (child) => child,
-        );
+    Widget display({
+      String? guild = 'The Owls',
+      String? player = 'Toto',
+      void Function(Position at)? onCentre,
+    }) => ActiveUnitDisplay(
+      battleName: 'saint_lo_1km',
+      playerName: player,
+      guildName: guild,
+      onCentre: onCentre,
+      panel: (child) => child,
+    );
 
     group(ActiveUnitDisplay, () {
       testWidgets('shows the battle, the team, the player, the section, the '
@@ -132,6 +136,31 @@ void main() {
         expect(find.text('Scout'), findsOneWidget);
         expect(find.text('Stored'), findsOneWidget);
         expect(find.textContaining('Position'), findsNothing);
+      });
+
+      testWidgets('centres on the selected unit with its button', (
+        tester,
+      ) async {
+        final centred = <Position>[];
+        await pump(tester, display(onCentre: centred.add), select: 'u-1');
+
+        await tester.tap(find.byTooltip('Centre on Soldier'));
+
+        expect(centred, hasLength(1));
+        expect(centred.single.x, 505);
+        expect(centred.single.y, 60);
+      });
+
+      testWidgets('has no centre button without a unit on the field, or '
+          'without a callback', (tester) async {
+        await pump(tester, display(onCentre: (_) {}), select: 's-1');
+        expect(find.byIcon(Icons.my_location), findsNothing);
+
+        await pump(tester, display(onCentre: (_) {}));
+        expect(find.byIcon(Icons.my_location), findsNothing);
+
+        await pump(tester, display(), select: 'u-1');
+        expect(find.byIcon(Icons.my_location), findsNothing);
       });
 
       testWidgets('folds to its first line and the unit, and unfolds', (

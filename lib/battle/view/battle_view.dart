@@ -704,6 +704,7 @@ class _BattleViewState extends State<BattleView> {
                           battleName: widget.battleName,
                           playerName: widget.playerName,
                           guildName: widget.guildName,
+                          onCentre: _centreOn,
                           panel: _panel,
                         ),
                       ),

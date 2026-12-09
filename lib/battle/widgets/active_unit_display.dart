@@ -24,6 +24,7 @@ class ActiveUnitDisplay extends StatefulWidget {
     required this.panel,
     this.playerName,
     this.guildName,
+    this.onCentre,
     super.key,
   });
 
@@ -38,6 +39,11 @@ class ActiveUnitDisplay extends StatefulWidget {
 
   /// Wraps a child in the view's panel look.
   final Widget Function(Widget child) panel;
+
+  /// Looks at a place from above; the display offers its centre button, for
+  /// the selected unit's position, only for a unit on the field, and none
+  /// when this is null.
+  final void Function(Position at)? onCentre;
 
   @override
   State<ActiveUnitDisplay> createState() => _ActiveUnitDisplayState();
@@ -99,12 +105,37 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
               Text(section),
             if (guild != null) Text(l10n.activeUnitGuild(guild)),
             const SizedBox(height: 6),
-            Text(unitName, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    unitName,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                if (_centreAt(unit) case final at?)
+                  IconButton(
+                    tooltip: l10n.unitsCentreOn(unitName),
+                    icon: const Icon(Icons.my_location, size: 20),
+                    color: Colors.white70,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => widget.onCentre!(at),
+                  ),
+              ],
+            ),
             if (unit != null) ..._unit(l10n, state, unit),
           ],
         ],
       ),
     );
+  }
+
+  /// Where the centre button looks: the unit's position when it is on the
+  /// field, null when it has none or there is nothing to call.
+  Position? _centreAt(UnitView? unit) {
+    if (widget.onCentre == null || unit == null) return null;
+    final place = unit.private?.place;
+    return place == null || place == UnitPlace.deployed ? unit.position : null;
   }
 
   void _toggle() => setState(() => _open = !_open);
