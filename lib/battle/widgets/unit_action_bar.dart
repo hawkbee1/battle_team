@@ -24,11 +24,17 @@ import 'package:material_ui/material_ui.dart';
 /// (COMBAT-14); otherwise choosing an action puts the map in its aiming mode
 /// (`BattleCubit.chooseAction`). Storing is `StorageCubit`'s. Holds no rule:
 /// the cubits and `battle_client` answer. [wrap] lays the icons out in rows,
-/// for a phone.
+/// for a phone's menu, which [onChosen] closes.
 /// {@endtemplate}
 class UnitActionBar extends StatelessWidget {
   /// {@macro unit_action_bar}
-  const new({required this.unit, this.aim, this.wrap = false, super.key});
+  const new({
+    required this.unit,
+    this.aim,
+    this.wrap = false,
+    this.onChosen,
+    super.key,
+  });
 
   /// The selected unit, one of the section's.
   final UnitView unit;
@@ -38,6 +44,10 @@ class UnitActionBar extends StatelessWidget {
 
   /// Whether the icons wrap into rows instead of one line.
   final bool wrap;
+
+  /// Called once an action is chosen: a menu that holds the bar closes, to
+  /// leave the map free for the aim.
+  final VoidCallback? onChosen;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +65,10 @@ class UnitActionBar extends StatelessWidget {
                 UnitAction.view => state.viewMode is FirstPersonMode,
                 final action => state.aiming == action,
               },
-              onPressed: () => _press(context, slot.action),
+              onPressed: () {
+                _press(context, slot.action);
+                onChosen?.call();
+              },
             ),
         ];
         return Semantics(

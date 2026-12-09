@@ -49,7 +49,16 @@ class BattlePage extends StatefulWidget {
     this.worldBuilder = SceneBattleWorld.new,
     this.sceneBuilder = buildBattleScene,
     this.audioBuilder = buildBattleAudio,
+    this.playerName,
+    this.guildName,
   });
+
+  /// The player's name, which a phone shows; null when not known.
+  final String? playerName;
+
+  /// The name of the player's guild, which a phone shows; null when the
+  /// player has none.
+  final String? guildName;
 
   /// Loads a map from the assets.
   final Future<MapData> Function(AssetBundle bundle, String mapId) loadMap;
@@ -199,6 +208,9 @@ class _BattlePageState extends State<BattlePage> {
                 world: data.world,
                 sceneBuilder: widget.sceneBuilder,
                 bodies: data.bodies,
+                battleName: repository.mapId,
+                playerName: widget.playerName,
+                guildName: widget.guildName,
               ),
             ),
           ),

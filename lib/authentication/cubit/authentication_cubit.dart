@@ -23,11 +23,16 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
         AuthenticationState(
           status: repository.currentStatus,
           accountId: repository.accountId,
+          accountName: repository.accountName,
         ),
       ) {
     _changes = repository.status.listen(
       (status) => emit(
-        AuthenticationState(status: status, accountId: repository.accountId),
+        AuthenticationState(
+          status: status,
+          accountId: repository.accountId,
+          accountName: repository.accountName,
+        ),
       ),
     );
   }

@@ -93,6 +93,7 @@ void main() {
               BlocProvider<SettingsCubit>.value(value: realSettings()),
             ],
             child: BattleView(
+              battleName: 'saint_lo_1km',
               map: map,
               bodies: bodies,
               world: world,

@@ -1,5 +1,7 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/widgets/order_notice_text.dart';
+import 'package:battle_team/battle/widgets/unit_meter.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
 import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
@@ -32,13 +34,7 @@ class UnitCard extends StatelessWidget {
     final answers = [
       // The answer to an order of the selected unit, not to another unit's.
       if (notice != null && notice.unitId == unit.unitId)
-        switch (notice.refusal) {
-          null => l10n.battleOrderAccepted(l10n.battleOrderName(notice.order)),
-          final reason => l10n.battleOrderRefused(
-            l10n.battleOrderName(notice.order),
-            l10n.battleRefusal(reason),
-          ),
-        },
+        orderNoticeText(l10n, notice),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -48,7 +44,7 @@ class UnitCard extends StatelessWidget {
           l10n.unitTypeName(unit.unitType),
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        _Meter(
+        UnitMeter(
           label: l10n.unitCardHp(
             unit.hp.toStringAsFixed(0),
             unit.maxHp.toStringAsFixed(0),
@@ -56,7 +52,7 @@ class UnitCard extends StatelessWidget {
           value: unit.maxHp > 0 ? unit.hp / unit.maxHp : 0,
           color: const Color(0xFF9CBC7E),
         ),
-        _Meter(
+        UnitMeter(
           label: l10n.unitCardAp(
             ap == null ? '–' : formatAp(double.parse(ap.toStringAsFixed(1))),
             formatAp(max ?? 0),
@@ -70,33 +66,6 @@ class UnitCard extends StatelessWidget {
       ],
     );
   }
-}
-
-/// A label and a bar filled to [value], from 0 to 1.
-class _Meter extends StatelessWidget {
-  const new({required this.label, required this.value, required this.color});
-
-  final String label;
-  final double value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label),
-        LinearProgressIndicator(
-          value: value.clamp(0, 1),
-          color: color,
-          backgroundColor: Colors.white12,
-          minHeight: 6,
-          borderRadius: BorderRadius.circular(3),
-        ),
-      ],
-    ),
-  );
 }
 
 /// The orders of the unit that wait for its weapon, each with when it runs.

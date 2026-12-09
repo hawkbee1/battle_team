@@ -8,19 +8,25 @@ import 'package:battle_team/alerts/widgets/status_strip.dart';
 import 'package:battle_team/authentication/widgets/log_out_button.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/cubit/battle_entry_cubit.dart';
-import 'package:battle_team/battle/data/battle_repository.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
 import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/relic_pot.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/view/browser_context_menu.dart';
+import 'package:battle_team/battle/widgets/active_unit_display.dart';
 import 'package:battle_team/battle/widgets/aim_hint_label.dart';
+import 'package:battle_team/battle/widgets/battle_dialogs.dart';
+import 'package:battle_team/battle/widgets/open_battle_log.dart';
 import 'package:battle_team/battle/widgets/order_preview.dart';
+import 'package:battle_team/battle/widgets/phone_button.dart';
+import 'package:battle_team/battle/widgets/phone_menu.dart';
+import 'package:battle_team/battle/widgets/phone_order_status.dart';
 import 'package:battle_team/battle/widgets/place_menu_sheet.dart';
 import 'package:battle_team/battle/widgets/relic_pots.dart';
 import 'package:battle_team/battle/widgets/selected_unit_panel.dart';
 import 'package:battle_team/battle/widgets/side_panel.dart';
+import 'package:battle_team/battle/widgets/unit_action_bar.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
@@ -28,9 +34,6 @@ import 'package:battle_team/battle/world/battle_world.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
-import 'package:battle_team/battle_log/data/battle_log_repository.dart';
-import 'package:battle_team/battle_log/data/live_battle_log.dart';
-import 'package:battle_team/battle_log/view/battle_log_page.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
@@ -71,9 +74,13 @@ typedef BattleSceneBuilder = Widget Function(
 /// where it was. The world draws the same units from either.
 ///
 /// On a wide screen the panels float where there is room, with the toolbar
-/// along the right. On a phone they stack: the status, the units, the alerts
-/// and the relics at the top, one sheet at the bottom, over the toolbar, for
-/// the selected unit, the storage or the shop, and the help behind a button.
+/// along the right. On a phone the map has the screen, and three things on it:
+/// the active unit display at the top left (`ActiveUnitDisplay`), the settings
+/// button at the top right, which opens the menu (the units, the storage and
+/// the shop, the log, the settings, the help, the credits...), and the action
+/// button at the bottom right, which opens the selected unit's actions. What
+/// has to be read or confirmed, the aiming, an order to confirm, an alert,
+/// shows only while it lasts.
 /// {@endtemplate}
 class BattleView extends StatefulWidget {
   /// {@macro battle_view}
@@ -82,8 +89,20 @@ class BattleView extends StatefulWidget {
     required this.world,
     required this.sceneBuilder,
     required this.bodies,
+    required this.battleName,
+    this.playerName,
+    this.guildName,
     super.key,
   });
+
+  /// The battle's name, which a phone shows in its first line.
+  final String battleName;
+
+  /// The player's name; null while the account's is not known.
+  final String? playerName;
+
+  /// The name of the player's guild; null when the player has none.
+  final String? guildName;
 
   /// The battle's map.
   final MapData map;
@@ -112,6 +131,8 @@ class _BattleViewState extends State<BattleView> {
   final _frame = ValueNotifier<int>(0);
   final _focus = FocusNode();
   final _hidden = <_Overlay>{};
+  // What the phone's buttons have open: one at a time.
+  _PhoneSheet? _sheet;
   // Where the pointer is over the map: the cost of the aimed action there,
   // the state's hint, shows next to it.
   final _pointer = ValueNotifier<Offset?>(null);
@@ -377,6 +398,11 @@ class _BattleViewState extends State<BattleView> {
   /// a relic, as the action asks. With none, a tap on one of the section's
   /// units selects it and a tap on the ground gives no order (M7 Issue 17).
   void _tap(Offset at) {
+    // A tap on the map shuts what a phone's button opened, and does no more.
+    if (_sheet != null) {
+      setState(() => _sheet = null);
+      return;
+    }
     final cubit = context.read<BattleCubit>();
     final state = cubit.state;
     final hit = _pick(at);
@@ -577,10 +603,9 @@ class _BattleViewState extends State<BattleView> {
     ),
   );
 
-  Widget _selectedUnit({required bool compact}) => ValueListenableBuilder(
+  Widget _selectedUnit() => ValueListenableBuilder(
     valueListenable: _frame,
     builder: (context, _, _) => SelectedUnitPanel(
-      compact: compact,
       panel: _panel,
       aim: switch (_firstPerson) {
         final inside? => () => directionOf(inside.forward),
@@ -596,12 +621,7 @@ class _BattleViewState extends State<BattleView> {
     return Stack(
       children: [
         if (_shows(_Overlay.status))
-          Positioned(
-            left: 12,
-            top: 12,
-            right: 12,
-            child: _Header(help: help, compact: false),
-          ),
+          Positioned(left: 12, top: 12, right: 12, child: _Header(help: help)),
         if (_shows(_Overlay.units))
           Positioned(
             right: 12,
@@ -636,28 +656,29 @@ class _BattleViewState extends State<BattleView> {
             child: IgnorePointer(child: StatusStrip(builder: _panel)),
           ),
         if (_shows(_Overlay.unit))
-          Positioned(
-            left: 12,
-            bottom: 12,
-            child: _selectedUnit(compact: false),
-          ),
+          Positioned(left: 12, bottom: 12, child: _selectedUnit()),
       ],
     );
   }
 
-  /// A phone's overlays: the status, the side panel (units, storage and shop
-  /// under its tabs), the alerts and the relics stack at the top, and one
-  /// sheet at the bottom holds the selected unit, the full width and no
-  /// taller than half the screen.
+  /// Opens [sheet] on a phone, or shuts it when it is the one open.
+  void _toggleSheet(_PhoneSheet sheet) =>
+      setState(() => _sheet = _sheet == sheet ? null : sheet);
+
+  void _closeSheet() => setState(() => _sheet = null);
+
+  /// A phone's overlays: the active unit display at the top left, the settings
+  /// button at the top right, the action button at the bottom right, and,
+  /// while they last, the aiming, the alerts, the order to confirm and what
+  /// the buttons opened.
   Widget _compactOverlays(BuildContext context, String help) {
-    final screen = MediaQuery.sizeOf(context).height;
-    final maxSheet = screen * 0.45;
-    final sheet = _shows(_Overlay.unit)
-        ? ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: math.max(80, maxSheet)),
-            child: _selectedUnit(compact: true),
-          )
-        : null;
+    final l10n = context.l10n;
+    final size = MediaQuery.sizeOf(context);
+    final sheet = _sheet;
+    final aim = switch (_firstPerson) {
+      final inside? => () => directionOf(inside.forward),
+      null => null,
+    };
     return Stack(
       children: [
         Positioned(
@@ -667,33 +688,129 @@ class _BattleViewState extends State<BattleView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_shows(_Overlay.status)) _Header(help: help, compact: true),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 280),
+                        child: ActiveUnitDisplay(
+                          battleName: widget.battleName,
+                          playerName: widget.playerName,
+                          guildName: widget.guildName,
+                          panel: _panel,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  PhoneButton.icon(
+                    label: l10n.settingsOpen,
+                    icon: Icons.settings,
+                    pressed: sheet == _PhoneSheet.menu,
+                    onPressed: () => _toggleSheet(_PhoneSheet.menu),
+                  ),
+                ],
+              ),
               _aimBanner(help),
-              if (_shows(_Overlay.units))
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: _sidePanel(screen * 0.35),
-                ),
-              if (_shows(_Overlay.alerts)) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: AlertBanners(builder: _panel),
-                ),
-                IgnorePointer(child: StatusStrip(builder: _panel)),
-              ],
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: AlertBanners(builder: _panel),
+              ),
+              IgnorePointer(child: StatusStrip(builder: _panel)),
             ],
           ),
         ),
-        if (sheet != null)
-          Positioned(left: 12, right: 12, bottom: 12, child: sheet),
+        if (sheet == _PhoneSheet.menu)
+          Positioned(
+            top: 12 + PhoneButton.size + 8,
+            right: 12,
+            width: math.min(300, size.width - 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: size.height * 0.6),
+              child: PhoneMenu(
+                help: help,
+                credits: widget.map.spec.attribution,
+                panel: _panel,
+                onUnits: () => setState(() => _sheet = _PhoneSheet.units),
+                onSettings: () => unawaited(_openSettings()),
+                onClose: () {
+                  // Taking the units entry opens its own sheet.
+                  if (_sheet == _PhoneSheet.menu) _closeSheet();
+                },
+              ),
+            ),
+          ),
+        if (sheet == _PhoneSheet.units)
+          Positioned(
+            top: 12 + PhoneButton.size + 8,
+            left: 12,
+            right: 12,
+            child: _sidePanel(size.height * 0.5),
+          ),
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: 12,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: PhoneOrderStatus(panel: _panel),
+              ),
+              if (sheet == _PhoneSheet.actions)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _panel(
+                    BlocBuilder<BattleCubit, BattleState>(
+                      builder: (context, state) => switch (state.selected) {
+                        final unit? => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            UnitActionBar(
+                              unit: unit,
+                              aim: aim,
+                              wrap: true,
+                              onChosen: _closeSheet,
+                            ),
+                            Text(
+                              l10n.battlePhoneHint,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ],
+                        ),
+                        null => Text(l10n.battleActionsNoUnit),
+                      },
+                    ),
+                  ),
+                ),
+              PhoneButton.picture(
+                label: sheet == _PhoneSheet.actions
+                    ? l10n.battleActionsClose
+                    : l10n.battleActionsOpen,
+                asset: 'assets/icons/action.png',
+                pressed: sheet == _PhoneSheet.actions,
+                onPressed: () => _toggleSheet(_PhoneSheet.actions),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    // A phone's toolbar runs along the bottom, a desktop's or a browser's
-    // along the right.
+    // A phone has two buttons in its corners, a desktop or a browser the
+    // toolbar along the right.
     final media = MediaQuery.of(context);
     final compact = media.size.width < _compactWidth;
     final keys = context.select<SettingsCubit, KeyBindings>(
@@ -844,12 +961,12 @@ class _BattleViewState extends State<BattleView> {
             ),
             if (_firstPerson != null) const AimReticle(),
             // The overlays live in what the toolbar and the screen's edges
-            // (the clock, the gesture bar) leave free, so that none can cover
-            // one of its buttons or sit under the status bar.
+            // (the clock, the gesture bar) leave free, so that none can sit
+            // under the status bar or the gesture bar.
             Positioned.fill(
               child: Padding(
                 padding: EdgeInsets.only(
-                  bottom: compact ? _toolbarExtent + media.padding.bottom : 0,
+                  bottom: compact ? media.padding.bottom : 0,
                   right: compact ? 0 : _toolbarExtent,
                 ),
                 child: SafeArea(
@@ -860,23 +977,22 @@ class _BattleViewState extends State<BattleView> {
                 ),
               ),
             ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              left: compact ? 0 : null,
-              top: compact ? null : 0,
-              child: _Toolbar(
-                compact: compact,
-                hidden: _hidden,
-                onToggleOverlay: (overlay) => setState(
-                  () => _hidden.contains(overlay)
-                      ? _hidden.remove(overlay)
-                      : _hidden.add(overlay),
+            if (!compact)
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: _Toolbar(
+                  hidden: _hidden,
+                  onToggleOverlay: (overlay) => setState(
+                    () => _hidden.contains(overlay)
+                        ? _hidden.remove(overlay)
+                        : _hidden.add(overlay),
+                  ),
+                  credits: widget.map.spec.attribution,
+                  onSettings: _openSettings,
                 ),
-                credits: widget.map.spec.attribution,
-                onSettings: _openSettings,
               ),
-            ),
           ],
         ),
       ),
@@ -884,14 +1000,11 @@ class _BattleViewState extends State<BattleView> {
   }
 }
 
-/// Where the player stands and the help: beside each other on a wide screen;
-/// on a phone the help is behind a button, in a dialog, since a paragraph
-/// squeezed next to the status reads one word a line.
+/// Where the player stands and the help, beside each other.
 class _Header extends StatelessWidget {
-  const new({required this.help, required this.compact});
+  const new({required this.help});
 
   final String help;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -910,8 +1023,7 @@ class _Header extends StatelessWidget {
     );
     // The battle's log (M7.18, decision 249): the whole log once it has
     // ended, the section's so far, cut to what it learned, while it runs.
-    final battleId = state.battleId;
-    final status = battleId == null
+    final status = state.battleId == null
         ? text
         : Column(
             mainAxisSize: MainAxisSize.min,
@@ -920,49 +1032,12 @@ class _Header extends StatelessWidget {
               text,
               const SizedBox(height: 8),
               FilledButton.tonalIcon(
-                onPressed: () => Navigator.of(context).push(
-                  state.ended || section == null
-                      ? BattleLogPage.route(battleId)
-                      : BattleLogPage.liveRoute(
-                          LiveBattleLog(
-                            battleId: battleId,
-                            sectionId: section,
-                            page: context.read<BattleRepository>().requestLog,
-                            repository: context.read<BattleLogRepository>(),
-                          ),
-                        ),
-                ),
+                onPressed: () => openBattleLog(context, state),
                 icon: const Icon(Icons.receipt_long),
                 label: Text(l10n.battleLogOpen),
               ),
             ],
           );
-    if (compact) {
-      return _Panel(
-        child: Row(
-          children: [
-            Expanded(child: status),
-            IconButton(
-              tooltip: l10n.battleHelpShow,
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: Text(l10n.battleHelpShow),
-                  content: Text(help),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(l10n.battleHelpClose),
-                    ),
-                  ],
-                ),
-              ),
-              icon: const Icon(Icons.help_outline, color: Colors.white),
-            ),
-          ],
-        ),
-      );
-    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1044,6 +1119,11 @@ class _RelicPots extends StatelessWidget {
   }
 }
 
+/// What a phone's buttons open, one at a time: the menu of the settings
+/// button, the units panel the menu leads to, the actions of the action
+/// button.
+enum _PhoneSheet { menu, units, actions }
+
 /// The overlays the toolbar masks, one button each.
 enum _Overlay {
   status(Icons.info),
@@ -1065,18 +1145,15 @@ enum _Overlay {
 
 /// The toolbar: masks or shows each overlay, the map's credits (its data is
 /// under licences that ask for an attribution, Q-MAP-22), the switch to
-/// another battle and the log-out (M7 Issue 12). Along the bottom of a phone,
-/// along the right of a desktop or a browser.
+/// another battle and the log-out (M7 Issue 12). Along the right of a desktop
+/// or a browser; a phone's menu holds the same.
 class _Toolbar extends StatelessWidget {
   const new({
-    required this.compact,
     required this.hidden,
     required this.onToggleOverlay,
     required this.credits,
     required this.onSettings,
   });
-
-  final bool compact;
 
   /// The overlays masked now.
   final Set<_Overlay> hidden;
@@ -1107,19 +1184,7 @@ class _Toolbar extends StatelessWidget {
         ),
       IconButton(
         tooltip: l10n.battleCredits,
-        onPressed: () => showDialog<void>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l10n.battleCredits),
-            content: SingleChildScrollView(child: Text(credits.join('\n\n'))),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.battleCreditsClose),
-              ),
-            ],
-          ),
-        ),
+        onPressed: () => unawaited(showCreditsDialog(context, credits)),
         icon: const Icon(Icons.info_outline),
       ),
       IconButton(
@@ -1140,13 +1205,7 @@ class _Toolbar extends StatelessWidget {
         child: IconTheme.merge(
           data: const IconThemeData(color: Colors.white),
           child: SingleChildScrollView(
-            scrollDirection: compact ? Axis.horizontal : Axis.vertical,
-            child: compact
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: buttons,
-                  )
-                : Column(mainAxisSize: MainAxisSize.min, children: buttons),
+            child: Column(mainAxisSize: MainAxisSize.min, children: buttons),
           ),
         ),
       ),

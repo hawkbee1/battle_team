@@ -1338,5 +1338,96 @@
         "type": "String"
       }
     }
+  },
+  "activeUnitBattleTeam": "{battle} - {team}",
+  "@activeUnitBattleTeam": {
+    "description": "The battle and the team, in the active unit display",
+    "placeholders": {
+      "battle": {
+        "type": "String"
+      },
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "activeUnitPlayerSection": "{player} - {section}",
+  "@activeUnitPlayerSection": {
+    "description": "The player and the section, in the active unit display",
+    "placeholders": {
+      "player": {
+        "type": "String"
+      },
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "activeUnitGuild": "Guild: {guild}",
+  "@activeUnitGuild": {
+    "description": "The player's guild, in the active unit display",
+    "placeholders": {
+      "guild": {
+        "type": "String"
+      }
+    }
+  },
+  "activeUnitNone": "No unit selected",
+  "@activeUnitNone": {
+    "description": "The active unit display, while no unit is selected"
+  },
+  "activeUnitPosition": "Position {x}, {y}",
+  "@activeUnitPosition": {
+    "description": "Where the selected unit stands, in metres east and south of the map's corner",
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "activeUnitPlace": "{place, select, carried{Carried by a transport} stored{Stored} prisoner{Prisoner} other{Not on the field}}",
+  "@activeUnitPlace": {
+    "description": "Where a selected unit that is not on the field is",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "activeUnitMorale": "Morale {morale} / 100",
+  "@activeUnitMorale": {
+    "description": "The morale of the selected unit",
+    "placeholders": {
+      "morale": {
+        "type": "String"
+      }
+    }
+  },
+  "activeUnitCollapse": "Collapse the active unit",
+  "@activeUnitCollapse": {
+    "description": "Folds the active unit display"
+  },
+  "activeUnitExpand": "Expand the active unit",
+  "@activeUnitExpand": {
+    "description": "Unfolds the active unit display"
+  },
+  "battleActionsOpen": "Actions",
+  "@battleActionsOpen": {
+    "description": "The phone's button that opens the actions of the selected unit"
+  },
+  "battleActionsClose": "Close the actions",
+  "@battleActionsClose": {
+    "description": "The phone's button that closes the actions"
+  },
+  "battleActionsNoUnit": "Tap one of your units to select it",
+  "@battleActionsNoUnit": {
+    "description": "The phone's action menu while no unit is selected"
+  },
+  "battleMenuUnits": "Units, storage and shop",
+  "@battleMenuUnits": {
+    "description": "The settings menu's entry for the side panel"
   }
 }

@@ -53,7 +53,6 @@ void main() {
       SectionView? view,
       String select = 'u-1',
       Locale? locale,
-      bool compact = false,
       Direction Function()? aim,
     }) async {
       host = FakeHost(view: view ?? _view());
@@ -80,11 +79,7 @@ void main() {
                   BlocProvider<StorageCubit>.value(value: storage),
                 ],
                 child: SingleChildScrollView(
-                  child: SelectedUnitPanel(
-                    compact: compact,
-                    aim: aim,
-                    panel: (child) => child,
-                  ),
+                  child: SelectedUnitPanel(aim: aim, panel: (child) => child),
                 ),
               ),
             ),
@@ -398,17 +393,6 @@ void main() {
       expect(find.text('PV 100 / 100'), findsOneWidget);
     });
 
-    testWidgets('M7.17 on a phone the bar wraps under the card, with the '
-        'reminder of the long press', (tester) async {
-      await pump(tester, compact: true);
-
-      expect(find.byType(Wrap), findsWidgets);
-      expect(
-        find.text('Long press on the map: the actions at that place'),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('M7.17 a pound shows its preview: the place, the cost and '
         'the zone it hits; Confirm sends the one shot', (tester) async {
       await pump(tester, select: 'g-1');
@@ -507,18 +491,6 @@ void main() {
         find.textContaining(RegExp('Yours in (19|20) min')),
         findsOneWidget,
       );
-    });
-
-    testWidgets('M7.17 on a phone the preview shows in the sheet', (
-      tester,
-    ) async {
-      await pump(tester, select: 'g-1', compact: true);
-      await press(tester, 'Pound');
-      await cubit.aimAt(AimPoint(place: Position.metres(600, 100, 0)));
-      await tester.pump();
-
-      expect(find.text('Pound this place'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Confirm'), findsOneWidget);
     });
 
     testWidgets('UNIT-34 an observation only wants confirming', (tester) async {

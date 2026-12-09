@@ -296,6 +296,16 @@ class BattleState extends Equatable {
   /// The selected unit, while the section sees it.
   UnitView? get selected => units[selectedId];
 
+  /// Whether the selected unit has a move or an order to confirm, or an
+  /// arrival to read about.
+  bool get hasPendingOrder {
+    final id = selectedId;
+    if (id == null) return false;
+    return pendingMove?.unitId == id ||
+        arrivalNote?.unitId == id ||
+        pendingAction?.unitId == id;
+  }
+
   /// The target, while the section sees it on the field.
   UnitView? get target => switch (units[targetId]) {
     final unit? when unit.position != null => unit,

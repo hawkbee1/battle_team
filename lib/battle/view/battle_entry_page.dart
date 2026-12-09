@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:battle_team/authentication/cubit/authentication_cubit.dart';
 import 'package:battle_team/authentication/widgets/log_out_button.dart';
 import 'package:battle_team/battle/cubit/battle_entry_cubit.dart';
 import 'package:battle_team/battle/data/battle_locator.dart';
@@ -11,7 +12,9 @@ import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-Widget _battlePage(BuildContext context) => const BattlePage();
+Widget _battlePage(BuildContext context) => BattlePage(
+  playerName: context.read<AuthenticationCubit>().state.accountName,
+);
 
 /// Every map is available: the list of the app's maps is not known.
 bool _anyMap(String mapId) => true;

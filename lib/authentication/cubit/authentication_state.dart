@@ -5,7 +5,7 @@ part of 'authentication_cubit.dart';
 /// {@endtemplate}
 final class AuthenticationState extends Equatable {
   /// {@macro authentication_state}
-  const new({required this.status, this.accountId});
+  const new({required this.status, this.accountId, this.accountName});
 
   /// Whether an account is signed in.
   final AuthenticationStatus status;
@@ -13,6 +13,9 @@ final class AuthenticationState extends Equatable {
   /// The signed-in account's ID; null unless [status] is authenticated.
   final String? accountId;
 
+  /// The signed-in account's name; null unless [status] is authenticated.
+  final String? accountName;
+
   @override
-  List<Object?> get props => [status, accountId];
+  List<Object?> get props => [status, accountId, accountName];
 }

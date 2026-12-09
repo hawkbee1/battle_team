@@ -49,12 +49,16 @@ class AuthenticationRepository {
   final _changes = StreamController<AuthenticationStatus>.broadcast();
   AuthenticationStatus _status = AuthenticationStatus.unknown;
   String? _accountId;
+  String? _accountName;
 
   /// Whether an account is signed in now.
   AuthenticationStatus get currentStatus => _status;
 
   /// The ID of the signed-in account, null when none is.
   String? get accountId => _accountId;
+
+  /// The name of the signed-in account, null when none is.
+  String? get accountName => _accountName;
 
   /// Each change of the status, from the next one on.
   Stream<AuthenticationStatus> get status => _changes.stream;
@@ -116,7 +120,7 @@ class AuthenticationRepository {
     if (account == null) {
       _set(AuthenticationStatus.unauthenticated, null);
     } else {
-      _set(AuthenticationStatus.authenticated, account.id);
+      _set(AuthenticationStatus.authenticated, account.id, account.name);
     }
   }
 
@@ -160,8 +164,13 @@ class AuthenticationRepository {
     });
   }
 
-  void _set(AuthenticationStatus status, String? accountId) {
+  void _set(
+    AuthenticationStatus status,
+    String? accountId, [
+    String? accountName,
+  ]) {
     _accountId = accountId;
+    _accountName = accountName;
     if (status == _status) return;
     _status = status;
     _changes.add(status);

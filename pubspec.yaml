@@ -51,6 +51,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/licenses/poppins/
+    # The pictures of the buttons a phone's battle screen carries.
+    - assets/icons/
     - assets/3d_models/
     # The battle's sounds, synthesized by tool/sounds/generate_sounds.dart.
     - assets/sounds/

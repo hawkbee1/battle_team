@@ -12,6 +12,7 @@ import 'package:battle_team/battle/data/unit_bodies.dart';
 import 'package:battle_team/battle/orders/action_bar.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:battle_team/battle/widgets/phone_order_status.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
@@ -143,6 +144,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     map = await loadMapAsset(rootBundle, 'saint_lo_1km');
     bodies = await loadUnitBodies(rootBundle);
+    registerFallbackValue(Direction.of(1, 0, 0));
     registerFallbackValue(const Position(0, 0, 0));
     registerFallbackValue(blueCommander);
     registerFallbackValue(UnitAction.move);
@@ -236,6 +238,7 @@ void main() {
                       BlocProvider<BattleEntryCubit>.value(value: entry),
                   ],
                   child: BattleView(
+                    battleName: 'saint_lo_1km',
                     map: map,
                     bodies: unitBodies ?? bodies,
                     world: world,
@@ -437,22 +440,16 @@ void main() {
       expect(find.text('Units'), findsNothing);
     });
 
-    testWidgets('the toolbar is at the bottom on a phone, on the right on '
-        'a desktop, and the overlays stay clear of it', (tester) async {
+    testWidgets('the toolbar is on the right of a wide screen, and the '
+        'overlays stay clear of it', (tester) async {
       await pump(tester);
       final size = tester.getSize(find.byType(BattleView));
       final credits = tester.getRect(find.byTooltip('Credits'));
       final header = tester.getRect(find.textContaining('Drag to pan'));
-      // The test surface is wide: the toolbar is on the right.
       expect(credits.left, greaterThan(size.width - 80));
       expect(header.right, lessThanOrEqualTo(size.width - 56));
-
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pump();
-      final phoneCredits = tester.getRect(find.byTooltip('Credits'));
-      expect(phoneCredits.top, greaterThan(800 - 80));
+      // The phone's buttons are not there.
+      expect(find.byTooltip('Actions'), findsNothing);
     });
 
     group('with the keys the player chose', () {
@@ -507,23 +504,148 @@ void main() {
 
     group('on a phone', () {
       // A tall screen with a status bar and a gesture bar.
-      Future<void> pumpPhone(WidgetTester tester, {Locale? locale}) async {
+      Future<void> pumpPhone(
+        WidgetTester tester, {
+        Locale? locale,
+        AuthenticationCubit? authentication,
+        BattleEntryCubit? entry,
+        BattleLogRepository? logs,
+      }) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1;
         tester.view.padding = const FakeViewPadding(top: 24, bottom: 40);
         addTearDown(tester.view.reset);
-        await pump(tester, locale: locale);
+        await pump(
+          tester,
+          locale: locale,
+          authentication: authentication,
+          entry: entry,
+          logs: logs,
+        );
       }
 
-      testWidgets('the help is behind a button, in a dialog', (tester) async {
+      testWidgets('shows the map, the active unit display at the top left, '
+          'the settings button at the top right and the action button at '
+          'the bottom right, and nothing else', (tester) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        cubit.slots = _slots;
         await pumpPhone(tester);
-        expect(find.textContaining('In battle'), findsOneWidget);
-        expect(find.textContaining('Drag to pan'), findsNothing);
-        // Nothing sits under the status bar.
-        final header = tester.getRect(find.textContaining('In battle'));
-        expect(header.top, greaterThanOrEqualTo(24));
 
-        await tester.tap(find.byTooltip('Help'));
+        final display = tester.getRect(find.text('saint_lo_1km - blue'));
+        final settings = tester.getRect(find.byTooltip('Settings'));
+        final actions = tester.getRect(find.byTooltip('Actions'));
+        // Under the status bar, over the gesture bar, 12 px from the edge.
+        expect(display.top, greaterThanOrEqualTo(24));
+        expect(display.left, lessThan(60));
+        expect(settings.size, const Size.square(56));
+        expect(settings.right, 400 - 12);
+        expect(settings.top, greaterThanOrEqualTo(24));
+        expect(actions.size, const Size.square(56));
+        expect(actions.right, 400 - 12);
+        expect(actions.bottom, lessThanOrEqualTo(800 - 40));
+        // None of the wide screen's overlays.
+        expect(find.byTooltip('Credits'), findsNothing);
+        expect(find.byTooltip('Unit view'), findsNothing);
+        expect(find.text('Units'), findsNothing);
+        expect(find.textContaining('In battle'), findsNothing);
+        expect(find.textContaining('Drag to pan'), findsNothing);
+      });
+
+      testWidgets('the active unit display shows the selected unit', (
+        tester,
+      ) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        await pumpPhone(tester);
+
+        expect(find.text('Commander'), findsOneWidget);
+        expect(find.text('HP 200 / 200'), findsOneWidget);
+        expect(find.text('Position 1000 m, 1000 m'), findsOneWidget);
+        expect(find.text('Morale 100 / 100'), findsOneWidget);
+      });
+
+      testWidgets('the action button opens the actions above it; choosing '
+          'one closes them and aims it', (tester) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        cubit.slots = _slots;
+        await pumpPhone(tester);
+        expect(find.byTooltip('Unit view'), findsNothing);
+
+        await tester.tap(find.byTooltip('Actions'));
+        await tester.pump();
+        final view = tester.getRect(find.byTooltip('Unit view'));
+        expect(
+          view.bottom,
+          lessThan(tester.getRect(find.byTooltip('Close the actions')).top),
+        );
+        expect(
+          find.text('Long press on the map: the actions at that place'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byTooltip('Move'));
+        await tester.pump();
+        verify(() => cubit.chooseAction(UnitAction.move)).called(1);
+        expect(find.byTooltip('Unit view'), findsNothing);
+        expect(find.byTooltip('Actions'), findsOneWidget);
+      });
+
+      testWidgets('the actions say to select a unit while none is', (
+        tester,
+      ) async {
+        when(() => cubit.state).thenReturn(_playing);
+        await pumpPhone(tester);
+
+        await tester.tap(find.byTooltip('Actions'));
+        await tester.pump();
+        expect(find.text('Tap one of your units to select it'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Close the actions'));
+        await tester.pump();
+        expect(find.text('Tap one of your units to select it'), findsNothing);
+      });
+
+      testWidgets('a tap on the map closes what a button opened, and gives '
+          'no order', (tester) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        cubit.slots = _slots;
+        await pumpPhone(tester);
+        await tester.tap(find.byTooltip('Actions'));
+        await tester.pump();
+
+        await tester.tapAt(const Offset(200, 400));
+        await tester.pump();
+
+        expect(find.byTooltip('Unit view'), findsNothing);
+        verifyNever(() => cubit.select(any()));
+      });
+
+      testWidgets('the settings button opens the menu; each entry opens '
+          'its own, and the menu closes', (tester) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        await pumpPhone(tester);
+
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pump();
+        expect(find.text('Units, storage and shop'), findsOneWidget);
+        expect(find.text('Credits'), findsOneWidget);
+        expect(find.text('Switch battle'), findsOneWidget);
+        expect(find.text('Log out'), findsOneWidget);
+
+        await tester.tap(find.text('Settings').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsPage), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(find.text('Credits'), findsNothing);
+      });
+
+      testWidgets('the menu holds the help, in a dialog', (tester) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        await pumpPhone(tester);
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pump();
+
+        await tester.tap(find.text('Help'));
         await tester.pumpAndSettle();
         expect(find.textContaining('Drag to pan'), findsOneWidget);
 
@@ -532,42 +654,55 @@ void main() {
         expect(find.textContaining('Drag to pan'), findsNothing);
       });
 
-      testWidgets('the help button is in French too', (tester) async {
-        await pumpPhone(tester, locale: const Locale('fr'));
-        await tester.tap(find.byTooltip('Aide'));
+      testWidgets('the menu holds the credits', (tester) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        await pumpPhone(tester);
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pump();
+
+        await tester.tap(find.text('Credits'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Glisser pour déplacer'), findsOneWidget);
-        await tester.tap(find.text('Fermer'));
-        await tester.pumpAndSettle();
-        expect(find.textContaining('Glisser pour déplacer'), findsNothing);
+        expect(find.textContaining(map.spec.attribution.first), findsOneWidget);
       });
 
-      testWidgets(
-        'the selected unit spans the width over the toolbar, its action bar '
-        'under its card, clear of the gesture bar',
-        (tester) async {
-          when(() => cubit.state).thenReturn(_fromAbove);
-          cubit.slots = _slots;
-          await pumpPhone(tester);
+      testWidgets('the menu switches battle and logs out', (tester) async {
+        final authentication = MockAuthenticationCubit();
+        whenListen(
+          authentication,
+          const Stream<AuthenticationState>.empty(),
+          initialState: const AuthenticationState(
+            status: AuthenticationStatus.authenticated,
+            accountId: 'a-1',
+          ),
+        );
+        when(() => authentication.logOut(onFailure: any(named: 'onFailure')))
+            .thenAnswer((_) async {});
+        final entry = MockBattleEntryCubit();
+        whenListen(
+          entry,
+          const Stream<BattleEntryState>.empty(),
+          initialState: const BattleEntryLocating(),
+        );
+        when(entry.choose).thenAnswer((_) async {});
+        when(() => cubit.state).thenReturn(_fromAbove);
+        await pumpPhone(tester, authentication: authentication, entry: entry);
 
-          final view = tester.getRect(find.byTooltip('Unit view'));
-          final unit = tester.getRect(find.text('HP 200 / 200'));
-          final units = tester.getRect(find.text('Units'));
-          // Above the toolbar (56) and the gesture bar (40).
-          expect(view.bottom, lessThanOrEqualTo(800 - 56 - 40));
-          expect(view.top, greaterThan(unit.bottom));
-          // Under the units, which stack at the top.
-          expect(units.bottom, lessThan(unit.top));
-          // The reminder of the long press is there, on a phone.
-          expect(
-            find.text('Long press on the map: the actions at that place'),
-            findsOneWidget,
-          );
-        },
-      );
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pump();
+        await tester.tap(find.text('Switch battle'));
+        await tester.pump();
+        verify(entry.choose).called(1);
 
-      testWidgets('the side panel stacks at the top with its tabs, the unit '
-          'panel stays in the sheet at the bottom', (tester) async {
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pump();
+        await tester.tap(find.text('Log out'));
+        await tester.pump();
+        verify(() => authentication.logOut(onFailure: any(named: 'onFailure')))
+            .called(1);
+      });
+
+      testWidgets('the menu opens the units, the storage and the shop under '
+          'their tabs, and the buttons stay', (tester) async {
         when(() => cubit.state).thenReturn(_fromAbove);
         cubit.slots = _slots;
         await pumpPhone(tester);
@@ -592,26 +727,115 @@ void main() {
         );
         await tester.runAsync(pumpEventQueue);
         await tester.pump();
-        expect(find.byTooltip('Unit view'), findsOneWidget);
-        // The tab bar is at the top, over the unit's sheet.
-        final tabs = tester.getRect(find.widgetWithText(Tab, 'Units (1/5)'));
-        expect(tabs.bottom, lessThan(400));
+
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pump();
+        await tester.tap(find.text('Units, storage and shop'));
+        await tester.pump();
+        expect(find.widgetWithText(Tab, 'Units (1/5)'), findsOneWidget);
+        expect(find.byTooltip('Settings'), findsOneWidget);
+        expect(find.byTooltip('Actions'), findsOneWidget);
 
         await tester.tap(find.text('Storage (1/10)'));
         await tester.pump();
         final deploy = tester.getRect(find.text('Deploy'));
-        // No taller than a third of the screen, from the top.
-        expect(deploy.bottom, lessThan(800 * 0.45));
-        // The unit's sheet is still there.
-        expect(find.byTooltip('Unit view'), findsOneWidget);
+        expect(deploy.bottom, lessThan(800 * 0.7));
 
-        // The shop takes the same panel.
         await tester.tap(find.text('Shop'));
         await tester.pump();
-        final shop = tester.getRect(find.text('Waiting for the host’s list…'));
-        expect(shop.bottom, lessThan(800 * 0.45));
         expect(find.text('Deploy'), findsNothing);
-        expect(find.byTooltip('Unit view'), findsOneWidget);
+        expect(find.text('Waiting for the host’s list…'), findsOneWidget);
+      });
+
+      testWidgets('the menu opens the battle log', (tester) async {
+        final logs = MockBattleLogRepository();
+        when(() => cubit.state)
+            .thenReturn(_fromAbove.copyWith(battleId: () => 'b-1'));
+        await pumpPhone(tester, logs: logs);
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pump();
+
+        expect(find.text('Battle log'), findsOneWidget);
+      });
+
+      testWidgets("from a unit's eyes the actions fire along the reticle", (
+        tester,
+      ) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        when(() => cubit.fireAimed(any())).thenAnswer((_) async {});
+        cubit.slots = _slots;
+        await pumpPhone(tester);
+        await show(tester, _fromCommander);
+
+        await tester.tap(find.byTooltip('Actions'));
+        await tester.pump();
+        await tester.tap(find.byTooltip('Fire'));
+        await tester.pump();
+
+        verify(() => cubit.fireAimed(any())).called(1);
+      });
+
+      testWidgets('the menu opens the log of an ended battle', (tester) async {
+        final logs = MockBattleLogRepository();
+        when(() => logs.read('b-1'))
+            .thenAnswer((_) async => (sectionId: 's-1', lines: <LogLine>[]));
+        when(
+          () => cubit.state,
+        ).thenReturn(_fromAbove.copyWith(ended: true, battleId: () => 'b-1'));
+        await pumpPhone(tester, logs: logs);
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pump();
+        await tester.tap(find.text('Battle log'));
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+
+        expect(find.byType(BattleLogPage), findsOneWidget);
+      });
+
+      testWidgets('shows the arrival note of the selected unit only', (
+        tester,
+      ) async {
+        const note = ArrivalNote(
+          unitId: 's-2',
+          expected: Duration(minutes: 1),
+          host: Duration(minutes: 2),
+        );
+        when(() => cubit.state)
+            .thenReturn(_fromAbove.copyWith(arrivalNote: () => note));
+        await pumpPhone(tester);
+        Finder texts() => find.descendant(
+          of: find.byType(PhoneOrderStatus),
+          matching: find.byType(Text),
+        );
+        expect(texts(), findsNothing);
+
+        when(() => cubit.state).thenReturn(
+          _fromAbove.copyWith(
+            arrivalNote: () => const ArrivalNote(
+              unitId: 'c-1',
+              expected: Duration(minutes: 1),
+              host: Duration(minutes: 2),
+            ),
+          ),
+        );
+        await show(tester, cubit.state);
+        expect(texts(), findsWidgets);
+      });
+
+      testWidgets('is in French too', (tester) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        await pumpPhone(tester, locale: const Locale('fr'));
+
+        expect(find.byTooltip('Actions'), findsOneWidget);
+        expect(find.byTooltip('Paramètres'), findsOneWidget);
+        expect(find.text('Moral 100 / 100'), findsOneWidget);
+        await tester.tap(find.byTooltip('Paramètres'));
+        await tester.pump();
+        expect(find.text('Unités, stockage et boutique'), findsOneWidget);
+        await tester.tap(find.text('Aide'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Glisser pour déplacer'), findsOneWidget);
       });
     });
 
@@ -1687,6 +1911,7 @@ void main() {
                 BlocProvider<SettingsCubit>.value(value: realSettings()),
               ],
               child: BattleView(
+                battleName: 'saint_lo_1km',
                 map: map,
                 bodies: bodies,
                 world: world,

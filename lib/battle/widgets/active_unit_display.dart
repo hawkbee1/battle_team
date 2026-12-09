@@ -1,0 +1,152 @@
+import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/widgets/unit_meter.dart';
+import 'package:battle_team/battle/widgets/wait_format.dart';
+import 'package:battle_team/l10n/l10n.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// {@template active_unit_display}
+/// What a phone shows of the player and of the selected unit, in the top left
+/// corner, and can fold: the battle and the team, the player and the section,
+/// the guild when the player has one, then the selected unit with its place
+/// on the map (or whether it is stored, carried or a prisoner), its HP, its AP
+/// and its morale. Folded, it keeps the first line and the unit's type.
+///
+/// Holds no rule: it shows what the section's view says, and only of the
+/// section's own unit (decision 237). [panel] puts a child in the view's panel
+/// look.
+/// {@endtemplate}
+class ActiveUnitDisplay extends StatefulWidget {
+  /// {@macro active_unit_display}
+  const new({
+    required this.battleName,
+    required this.panel,
+    this.playerName,
+    this.guildName,
+    super.key,
+  });
+
+  /// The battle's name.
+  final String battleName;
+
+  /// The player's name; null when the account's is not known.
+  final String? playerName;
+
+  /// The name of the player's guild; null when the player has none.
+  final String? guildName;
+
+  /// Wraps a child in the view's panel look.
+  final Widget Function(Widget child) panel;
+
+  @override
+  State<ActiveUnitDisplay> createState() => _ActiveUnitDisplayState();
+}
+
+class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
+  bool _open = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final state = context.watch<BattleCubit>().state;
+    final unit = state.selected;
+    final team = state.team;
+    final section = state.sectionId;
+    final player = widget.playerName;
+    final guild = widget.guildName;
+    final heading = Text(
+      team == null
+          ? widget.battleName
+          : l10n.activeUnitBattleTeam(widget.battleName, team),
+      style: const TextStyle(fontWeight: FontWeight.bold),
+    );
+    final unitName = unit == null
+        ? l10n.activeUnitNone
+        : l10n.unitTypeName(unit.unitType);
+    return widget.panel(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            label: _open ? l10n.activeUnitCollapse : l10n.activeUnitExpand,
+            excludeSemantics: true,
+            onTap: _toggle,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _toggle,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: heading),
+                  const SizedBox(width: 4),
+                  Icon(
+                    _open ? Icons.expand_less : Icons.expand_more,
+                    size: 20,
+                    color: Colors.white70,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (!_open) Text(unitName),
+          if (_open) ...[
+            if (player != null && section != null)
+              Text(l10n.activeUnitPlayerSection(player, section))
+            else if (section != null)
+              Text(section),
+            if (guild != null) Text(l10n.activeUnitGuild(guild)),
+            const SizedBox(height: 6),
+            Text(unitName, style: const TextStyle(fontWeight: FontWeight.bold)),
+            if (unit != null) ..._unit(l10n, state, unit),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _toggle() => setState(() => _open = !_open);
+
+  List<Widget> _unit(AppLocalizations l10n, BattleState state, UnitView unit) {
+    final ap = state.ap[unit.unitId];
+    final apMax = unit.private?.ap.max;
+    final morale = unit.private?.morale;
+    return [
+      Text(_where(l10n, unit)),
+      UnitMeter(
+        label: l10n.unitCardHp(
+          unit.hp.toStringAsFixed(0),
+          unit.maxHp.toStringAsFixed(0),
+        ),
+        value: unit.maxHp > 0 ? unit.hp / unit.maxHp : 0,
+        color: const Color(0xFF9CBC7E),
+      ),
+      UnitMeter(
+        label: l10n.unitCardAp(
+          ap == null ? '–' : formatAp(double.parse(ap.toStringAsFixed(1))),
+          formatAp(apMax ?? 0),
+        ),
+        value: ap == null || apMax == null || apMax <= 0 ? 0 : ap / apMax,
+        color: const Color(0xFF82AEE8),
+      ),
+      if (morale != null)
+        UnitMeter(
+          label: l10n.activeUnitMorale(morale.toStringAsFixed(0)),
+          value: morale / 100,
+          color: const Color(0xFFE0B25A),
+        ),
+    ];
+  }
+
+  /// Where the unit is: its coordinates on the map, or why it has none.
+  String _where(AppLocalizations l10n, UnitView unit) {
+    final place = unit.private?.place;
+    final at = unit.position;
+    if (at != null && (place == null || place == UnitPlace.deployed)) {
+      return l10n.activeUnitPosition('${at.x.round()} m', '${at.y.round()} m');
+    }
+    return l10n.activeUnitPlace(place?.name ?? 'other');
+  }
+}

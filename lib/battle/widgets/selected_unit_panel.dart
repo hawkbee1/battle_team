@@ -1,23 +1,20 @@
-import 'dart:async';
-
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
-import 'package:battle_team/battle/widgets/move_panel.dart';
-import 'package:battle_team/battle/widgets/order_preview.dart';
+import 'package:battle_team/battle/widgets/order_notice_text.dart';
+import 'package:battle_team/battle/widgets/pending_order.dart';
 import 'package:battle_team/battle/widgets/unit_action_bar.dart';
 import 'package:battle_team/battle/widgets/unit_card.dart';
-import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template selected_unit_panel}
-/// The selected own unit, as the approved mockups of M7 Issue 17 draw it: a
-/// short card (HP, AP, weapon, the orders that wait for the weapon), the bar of
-/// its own actions as icons, and, above them, the preview to confirm of the
-/// move or the order the player prepared. On a phone one sheet holds them all
-/// and scrolls inside the height it is given, with a reminder of the long
-/// press. With no unit selected it holds only the host's answer to the last
+/// The selected own unit on a wide screen, as the approved mockups of M7
+/// Issue 17 draw it: a short card (HP, AP, weapon, the orders that wait for
+/// the weapon), the bar of its own actions as icons, and, above them, the
+/// preview to confirm of the move or the order the player prepared. (A phone
+/// shows them apart: `ActiveUnitDisplay`, the action menu, `PendingOrder`.)
+/// With no unit selected it holds only the host's answer to the last
 /// order that was not a unit's (the HQ's move).
 ///
 /// [panel] puts a child in the view's panel look; [aim] is the direction the
@@ -27,15 +24,7 @@ import 'package:material_ui/material_ui.dart';
 /// {@endtemplate}
 class SelectedUnitPanel extends StatelessWidget {
   /// {@macro selected_unit_panel}
-  const new({
-    required this.compact,
-    required this.aim,
-    required this.panel,
-    super.key,
-  });
-
-  /// Whether it is a phone's sheet.
-  final bool compact;
+  const new({required this.aim, required this.panel, super.key});
 
   /// The direction the eyes look along, from first person; null from above.
   final Direction Function()? aim;
@@ -53,71 +42,12 @@ class SelectedUnitPanel extends StatelessWidget {
       // The answer to an order that was not a unit's: the HQ's move.
       return notice == null
           ? const SizedBox.shrink()
-          : panel(
-              Text(switch (notice.refusal) {
-                null => l10n.battleOrderAccepted(
-                  l10n.battleOrderName(notice.order),
-                ),
-                final reason => l10n.battleOrderRefused(
-                  l10n.battleOrderName(notice.order),
-                  l10n.battleRefusal(reason),
-                ),
-              }),
-            );
+          : panel(Text(orderNoticeText(l10n, notice)));
     }
-    final move = switch (state.pendingMove) {
-      final pending? when pending.unitId == unit.unitId => pending,
-      _ => null,
-    };
-    final arrival = switch (state.arrivalNote) {
-      final note? when note.unitId == unit.unitId => note,
-      _ => null,
-    };
-    final preview = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        BlocBuilder<BattleClockCubit, Duration?>(
-          builder: (context, time) => MovePanel(
-            pending: move,
-            note: arrival,
-            ap: state.ap[unit.unitId],
-            time: time,
-            onConfirm: () =>
-                unawaited(context.read<BattleCubit>().confirmMove()),
-            onCancel: () => context.read<BattleCubit>().cancelMove(),
-          ),
-        ),
-        OrderPreview(unit: unit),
-      ],
-    );
-    final showsPreview =
-        move != null ||
-        arrival != null ||
-        state.pendingAction?.unitId == unit.unitId;
+    final preview = PendingOrder(unit: unit);
+    final showsPreview = state.hasPendingOrder;
     final card = UnitCard(unit: unit);
-    final bar = UnitActionBar(unit: unit, aim: aim, wrap: compact);
-    if (compact) {
-      return panel(
-        SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              card,
-              const SizedBox(height: 8),
-              bar,
-              if (showsPreview) preview,
-              Text(
-                l10n.battlePhoneHint,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Colors.white70),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    final bar = UnitActionBar(unit: unit, aim: aim);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

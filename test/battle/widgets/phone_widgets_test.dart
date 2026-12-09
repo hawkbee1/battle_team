@@ -1,0 +1,240 @@
+import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle/orders/place_menu.dart';
+import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:battle_team/battle/widgets/active_unit_display.dart';
+import 'package:battle_team/battle/widgets/phone_button.dart';
+import 'package:battle_team/battle/widgets/phone_order_status.dart';
+import 'package:battle_team/l10n/l10n.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/fake_host.dart';
+import '../../helpers/helpers.dart';
+import '../../helpers/move_previewer.dart';
+import '../../helpers/real_cubit.dart';
+
+SectionView _view({List<UnitView> extra = const []}) => SectionView(
+  weather: 'clear',
+  at: armedView.at,
+  section: armedView.section,
+  units: [
+    blueCommander,
+    ownUnit('u-1', x: 505, y: 60),
+    ownUnit('g-1', type: 'mortar', weapon: 'mortar', rounds: 1, x: 505, y: 60),
+    ownUnit('s-1', type: 'scout', place: UnitPlace.stored),
+    redSoldier,
+    ...extra,
+  ],
+  hqs: armedView.hqs,
+  relics: const [],
+  world: armedView.world,
+);
+
+void main() {
+  group("a phone's widgets", () {
+    late FakeHost host;
+    late BattleCubit cubit;
+
+    Future<void> pump(
+      WidgetTester tester,
+      Widget child, {
+      String? select,
+      Locale? locale,
+      bool started = true,
+    }) async {
+      host = FakeHost(view: _view());
+      cubit = realCubit(host, previewer: testMovePreviewer());
+      addTearDown(cubit.close);
+      if (started) {
+        await tester.runAsync(() async {
+          cubit.start();
+          await pumpEventQueue(times: 500);
+        });
+        cubit.select(select);
+      }
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: withClock(
+              repositoryOf(cubit),
+              child: BlocProvider<BattleCubit>.value(
+                value: cubit,
+                child: Align(alignment: Alignment.topLeft, child: child),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    Widget display({String? guild = 'The Owls', String? player = 'Toto'}) =>
+        ActiveUnitDisplay(
+          battleName: 'saint_lo_1km',
+          playerName: player,
+          guildName: guild,
+          panel: (child) => child,
+        );
+
+    group(ActiveUnitDisplay, () {
+      testWidgets('shows the battle, the team, the player, the section, the '
+          'guild, and the selected unit with its place, HP, AP and morale', (
+        tester,
+      ) async {
+        await pump(tester, display(), select: 'u-1');
+
+        expect(find.text('saint_lo_1km - blue'), findsOneWidget);
+        expect(find.textContaining('Toto - '), findsOneWidget);
+        expect(find.text('Guild: The Owls'), findsOneWidget);
+        expect(find.text('Soldier'), findsOneWidget);
+        expect(find.text('Position 505 m, 60 m'), findsOneWidget);
+        expect(find.text('HP 100 / 100'), findsOneWidget);
+        expect(find.text('AP 30 / 30'), findsOneWidget);
+        expect(find.text('Morale 50 / 100'), findsOneWidget);
+        expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
+      });
+
+      testWidgets('has no guild line without a guild, and only the section '
+          'without a player name', (tester) async {
+        await pump(tester, display(guild: null, player: null), select: 'u-1');
+
+        expect(find.textContaining('Guild'), findsNothing);
+        expect(find.textContaining('Toto'), findsNothing);
+        expect(find.textContaining(' - '), findsOneWidget);
+      });
+
+      testWidgets('says no unit is selected, and shows no bar', (tester) async {
+        await pump(tester, display());
+
+        expect(find.text('No unit selected'), findsOneWidget);
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+      });
+
+      testWidgets('shows only the battle before the team is known', (
+        tester,
+      ) async {
+        await pump(tester, display(), started: false);
+
+        expect(find.text('saint_lo_1km'), findsOneWidget);
+        expect(find.textContaining(' - '), findsNothing);
+      });
+
+      testWidgets('says a stored unit is stored, instead of a position', (
+        tester,
+      ) async {
+        await pump(tester, display(), select: 's-1');
+
+        expect(find.text('Scout'), findsOneWidget);
+        expect(find.text('Stored'), findsOneWidget);
+        expect(find.textContaining('Position'), findsNothing);
+      });
+
+      testWidgets('folds to its first line and the unit, and unfolds', (
+        tester,
+      ) async {
+        await pump(tester, display(), select: 'u-1');
+
+        await tester.tap(find.text('saint_lo_1km - blue'));
+        await tester.pump();
+        expect(find.text('saint_lo_1km - blue'), findsOneWidget);
+        expect(find.text('Soldier'), findsOneWidget);
+        expect(find.text('HP 100 / 100'), findsNothing);
+        expect(find.textContaining('Guild'), findsNothing);
+
+        await tester.tap(find.text('saint_lo_1km - blue'));
+        await tester.pump();
+        expect(find.text('HP 100 / 100'), findsOneWidget);
+      });
+
+      testWidgets('speaks French', (tester) async {
+        await pump(
+          tester,
+          display(),
+          select: 'u-1',
+          locale: const Locale('fr'),
+        );
+
+        expect(find.text('Guilde : The Owls'), findsOneWidget);
+        expect(find.text('Moral 50 / 100'), findsOneWidget);
+        expect(find.text('Position 505 m, 60 m'), findsOneWidget);
+      });
+    });
+
+    group(PhoneOrderStatus, () {
+      Widget status() => PhoneOrderStatus(panel: (child) => child);
+
+      testWidgets('shows nothing while there is nothing to confirm or read', (
+        tester,
+      ) async {
+        await pump(tester, status(), select: 'g-1');
+
+        expect(find.byType(Text), findsNothing);
+      });
+
+      testWidgets('shows the order to confirm', (tester) async {
+        await pump(tester, status(), select: 'g-1');
+        await cubit.chooseAction(UnitAction.pound);
+        await cubit.aimAt(AimPoint(place: Position.metres(600, 100, 0)));
+        await tester.pump();
+
+        expect(find.text('Pound this place'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Confirm'), findsOneWidget);
+      });
+
+      testWidgets('shows what the host answered', (tester) async {
+        await pump(tester, status(), select: 'g-1');
+        await cubit.chooseAction(UnitAction.pound);
+        await cubit.aimAt(AimPoint(place: Position.metres(600, 100, 0)));
+        await cubit.confirm();
+        await tester.runAsync(() => pumpEventQueue(times: 500));
+        await tester.pump();
+
+        expect(
+          find.textContaining('accepted', findRichText: true),
+          findsOneWidget,
+        );
+      });
+    });
+
+    group(PhoneButton, () {
+      testWidgets('is a 56 px button with its label, which a tap presses', (
+        tester,
+      ) async {
+        var pressed = 0;
+        await pump(
+          tester,
+          PhoneButton.icon(
+            label: 'Do it',
+            icon: Icons.settings,
+            onPressed: () => pressed++,
+          ),
+        );
+
+        expect(tester.getSize(find.byType(InkWell)), const Size.square(56));
+        expect(find.byTooltip('Do it'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.settings));
+        expect(pressed, 1);
+        expect(find.bySemanticsLabel('Do it'), findsOneWidget);
+      });
+
+      testWidgets('holds the picture of the action button', (tester) async {
+        await pump(
+          tester,
+          PhoneButton.picture(
+            label: 'Actions',
+            asset: 'assets/icons/action.png',
+            pressed: true,
+            onPressed: () {},
+          ),
+        );
+
+        expect(find.byType(Image), findsOneWidget);
+      });
+    });
+  });
+}
