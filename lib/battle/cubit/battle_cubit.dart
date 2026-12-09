@@ -727,13 +727,25 @@ class BattleCubit extends Cubit<BattleState> {
   /// The player pressed [place] (a right-click, a long press): what the
   /// selected unit can do there, with the cost of each, goes in the state's
   /// place options; [unitAt] and [relicAt] are what stands there in the
-  /// section's view. What it cannot do stays, off, with the reason.
-  void openPlaceMenu(Position place, {UnitView? unitAt, RelicView? relicAt}) =>
-      emit(
-        state.copyWith(
-          placeOptions: _placeOptions(place, unitAt: unitAt, relicAt: relicAt),
-        ),
-      );
+  /// section's view ([enemyAt] the enemy unit and [hqTeam] the enemy HQ, which
+  /// Fire aims at). What it cannot do stays, off, with the reason.
+  void openPlaceMenu(
+    Position place, {
+    UnitView? unitAt,
+    UnitView? enemyAt,
+    String? hqTeam,
+    RelicView? relicAt,
+  }) => emit(
+    state.copyWith(
+      placeOptions: _placeOptions(
+        place,
+        unitAt: unitAt,
+        enemyAt: enemyAt,
+        hqAt: state.hqs.where((hq) => hq.team == hqTeam).firstOrNull,
+        relicAt: relicAt,
+      ),
+    ),
+  );
 
   /// The place menu closed with nothing taken.
   void closePlaceMenu() => emit(state.copyWith(placeOptions: const []));
@@ -741,6 +753,8 @@ class BattleCubit extends Cubit<BattleState> {
   List<PlaceOption> _placeOptions(
     Position place, {
     UnitView? unitAt,
+    UnitView? enemyAt,
+    HqView? hqAt,
     RelicView? relicAt,
   }) {
     final unit = state.selected;
@@ -754,6 +768,8 @@ class BattleCubit extends Cubit<BattleState> {
       time: time,
       seen: state.units.values,
       unitAt: unitAt,
+      enemyAt: enemyAt,
+      hqAt: hqAt,
       relicAt: relicAt,
       actions: [
         for (final slot in _actionBar(state, unit, time, const StoredNow()))

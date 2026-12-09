@@ -90,13 +90,17 @@ final class PlaceMenu {
 
   /// The options of [unit] at [place] at battle time [time]. [unitAt] is the
   /// unit the player pressed on and [relicAt] the relic, when there is one;
-  /// [seen] are the units the section sees.
+  /// [enemyAt] is the enemy unit there when one is (a friend standing beside
+  /// it is [unitAt] and must not hide it), [hqAt] the enemy HQ; [seen] are the
+  /// units the section sees.
   List<PlaceOption> options({
     required UnitView unit,
     required Position place,
     required Duration time,
     required Iterable<UnitView> seen,
     UnitView? unitAt,
+    UnitView? enemyAt,
+    HqView? hqAt,
     RelicView? relicAt,
     Iterable<UnitAction> actions = const [],
   }) {
@@ -128,6 +132,8 @@ final class PlaceMenu {
           place: place,
           time: time,
           unitAt: unitAt,
+          enemyAt: enemyAt,
+          hqAt: hqAt,
           relicAt: relicAt,
         ),
     ];
@@ -139,11 +145,19 @@ final class PlaceMenu {
     required Position place,
     required Duration time,
     UnitView? unitAt,
+    UnitView? enemyAt,
+    HqView? hqAt,
     RelicView? relicAt,
   }) {
     final other = unitAt != null && unitAt.unitId != unit.unitId
         ? unitAt
         : null;
+    final enemy = switch ((enemyAt, other)) {
+      (final enemy?, _) when enemy.team != unit.team => enemy,
+      (_, final other?) when other.team != unit.team => other,
+      _ => null,
+    };
+    final enemyHq = hqAt != null && hqAt.team != unit.team ? hqAt : null;
     switch (action) {
       case UnitAction.pound:
         return _from(
@@ -151,7 +165,18 @@ final class PlaceMenu {
           AimPoint(place: place),
         );
       // A fire order aims at enemies only (decision 247).
-      case UnitAction.fire when other != null && other.team != unit.team:
+      case UnitAction.fire when enemy != null:
+        return _from(
+          planner.plan(unit: unit, action: action, time: time, target: enemy),
+          AimPoint(unitId: enemy.unitId),
+          enemy.unitType,
+        );
+      case UnitAction.fire when enemyHq != null:
+        return _from(
+          planner.plan(unit: unit, action: action, time: time, hq: enemyHq),
+          AimPoint(hqTeam: enemyHq.team),
+          'hq',
+        );
       case UnitAction.repair || UnitAction.heal when other != null:
         return _from(
           planner.plan(unit: unit, action: action, time: time, target: other),

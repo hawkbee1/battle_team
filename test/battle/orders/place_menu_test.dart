@@ -24,6 +24,8 @@ void main() {
     UnitView unit,
     Position place, {
     UnitView? unitAt,
+    UnitView? enemyAt,
+    HqView? hqAt,
     RelicView? relicAt,
     Iterable<UnitAction> actions = const [],
     PlaceMenu? by,
@@ -33,6 +35,8 @@ void main() {
     time: unitsNow,
     seen: [unit, ?unitAt],
     unitAt: unitAt,
+    enemyAt: enemyAt,
+    hqAt: hqAt,
     relicAt: relicAt,
     actions: actions,
   );
@@ -118,6 +122,49 @@ void main() {
       expect(option(near, UnitAction.fire).targetType, 'soldier');
       expect(option(near, UnitAction.fire).isOn, isTrue);
       expect(option(far, UnitAction.fire).refusal, 'out_of_range');
+    });
+
+    test('COMBAT-15 an enemy HQ at the place gives a Fire line at the HQ', () {
+      final hq = HqView(
+        team: 'red',
+        position: Position.metres(200, 100, 0),
+        hp: 1000,
+        maxHp: 1000,
+      );
+
+      final options = optionsOf(
+        ownUnit('u-1'),
+        Position.metres(200, 100, 0),
+        hqAt: hq,
+        actions: [UnitAction.fire],
+      );
+      final own = optionsOf(
+        ownUnit('u-1'),
+        Position.metres(200, 100, 0),
+        hqAt: HqView(
+          team: 'blue',
+          position: Position.metres(200, 100, 0),
+          hp: 1000,
+          maxHp: 1000,
+        ),
+        actions: [UnitAction.fire],
+      );
+
+      expect(option(options, UnitAction.fire).point.hqTeam, 'red');
+      expect(option(options, UnitAction.fire).targetType, 'hq');
+      expect(own.map((option) => option.action), [UnitAction.move]);
+    });
+
+    test('decision 247 an enemy beside a friend still gives a Fire line', () {
+      final options = optionsOf(
+        ownUnit('u-1'),
+        Position.metres(200, 100, 0),
+        unitAt: ownUnit('f-1', x: 200),
+        enemyAt: redUnit('r-1'),
+        actions: [UnitAction.fire],
+      );
+
+      expect(option(options, UnitAction.fire).point.unitId, 'r-1');
     });
 
     test('decision 247 a unit of the own team at the place, of the section or '

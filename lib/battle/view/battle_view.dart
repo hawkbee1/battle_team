@@ -459,9 +459,13 @@ class _BattleViewState extends State<BattleView> {
     final ground = _pick(at).ground;
     if (unit == null || ground == null) return;
     final hit = _pick(at);
+    // Fire aims at enemies only: a friend beside one must not hide it.
+    final enemy = _pick(at, enemiesOnly: true);
     cubit.openPlaceMenu(
       positionOf(ground),
       unitAt: cubit.state.units[hit.unitId],
+      enemyAt: cubit.state.units[enemy.unitId],
+      hqTeam: enemy.hqTeam,
       relicAt: cubit.state.relics
           .where((relic) => relic.relicId == hit.relicId)
           .firstOrNull,
