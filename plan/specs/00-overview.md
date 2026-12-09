@@ -375,3 +375,4 @@ Status: **ready**. Built through Q&A. Open questions live in `specs/95-open-ques
 
 ## Open questions
 All open questions are tracked in `specs/95-open-questions.md`. Design risks are tracked in `specs/96-design-risks.md`.
+250. **No unit comes out or is bought while the commander is away.** A section deploys no stored unit and buys no unit while its commander is not on the field (deployed or carried), whatever the reason: he was killed and resurrected in storage, stored by his player, or has just joined the battle. The commander himself deploys: it is the first thing a player does, after which the rest of the section comes out. The refusal costs nothing. (Designer, 2026-12-09; HQ-33, HQ-46, ECO-04, SOC-30, Q-HQ-16.)

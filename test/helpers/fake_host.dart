@@ -101,6 +101,25 @@ const storedSoldier = UnitView(
   ),
 );
 
+/// The blue commander in storage: no place on the map.
+const storedCommander = UnitView(
+  unitId: 'c-1',
+  unitType: 'commander',
+  sectionId: 's-blue',
+  team: 'blue',
+  hp: 200,
+  maxHp: 200,
+  private: UnitPrivate(
+    sightRangeM: 60,
+    place: UnitPlace.stored,
+    ap: ApView(value: 30, at: Duration(hours: 1), perHour: 1, max: 30),
+    morale: 100,
+    rounds: 10,
+    xpEarned: 0,
+    xpUnspent: 0,
+  ),
+);
+
 /// The blue section's whole view.
 const blueView = SectionView(
   weather: 'clear',

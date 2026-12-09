@@ -276,6 +276,24 @@ void main() {
       },
     );
 
+    test('decision 250 no unit deploys while the commander is stored, but '
+        'he does', () async {
+      see([storedCommander, storedSoldier]);
+
+      expect(
+        cubit.state.deployChecks[storedSoldier.unitId],
+        const PreCheckRefused(PreCheckRefusal.commanderNotDeployed),
+      );
+      expect(
+        cubit.state.deployChecks[storedCommander.unitId],
+        const PreCheckPassed(),
+      );
+      await cubit.deploy('s-1');
+
+      verifyNever(() => repository.send(any()));
+      expect(cubit.state.notice!.refusal, 'commander_not_deployed');
+    });
+
     test('decision 237 an enemy the section does not see gives no clue, the '
         "host's refusal shows", () async {
       see([storedSoldier, _red('r-far', 400)]);

@@ -217,6 +217,21 @@ void main() {
       expect(cubit.state.unitChecks['soldier'], const PreCheckPassed());
     });
 
+    test(
+      'decision 250 nothing is bought while the commander is stored',
+      () async {
+        see([storedCommander]);
+
+        expect(
+          cubit.state.unitChecks['soldier'],
+          const PreCheckRefused(PreCheckRefusal.commanderNotDeployed),
+        );
+        await cubit.buyUnit('soldier');
+        verifyNever(() => repository.send(any()));
+        expect(cubit.state.notice!.refusal, 'commander_not_deployed');
+      },
+    );
+
     test('HQ-36 HQ-46 an enemy the section sees within 20 m of the portal '
         'blocks a purchase', () async {
       see([blueCommander, _red('r-1', 10)]);
