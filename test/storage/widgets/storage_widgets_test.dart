@@ -134,7 +134,30 @@ void main() {
     }
 
     group(StoragePanel, () {
-      Widget panel() => const StoragePanel();
+      final selected = <String>[];
+      Widget panel({String? selectedId}) =>
+          StoragePanel(selectedId: selectedId, onSelect: selected.add);
+
+      setUp(selected.clear);
+
+      testWidgets('a tap on a stored unit selects it; the selected one is '
+          'bold', (tester) async {
+        await pump(tester, panel(), snapshot: _snapshot([_stored('s-1')]));
+
+        await tester.tap(find.textContaining('soldier · HP'));
+
+        expect(selected, ['s-1']);
+        Text label() => tester.widget(find.textContaining('soldier · HP'));
+        expect(label().style?.fontWeight, FontWeight.normal);
+
+        await pump(
+          tester,
+          panel(selectedId: 's-1'),
+          snapshot: _snapshot([_stored('s-1')]),
+        );
+
+        expect(label().style?.fontWeight, FontWeight.bold);
+      });
 
       testWidgets('HQ-33 lists a stored unit with its cost and deploys it', (
         tester,

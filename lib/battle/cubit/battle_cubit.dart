@@ -79,6 +79,10 @@ class BattleCubit extends Cubit<BattleState> {
   final _subscriptions = <StreamSubscription<Object?>>[];
   Timer? _timer;
 
+  // The section's units when a purchase went out and none has come since;
+  // null with no purchase waiting.
+  Set<String>? _unitsBeforeBuy;
+
   // Whether the first view of the section's units has come: the commander is
   // selected by default then, once, never again.
   bool _firstViewSeen = false;
@@ -89,6 +93,8 @@ class BattleCubit extends Cubit<BattleState> {
     _subscriptions
       ..add(_repository.connection.listen(_onConnection))
       ..add(_repository.snapshots.listen(_onSnapshot))
+      ..add(_repository.sentOrders.listen(_onOrderSent))
+      ..add(_repository.refusedOrders.listen(_onOrderRefused))
       ..add(
         _repository.ended.listen((_) {
           _log.info('the battle has ended');
@@ -164,6 +170,7 @@ class BattleCubit extends Cubit<BattleState> {
         : _replan(prepared, next, time);
     final note = _arrivalNote(next);
     final commander = _defaultSelection(next);
+    final bought = _boughtUnit(next);
     emit(
       next.copyWith(
         selectedId: commander == null ? null : () => commander,
@@ -180,19 +187,50 @@ class BattleCubit extends Cubit<BattleState> {
         arrivalNote: note == null ? null : () => note,
       ),
     );
+    if (bought != null) select(bought);
   }
 
   /// The commander the player gets selected on the first view of the
-  /// section's units, when it stands on the field; null otherwise (stored,
-  /// dead, or none yet) and ever after.
+  /// section's units, on the field or not (stored, carried); null when it has
+  /// none, and ever after.
   String? _defaultSelection(BattleState next) {
     if (_firstViewSeen || next.sectionUnits.isEmpty) return null;
     _firstViewSeen = true;
-    final commander = next.sectionUnits
+    return next.sectionUnits
         .where((unit) => unit.unitType == 'commander')
+        .firstOrNull
+        ?.unitId;
+  }
+
+  /// The unit bought since the order went out: the first of the section's
+  /// units that [_unitsBeforeBuy] did not hold. Null while none came, or
+  /// when no purchase waits.
+  String? _boughtUnit(BattleState next) {
+    final before = _unitsBeforeBuy;
+    if (before == null) return null;
+    final bought = next.sectionUnits
+        .where((unit) => !before.contains(unit.unitId))
         .firstOrNull;
-    if (commander == null || !next.canSeeFrom(commander)) return null;
-    return commander.unitId;
+    if (bought != null) _unitsBeforeBuy = null;
+    return bought?.unitId;
+  }
+
+  /// A purchase or a deployment the player ordered: the unit it brings is
+  /// selected, stored or on the field. A deployment names its unit; a
+  /// purchase waits for the unit to come in the view.
+  void _onOrderSent(Order order) {
+    switch (order) {
+      case Deploy(:final unitId):
+        select(unitId);
+      case BuyUnit():
+        _unitsBeforeBuy = {for (final unit in state.sectionUnits) unit.unitId};
+      case _:
+        break;
+    }
+  }
+
+  void _onOrderRefused(Order order) {
+    if (order is BuyUnit) _unitsBeforeBuy = null;
   }
 
   /// Whether the unit or the relic [pending] was aimed at has left the view

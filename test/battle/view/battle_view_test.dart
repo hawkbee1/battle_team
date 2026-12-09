@@ -1291,6 +1291,29 @@ void main() {
       expect(find.text('Deploy'), findsNothing);
     });
 
+    testWidgets('a tap on a stored unit of the Storage tab selects it, '
+        'though it is not on the map', (tester) async {
+      await pump(tester);
+      snapshots.add(
+        const BattleSnapshot(
+          units: {'c-1': blueCommander, 's-1': storedSoldier},
+          hqs: [],
+          relics: [],
+          section: SectionPrivate(money: 0, xp: 0),
+          team: 'blue',
+          sectionId: 's-blue',
+        ),
+      );
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump();
+      await tester.tap(find.text('Storage (1/10)'));
+      await tester.pump();
+      await tester.tap(find.textContaining('soldier · HP'));
+      await tester.pump();
+
+      verify(() => cubit.select('s-1')).called(1);
+    });
+
     testWidgets('M7.7 the Shop tab shows what the host lets the section '
         'buy; the tabs take turns', (tester) async {
       await pump(tester);

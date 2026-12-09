@@ -139,7 +139,14 @@ class _SidePanelState extends State<SidePanel>
                           onCentreAll: widget.onCentreAll,
                           onCentreUnit: widget.onCentreUnit,
                         ),
-                        SideTab.storage => const StoragePanel(),
+                        SideTab.storage =>
+                          BlocSelector<BattleCubit, BattleState, String?>(
+                            selector: (state) => state.selectedId,
+                            builder: (context, selectedId) => StoragePanel(
+                              selectedId: selectedId,
+                              onSelect: context.read<BattleCubit>().select,
+                            ),
+                          ),
                         SideTab.shop =>
                           BlocSelector<BattleCubit, BattleState, UnitView?>(
                             selector: (state) => state.selected,

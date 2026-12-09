@@ -20,11 +20,19 @@ import 'package:material_ui/material_ui.dart';
 /// is the host's refusal, shown like the pre-check's. A button is off when
 /// the client's pre-check expects the host to refuse the order, and says why;
 /// a deployment that only waits for AP stays on and says how long (COMBAT-06).
+/// A tap on a stored unit selects it (`onSelect`); `selectedId` is the
+/// selected unit, shown in bold.
 /// Holds no rule: `StorageCubit` and `battle_client` answer.
 /// {@endtemplate}
 class StoragePanel extends StatelessWidget {
   /// {@macro storage_panel}
-  const new({super.key});
+  const new({required this.selectedId, required this.onSelect, super.key});
+
+  /// The selected unit's ID, or null.
+  final String? selectedId;
+
+  /// Selects the stored unit of this ID.
+  final void Function(String unitId) onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +75,8 @@ class StoragePanel extends StatelessWidget {
                 unit: unit,
                 ap: state.ap[unit.unitId],
                 check: state.deployChecks[unit.unitId] ?? _notYet,
+                selected: unit.unitId == selectedId,
+                onSelect: () => onSelect(unit.unitId),
                 onDeploy: () =>
                     context.read<StorageCubit>().deploy(unit.unitId),
               ),
@@ -102,12 +112,16 @@ class _StoredRow extends StatelessWidget {
     required this.unit,
     required this.ap,
     required this.check,
+    required this.selected,
+    required this.onSelect,
     required this.onDeploy,
   });
 
   final UnitView unit;
   final double? ap;
   final PreChecked check;
+  final bool selected;
+  final VoidCallback onSelect;
   final VoidCallback onDeploy;
 
   @override
@@ -125,12 +139,18 @@ class _StoredRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
-              child: Text(
-                l10n.storageUnit(
-                  unit.unitType,
-                  unit.hp.toStringAsFixed(0),
-                  unit.maxHp.toStringAsFixed(0),
-                  ap?.toStringAsFixed(1) ?? '–',
+              child: TextButton(
+                onPressed: onSelect,
+                child: Text(
+                  l10n.storageUnit(
+                    unit.unitType,
+                    unit.hp.toStringAsFixed(0),
+                    unit.maxHp.toStringAsFixed(0),
+                    ap?.toStringAsFixed(1) ?? '–',
+                  ),
+                  style: TextStyle(
+                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                  ),
                 ),
               ),
             ),

@@ -235,13 +235,15 @@ void main() {
     group('view from a unit', () {
       /// The blue commander as a later update shows it.
       UnitView commanderWith({
+        String id = 'c-1',
+        String type = 'commander',
         double hp = 200,
         UnitPlace place = UnitPlace.deployed,
         bool onMap = true,
         Position at = const Position(50900, 5900, 3000),
       }) => UnitView(
-        unitId: 'c-1',
-        unitType: 'commander',
+        unitId: id,
+        unitType: type,
         sectionId: 's-blue',
         team: 'blue',
         hp: hp,
@@ -310,14 +312,120 @@ void main() {
       for (final (name, commander) in [
         ('stored', commanderWith(place: UnitPlace.stored, onMap: false)),
         ('dead', commanderWith(hp: 0)),
+        ('off the map', commanderWith(onMap: false)),
       ]) {
-        test('selects nothing by default when the commander is $name', () {
+        test('selects the commander by default when it is $name', () {
           cubit.start();
           snapshots.add(withCommander(commander));
 
-          expect(cubit.state.selectedId, isNull);
+          expect(cubit.state.selectedId, 'c-1');
         });
       }
+
+      test('selects nothing by default without a commander', () {
+        cubit.start();
+        snapshots.add(withCommander(null));
+
+        expect(cubit.state.selectedId, isNull);
+      });
+
+      group('a purchase or a deployment', () {
+        late StreamController<Order> sent;
+        late StreamController<Order> refused;
+
+        /// The section's soldier [id], stored or deployed.
+        UnitView soldier(String id, {UnitPlace place = UnitPlace.deployed}) =>
+            commanderWith(
+              id: id,
+              type: 'soldier',
+              place: place,
+              onMap: place == UnitPlace.deployed,
+            );
+
+        BattleSnapshot seeing(List<UnitView> units) => BattleSnapshot(
+          units: {for (final unit in units) unit.unitId: unit},
+          hqs: _snapshot.hqs,
+          relics: _snapshot.relics,
+          team: 'blue',
+          sectionId: 's-blue',
+        );
+
+        setUp(() {
+          sent = StreamController<Order>.broadcast(sync: true);
+          refused = StreamController<Order>.broadcast(sync: true);
+          when(() => repository.sentOrders).thenAnswer((_) => sent.stream);
+          when(() => repository.refusedOrders)
+              .thenAnswer((_) => refused.stream);
+          cubit.start();
+          snapshots.add(
+            seeing([commanderWith(), soldier('s-1', place: UnitPlace.stored)]),
+          );
+        });
+
+        tearDown(() async {
+          await sent.close();
+          await refused.close();
+        });
+
+        test('selects the stored unit a deployment orders', () {
+          expect(cubit.state.selectedId, 'c-1');
+
+          sent.add(const Deploy(unitId: 's-1'));
+
+          expect(cubit.state.selectedId, 's-1');
+        });
+
+        test('selects the unit bought once it is in the view', () {
+          sent.add(const BuyUnit(unitType: 'soldier'));
+          expect(cubit.state.selectedId, 'c-1');
+
+          snapshots.add(
+            seeing([
+              commanderWith(),
+              soldier('s-1', place: UnitPlace.stored),
+              soldier('s-2'),
+            ]),
+          );
+
+          expect(cubit.state.selectedId, 's-2');
+        });
+
+        test('selects the unit bought once, not the next that comes', () {
+          sent.add(const BuyUnit(unitType: 'soldier'));
+          final both = [
+            commanderWith(),
+            soldier('s-1', place: UnitPlace.stored),
+            soldier('s-2'),
+          ];
+          snapshots.add(seeing(both));
+          cubit.select('c-1');
+
+          snapshots.add(seeing([...both, soldier('s-3')]));
+
+          expect(cubit.state.selectedId, 'c-1');
+        });
+
+        test('selects nothing when the purchase was refused', () {
+          sent.add(const BuyUnit(unitType: 'soldier'));
+          refused.add(const BuyUnit(unitType: 'soldier'));
+
+          snapshots.add(
+            seeing([
+              commanderWith(),
+              soldier('s-1', place: UnitPlace.stored),
+              soldier('s-2'),
+            ]),
+          );
+
+          expect(cubit.state.selectedId, 'c-1');
+        });
+
+        test('keeps the selection on orders that bring no unit', () {
+          sent.add(const Store(unitId: 'c-1'));
+
+          expect(cubit.state.selectedId, 'c-1');
+        });
+      });
 
       test('decision 5 starts and stays in top-down until asked', () async {
         await play();

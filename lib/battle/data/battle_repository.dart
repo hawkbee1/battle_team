@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:appwrite_api_client/appwrite_api_client.dart';
@@ -180,9 +181,33 @@ class BattleRepository {
   /// the host accepted it.
   ///
   /// Throws when the connection never signed in or has stopped.
-  Future<String?> send(Order order) async =>
-      (await _client.send(order)).refusal;
+  Future<String?> send(Order order) async {
+    _sent.add(order);
+    try {
+      final refusal = (await _client.send(order)).refusal;
+      if (refusal != null) _refused.add(order);
+      return refusal;
+    } on Object {
+      _refused.add(order);
+      rethrow;
+    }
+  }
+
+  final _sent = StreamController<Order>.broadcast(sync: true);
+  final _refused = StreamController<Order>.broadcast(sync: true);
+
+  /// Each order, as it goes out, before the host answers. Nothing is
+  /// replayed.
+  Stream<Order> get sentOrders => _sent.stream;
+
+  /// Each order the host refused, or that failed to go out. Nothing is
+  /// replayed.
+  Stream<Order> get refusedOrders => _refused.stream;
 
   /// Stops for good; an order still unanswered fails.
-  Future<void> close() => _client.close();
+  Future<void> close() async {
+    await _client.close();
+    await _sent.close();
+    await _refused.close();
+  }
 }

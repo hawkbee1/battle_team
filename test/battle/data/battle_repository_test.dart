@@ -279,6 +279,37 @@ void main() {
       expect(host.orders, [order, order]);
     });
 
+    test('tells the orders it sends, and the ones the host refused', () async {
+      await play();
+      final sent = <Order>[];
+      final refused = <Order>[];
+      final subscriptions = [
+        repository.sentOrders.listen(sent.add),
+        repository.refusedOrders.listen(refused.add),
+      ];
+      addTearDown(() => Future.wait(subscriptions.map((s) => s.cancel())));
+      const first = BuyUnit(unitType: 'soldier');
+      const second = Deploy(unitId: 'u-1');
+
+      await repository.send(first);
+      host.refusal = 'locked';
+      await repository.send(second);
+
+      expect(sent, [first, second]);
+      expect(refused, [second]);
+    });
+
+    test('tells an order that failed to go out as refused', () async {
+      final refused = <Order>[];
+      final subscription = repository.refusedOrders.listen(refused.add);
+      addTearDown(subscription.cancel);
+      const order = Deploy(unitId: 'c-1');
+
+      await expectLater(repository.send(order), throwsStateError);
+
+      expect(refused, [order]);
+    });
+
     test('decision 249 asks the host for a page of the section log', () async {
       host.logLines = 'lines';
       await play();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:appwrite_api_client/appwrite_api_client.dart';
 import 'package:backend_status_repository/backend_status_repository.dart';
 import 'package:battle_protocol/battle_protocol.dart';
@@ -15,7 +17,13 @@ class MockBackendStatusRepository extends Mock
 class MockBackendStatusCubit extends MockCubit<BackendStatusState>
     implements BackendStatusCubit;
 
-class MockBattleRepository extends Mock implements BattleRepository;
+/// A repository that sends no order unless a test says so.
+class MockBattleRepository extends Mock implements BattleRepository {
+  new() {
+    when(() => sentOrders).thenAnswer((_) => const Stream.empty());
+    when(() => refusedOrders).thenAnswer((_) => const Stream.empty());
+  }
+}
 
 class MockAppwriteApiClient extends Mock implements AppwriteApiClient;
 
