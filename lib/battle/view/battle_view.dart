@@ -172,14 +172,19 @@ class _BattleViewState extends State<BattleView> {
     if (centreOnUnits) _centreOnSection(state);
   }
 
-  /// Looks at the section's units the first time it sees them, or at its
-  /// HQ while none is out; `force` looks again (the Centre button).
+  /// Looks at the selected unit, the commander by default, the first time it
+  /// sees one, else at the section's units, or at its HQ while none is out;
+  /// `force` looks again at the section's units (the Centre button).
   bool _centred = false;
   void _centreOnSection(BattleState state, {bool force = false}) {
     if (_centred && !force) return;
+    final selected = force ? null : state.selected?.position;
     final mine = [
-      for (final unit in state.sectionUnits)
-        if (unit.position != null) worldOf(unit.position!),
+      if (selected != null)
+        worldOf(selected)
+      else
+        for (final unit in state.sectionUnits)
+          if (unit.position != null) worldOf(unit.position!),
     ];
     final home = [
       for (final hq in state.hqs)

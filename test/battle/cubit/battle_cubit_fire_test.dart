@@ -402,6 +402,7 @@ void main() {
       test('M7.5 nothing of the weapon or the bar shows for a unit that is '
           'not selected', () async {
         await play();
+        cubit.select(null);
 
         expect(cubit.state.swaps, isEmpty);
         expect(cubit.state.magazine, isNull);

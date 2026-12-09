@@ -103,6 +103,7 @@ void main() {
           ],
           team: 'blue',
           sectionId: 's-blue',
+          selectedId: 'c-1',
           revision: 1,
         ),
       ],
@@ -278,11 +279,6 @@ void main() {
         },
         skip: 2,
         expect: () => [
-          isA<BattleState>().having(
-            (state) => state.selectedId,
-            'selected',
-            'c-1',
-          ),
           isA<BattleState>()
               .having(
                 (state) => state.viewMode,
@@ -296,6 +292,33 @@ void main() {
         ],
       );
 
+      test('selects the commander by default on the first view', () async {
+        await play();
+
+        expect(cubit.state.selectedId, 'c-1');
+      });
+
+      test('selects the commander by default once, not again', () async {
+        await play();
+        cubit.select(null);
+
+        snapshots.add(withCommander(commanderWith()));
+
+        expect(cubit.state.selectedId, isNull);
+      });
+
+      for (final (name, commander) in [
+        ('stored', commanderWith(place: UnitPlace.stored, onMap: false)),
+        ('dead', commanderWith(hp: 0)),
+      ]) {
+        test('selects nothing by default when the commander is $name', () {
+          cubit.start();
+          snapshots.add(withCommander(commander));
+
+          expect(cubit.state.selectedId, isNull);
+        });
+      }
+
       test('decision 5 starts and stays in top-down until asked', () async {
         await play();
 
@@ -307,7 +330,9 @@ void main() {
       test('decision 5 cannot enter first person without a unit of the '
           'section on the field', () async {
         await play();
-        cubit.enterFirstPerson();
+        cubit
+          ..select(null)
+          ..enterFirstPerson();
         expect(cubit.state.viewMode, const TopDownMode());
 
         // A stored unit is selectable but has no eyes on the field.
@@ -519,6 +544,7 @@ void main() {
         const to = Position(52000, 9000, 3100);
 
         // Nothing is selected: nothing goes out.
+        cubit.select(null);
         await cubit.moveSelectedTo(to);
         verifyNever(() => repository.send(any()));
 

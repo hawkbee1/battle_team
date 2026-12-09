@@ -281,6 +281,8 @@ void main() {
       tester,
     ) async {
       await play(tester);
+      cubit.select(null);
+      await settle(tester);
 
       await rightClick(tester, ground);
       await tester.longPressAt(ground);

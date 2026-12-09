@@ -79,6 +79,10 @@ class BattleCubit extends Cubit<BattleState> {
   final _subscriptions = <StreamSubscription<Object?>>[];
   Timer? _timer;
 
+  // Whether the first view of the section's units has come: the commander is
+  // selected by default then, once, never again.
+  bool _firstViewSeen = false;
+
   /// Connects to the battle, and follows the battle time every second.
   void start() {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => emit(state));
@@ -159,8 +163,10 @@ class BattleCubit extends Cubit<BattleState> {
         ? null
         : _replan(prepared, next, time);
     final note = _arrivalNote(next);
+    final commander = _defaultSelection(next);
     emit(
       next.copyWith(
+        selectedId: commander == null ? null : () => commander,
         viewMode: lost ? const TopDownMode() : null,
         targetId: targetGone ? () => null : null,
         // The role went to someone else: no move of the HQ is armed.
@@ -174,6 +180,19 @@ class BattleCubit extends Cubit<BattleState> {
         arrivalNote: note == null ? null : () => note,
       ),
     );
+  }
+
+  /// The commander the player gets selected on the first view of the
+  /// section's units, when it stands on the field; null otherwise (stored,
+  /// dead, or none yet) and ever after.
+  String? _defaultSelection(BattleState next) {
+    if (_firstViewSeen || next.sectionUnits.isEmpty) return null;
+    _firstViewSeen = true;
+    final commander = next.sectionUnits
+        .where((unit) => unit.unitType == 'commander')
+        .firstOrNull;
+    if (commander == null || !next.canSeeFrom(commander)) return null;
+    return commander.unitId;
   }
 
   /// Whether the unit or the relic [pending] was aimed at has left the view
