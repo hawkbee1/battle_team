@@ -310,6 +310,28 @@ void main() {
         );
       });
 
+      testWidgets('M7.22 the storage panel shows the units on the field '
+          'against the cap', (tester) async {
+        await pump(
+          tester,
+          panel(),
+          snapshot: _snapshot([
+            _stored('s-1'),
+            for (var i = 0; i < 4; i++) _field('f-$i', 100.0 + i),
+          ]),
+        );
+        expect(find.text('4 / 5 on the field'), findsOneWidget);
+
+        snapshots.add(
+          _snapshot([
+            _stored('s-1'),
+            for (var i = 0; i < 5; i++) _field('f-$i', 100.0 + i),
+          ]),
+        );
+        await settle(tester);
+        expect(find.text('5 / 5 on the field'), findsOneWidget);
+      });
+
       testWidgets('UNIT-39 a field with one place left deploys', (
         tester,
       ) async {
@@ -466,6 +488,7 @@ void main() {
 
         expect(find.text('Déployer'), findsOneWidget);
         expect(find.text('Déployer coûte 10 PA'), findsOneWidget);
+        expect(find.text('0 / 5 sur le terrain'), findsOneWidget);
         expect(
           find.text(
             'Verrouillée pour 4.0 h : aucune unité ne peut se déployer',

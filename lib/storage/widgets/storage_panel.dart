@@ -8,11 +8,11 @@ import 'package:material_ui/material_ui.dart';
 
 /// {@template storage_panel}
 /// The section's storage (M7 Issue 6), the body of the Storage tab of the side
-/// panel: the portal and what a deployment
-/// costs, the 24-hour lock with the time it has left (HQ-35), the recalls on
-/// their way (HQ-32), the stored units with their type, HP and AP and a
-/// Deploy button each (HQ-33), the prisoners the section holds (HQ-37) and
-/// the answer to the last deployment.
+/// panel: the portal, the units on the field against the section's cap
+/// (UNIT-39, decision 252) and what a deployment costs, the 24-hour lock with
+/// the time it has left (HQ-35), the recalls on their way (HQ-32), the stored
+/// units with their type, HP and AP and a Deploy button each (HQ-33), the
+/// prisoners the section holds (HQ-37) and the answer to the last deployment.
 ///
 /// It lists the section's own units only (HQ-29) and draws nothing of what
 /// the section does not see (decision 237): an enemy near the portal blocks a
@@ -61,6 +61,8 @@ class StoragePanel extends StatelessWidget {
                   ? l10n.storageNotInSight
                   : l10n.storagePortal,
             ),
+            if (state.capacity case final capacity?)
+              Text(l10n.storageOnField(capacity.active, capacity.activeMax)),
             Text(l10n.storageDeployCost(formatAp(state.deployAp))),
             if (lock != null) Text(l10n.storageLocked(formatWait(lock))),
             if (blocked)

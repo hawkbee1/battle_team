@@ -240,6 +240,18 @@
   "@storagePortal": {
     "description": "Where stored units are deployed"
   },
+  "storageOnField": "{active} / {max} on the field",
+  "@storageOnField": {
+    "description": "Storage panel: the section's units on the field against its cap (UNIT-39); a stored unit deploys only below it",
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "storageDeployCost": "Deploying costs {ap} AP",
   "@storageDeployCost": {
     "description": "What a deployment costs a unit",
