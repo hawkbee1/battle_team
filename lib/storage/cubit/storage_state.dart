@@ -21,12 +21,12 @@ class StorageState extends Equatable {
     this.recalls = const {},
     this.notice,
     this.revision = 0,
-    this.deployAp = 0,
     this.blockRadiusM = 0,
     this.lockRemaining,
     this.recallsLeft = const {},
     this.storePlans = const {},
     this.deployChecks = const {},
+    this.deployCosts = const {},
     this.ap = const {},
   });
 
@@ -64,9 +64,6 @@ class StorageState extends Equatable {
   /// Grows with each message of the host.
   final int revision;
 
-  /// AP a deployment costs (`storage.deploy_ap`, HQ-33).
-  final double deployAp;
-
   /// How close an enemy blocks a deployment, in metres
   /// (`storage.deploy_block_radius_m`, HQ-36).
   final double blockRadiusM;
@@ -87,6 +84,10 @@ class StorageState extends Equatable {
   /// What the client expects of deploying each stored unit, by unit ID
   /// (HQ-33 to HQ-36). Display only, the host decides.
   final Map<String, PreChecked> deployChecks;
+
+  /// The AP deploying each stored unit costs, by unit ID: `storage.deploy_ap`,
+  /// none for the commander (HQ-33, decision 257).
+  final Map<String, double> deployCosts;
 
   /// The AP of each of the section's units at the battle time now, by unit
   /// ID.
@@ -122,6 +123,7 @@ class StorageState extends Equatable {
     Map<String, Duration>? recallsLeft,
     Map<String, StorePlan>? storePlans,
     Map<String, PreChecked>? deployChecks,
+    Map<String, double>? deployCosts,
     Map<String, double>? ap,
   }) => StorageState(
     units: units ?? this.units,
@@ -134,12 +136,12 @@ class StorageState extends Equatable {
     recalls: recalls ?? this.recalls,
     notice: notice == null ? this.notice : notice(),
     revision: revision ?? this.revision,
-    deployAp: deployAp,
     blockRadiusM: blockRadiusM,
     lockRemaining: lockRemaining == null ? this.lockRemaining : lockRemaining(),
     recallsLeft: recallsLeft ?? this.recallsLeft,
     storePlans: storePlans ?? this.storePlans,
     deployChecks: deployChecks ?? this.deployChecks,
+    deployCosts: deployCosts ?? this.deployCosts,
     ap: ap ?? this.ap,
   );
 
@@ -155,12 +157,12 @@ class StorageState extends Equatable {
     recalls,
     notice,
     revision,
-    deployAp,
     blockRadiusM,
     lockRemaining,
     recallsLeft,
     storePlans,
     deployChecks,
+    deployCosts,
     ap,
   ];
 }

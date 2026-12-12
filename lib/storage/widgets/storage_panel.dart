@@ -9,9 +9,10 @@ import 'package:material_ui/material_ui.dart';
 /// {@template storage_panel}
 /// The section's storage (M7 Issue 6), the body of the Storage tab of the side
 /// panel: the portal, the units on the field against the section's cap
-/// (UNIT-39, decision 252) and what a deployment costs, the 24-hour lock with
-/// the time it has left (HQ-35), the recalls on their way (HQ-32), the stored
-/// units with their type, HP and AP and a Deploy button each (HQ-33), the
+/// (UNIT-39, decision 252), the 24-hour lock with the time it has left
+/// (HQ-35), the recalls on their way (HQ-32), the stored units with their
+/// type, HP and AP, what deploying each costs (none for the commander,
+/// decision 257) and a Deploy button each (HQ-33), the
 /// prisoners the section holds (HQ-37) and the answer to the last deployment.
 ///
 /// It lists the section's own units only (HQ-29) and draws nothing of what
@@ -63,7 +64,6 @@ class StoragePanel extends StatelessWidget {
             ),
             if (state.capacity case final capacity?)
               Text(l10n.storageOnField(capacity.active, capacity.activeMax)),
-            Text(l10n.storageDeployCost(formatAp(state.deployAp))),
             if (lock != null) Text(l10n.storageLocked(formatWait(lock))),
             if (blocked)
               Text(l10n.storageBlocked(formatAp(state.blockRadiusM))),
@@ -76,6 +76,7 @@ class StoragePanel extends StatelessWidget {
               _StoredRow(
                 unit: unit,
                 ap: state.ap[unit.unitId],
+                cost: state.deployCosts[unit.unitId],
                 check: state.deployChecks[unit.unitId] ?? _notYet,
                 selected: unit.unitId == selectedId,
                 onSelect: () => onSelect(unit.unitId),
@@ -113,6 +114,7 @@ class _StoredRow extends StatelessWidget {
   const new({
     required this.unit,
     required this.ap,
+    required this.cost,
     required this.check,
     required this.selected,
     required this.onSelect,
@@ -121,6 +123,7 @@ class _StoredRow extends StatelessWidget {
 
   final UnitView unit;
   final double? ap;
+  final double? cost;
   final PreChecked check;
   final bool selected;
   final VoidCallback onSelect;
@@ -169,6 +172,17 @@ class _StoredRow extends StatelessWidget {
             ),
           ],
         ),
+        ?switch (cost) {
+          null => null,
+          0 => Text(
+            l10n.storageDeployFree,
+            style: const TextStyle(fontSize: 12),
+          ),
+          final ap => Text(
+            l10n.storageDeployCost(formatAp(ap)),
+            style: const TextStyle(fontSize: 12),
+          ),
+        },
         ?switch (hint) {
           final text? => Text(text, style: const TextStyle(fontSize: 12)),
           null => null,

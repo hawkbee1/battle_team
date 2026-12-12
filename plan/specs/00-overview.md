@@ -218,7 +218,7 @@ Status: **ready**. Built through Q&A. Open questions live in `specs/95-open-ques
 
 ### HQ, storage, economy (round 3)
 109. Any unit of the team can push the HQ (revised by decision 145: units with the `push` action; decision 177: the HQ is not pushed). HQ hit points: 1000 (battle setting).
-110. Deploying a stored unit costs it 10 AP; it is then fully operational. Stored units regenerate AP up to their maximum. A unit within 10 m of its storage place is stored at once; from anywhere else a recall takes 6 hours. An enemy within 20 m of a storage place blocks deployment (and the arrival of new units, decision 147).
+110. Deploying a stored unit costs it 10 AP; it is then fully operational. Stored units regenerate AP up to their maximum. A unit within 10 m of its storage place is stored at once; from anywhere else a recall takes 6 hours. An enemy within 20 m of a storage place blocks deployment (and the arrival of new units, decision 147). (Revised by decision 257: the commander deploys for no AP.)
 111. Guild encampment: 500 w€, 300 HP.
 112. Default price of anything not priced: 100 w€. Money earned: hit 1, kill 5, construction 5, heal 5, HQ hit 10, HQ destruction 100. Transfer fees: 2 % inside a guild, 7 % outside. XP cannot be bought. No limit against build-and-destroy farming.
 
@@ -379,3 +379,5 @@ All open questions are tracked in `specs/95-open-questions.md`. Design risks are
 251. **A relic is captured as soon as its pot is full.** A relic is captured the moment its team's capture pot is full. There is no capture duration. An enemy within the radius still blocks contributions and empties the pot (RELIC-06, RELIC-08); the XP is shared when the pot fills (decision 179). (Designer, 2026-12-12; revises decisions 97, 170 and 173; RELIC-05, RELIC-08, RELIC-09.)
 252. **A deployment needs room under the section cap.** A stored unit deploys only if the section has room under its cap (UNIT-39). The commander deploys whatever the count: he counts in the cap and is the first out. The refusal costs nothing. (Designer, 2026-12-12; HQ-33, UNIT-39.)
 253. **A resurrected commander comes back with his default weapon.** A commander resurrects in storage with his type's default weapon, loaded. (Designer, 2026-12-12; UNIT-28, COMBAT-29.)
+256. **A bought unit arrives with 10 AP.** A bought unit arrives with 10 AP, then recovers as usual (COMBAT-02). The test unit arrives with all its AP (UNIT-44). A new section's commander is not bought: he arrives with a full pool (decision 210). (Designer, 2026-12-12; ECO-07, UNIT-44.)
+257. **The commander deploys for no AP.** Deploying a stored unit costs it 10 AP, except the commander, who deploys for nothing. (Designer, 2026-12-12; revises decision 110; HQ-33.)

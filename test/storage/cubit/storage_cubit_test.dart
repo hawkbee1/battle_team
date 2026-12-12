@@ -176,7 +176,7 @@ void main() {
 
         await cubit.deploy('s-1');
 
-        expect(cubit.state.deployAp, 10);
+        expect(cubit.state.deployCosts, {'s-1': 10});
         verify(() => repository.send(const Deploy(unitId: 's-1'))).called(1);
         expect(
           cubit.state.notice,
@@ -184,6 +184,34 @@ void main() {
         );
       },
     );
+
+    test('HQ-33 the commander deploys for no AP, with 0 AP', () async {
+      const tired = UnitView(
+        unitId: 'c-1',
+        unitType: 'commander',
+        sectionId: 's-blue',
+        team: 'blue',
+        hp: 200,
+        maxHp: 200,
+        private: UnitPrivate(
+          sightRangeM: 60,
+          place: UnitPlace.stored,
+          ap: ApView(value: 0, at: Duration(hours: 1), perHour: 1, max: 30),
+          morale: 100,
+          rounds: 10,
+          xpEarned: 0,
+          xpUnspent: 0,
+        ),
+      );
+      see([tired, storedSoldier]);
+
+      expect(cubit.state.deployCosts, {'c-1': 0, 's-1': 10});
+      expect(cubit.state.deployChecks['c-1'], const PreCheckPassed());
+
+      await cubit.deploy('c-1');
+
+      verify(() => repository.send(const Deploy(unitId: 'c-1'))).called(1);
+    });
 
     test('HQ-33 COMBAT-06 a unit short of the deploy AP is refused and '
         'nothing is sent', () async {

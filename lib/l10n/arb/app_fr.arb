@@ -47,6 +47,7 @@
   "storagePortal": "Portail : le QG. Les unités se déploient à côté.",
   "storageOnField": "{active} / {max} sur le terrain",
   "storageDeployCost": "Déployer coûte {ap} PA",
+  "storageDeployFree": "Le commandant se déploie sans PA",
   "storageLocked": "Verrouillée pour {time} : aucune unité ne peut se déployer",
   "storageBlocked": "Bloqué : un ennemi est à moins de {metres} m du portail",
   "storageEmpty": "Aucune unité en réserve",

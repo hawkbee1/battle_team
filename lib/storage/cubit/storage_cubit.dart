@@ -34,12 +34,7 @@ part 'storage_state.dart';
 class StorageCubit extends Cubit<StorageState> {
   /// {@macro storage_cubit}
   new({required this._repository, required this._preCheck})
-    : super(
-        StorageState(
-          deployAp: _preCheck.storage.deployAp,
-          blockRadiusM: _preCheck.storage.deployBlockRadiusM,
-        ),
-      );
+    : super(StorageState(blockRadiusM: _preCheck.storage.deployBlockRadiusM));
 
   /// Where the battle's data comes from, the battle cubit's own.
   final BattleRepository _repository;
@@ -109,6 +104,10 @@ class StorageCubit extends Cubit<StorageState> {
         deployChecks: {
           for (final unit in state.stored)
             unit.unitId: _checkDeploy(state, unit, time),
+        },
+        deployCosts: {
+          for (final unit in state.stored)
+            unit.unitId: _preCheck.deployCost(unit.unitType),
         },
         ap: {
           for (final unit in own)

@@ -1,7 +1,7 @@
 # Default battle settings. All numbers are PLACEHOLDERS to be tuned.
 # These are settings of a battle (chosen when an admin creates it); these values are the defaults.
 # `ap.max`, `victory` and `storage` hold battle-wide rule values (decisions 45, 110, 167); they are not declared battle settings.
-version: 10
+version: 11
 
 # Commander death (decisions 80, 125): no respawn delay; the commander resurrects in storage.
 # All units of his section on the field (carried ones included) go instantly to storage.
@@ -54,8 +54,13 @@ victory:
 storage:
   store_radius_m: 10         # a unit this close to its storage place is stored at once
   recall_s: 21600            # recall from anywhere else (6 h); nothing stops it
-  deploy_ap: 10              # AP a unit pays to deploy
+  deploy_ap: 10              # AP a unit pays to deploy; the commander deploys for none (decision 257)
   deploy_block_radius_m: 20  # an enemy this close to the storage place blocks deployment
+
+# Purchase (ECO-07, decision 256): a bought unit arrives with this many AP, then recovers as usual (COMBAT-02).
+# The test unit arrives with all its AP (UNIT-44); a new section's commander, not bought, arrives full (decision 210).
+purchase:
+  arrival_ap: 10
 
 # Server-managed sections (decisions 160, 196, 228, 229): each unit that sees an enemy unit within its
 # weapon's range fires at the nearest with fire_chance at each check. Checks fall every

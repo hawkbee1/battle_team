@@ -176,6 +176,29 @@ void main() {
         expect(find.text('deploy accepted'), findsOneWidget);
       });
 
+      testWidgets('M7.25 the storage panel shows no deployment cost on the '
+          'commander', (tester) async {
+        await pump(
+          tester,
+          panel(),
+          snapshot: _snapshot([storedCommander, _stored('s-1')]),
+        );
+
+        expect(find.text('The commander deploys for no AP'), findsOneWidget);
+        expect(find.text('Deploying costs 10 AP'), findsOneWidget);
+        expect(find.text('Deploy'), findsNWidgets(2));
+
+        await pump(
+          tester,
+          panel(),
+          snapshot: _snapshot([storedCommander]),
+          locale: const Locale('fr'),
+        );
+
+        expect(find.text('Le commandant se déploie sans PA'), findsOneWidget);
+        expect(find.textContaining('Déployer coûte'), findsNothing);
+      });
+
       testWidgets('HQ-33 an empty storage says so', (tester) async {
         await pump(tester, panel(), snapshot: _snapshot([blueCommander]));
 

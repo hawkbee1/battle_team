@@ -94,7 +94,7 @@ XP belongs to the unit and persists across the battles of a **war**. A section (
 - **UNIT-29** **When the commander dies:**
   - he loses a share of his own **unspent XP**, from his earned XP too (decision 207); his **level is never lost**;
   - **all units of his section on the field** (carried ones included) go **instantly to storage**, losing AP and morale; units of other sections his transports carry are set down where they are (decision 206);
-  - there is **no 24-hour lock**: the section can deploy again at once, each unit paying 10 AP (decision 125).
+  - there is **no 24-hour lock**: the section can deploy again at once, each unit but the commander paying 10 AP (decisions 125, 257).
   - The XP share, AP loss and morale loss are **battle settings** (`data/battle.yaml`).
 
 ## 7b. Between battles of a war (decision 83)

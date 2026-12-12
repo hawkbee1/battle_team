@@ -254,12 +254,16 @@
   },
   "storageDeployCost": "Deploying costs {ap} AP",
   "@storageDeployCost": {
-    "description": "What a deployment costs a unit",
+    "description": "What deploying this stored unit costs it",
     "placeholders": {
       "ap": {
         "type": "String"
       }
     }
+  },
+  "storageDeployFree": "The commander deploys for no AP",
+  "@storageDeployFree": {
+    "description": "Under the stored commander: deploying him costs no AP (decision 257)"
   },
   "storageLocked": "Locked for {time}: no unit can deploy",
   "@storageLocked": {
