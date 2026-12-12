@@ -20,7 +20,7 @@ Checked on the code of `dashwire` 0.1.0 and `dashwire_replication` 0.2.1, the cu
 - **Pure Dart AOT host: yes.** The server pieces use `dart:io` (a WebSocket server) and `dart:isolate` (one room per isolate), no Flutter. A `dart compile exe` executable ran a room in an isolate behind a loopback WebSocket, refused a bad token and replicated a moving unit.
 - **Fog per section: for state, yes.** The host hands `ReplicationHost` a relevancy filter that returns, per connection, the IDs it sees: the host's own visible set fits. A field reaches everyone, its owner's connection only, or all but its owner. Events do not fit: an RPC reaches every connection that knows its replica, unchanged. An event cut down to what a section sees (COMBAT-57), an alert to one team (RELIC-10) and the delta layer (MAP-08) would be the app's own messages.
 - **Web client: yes.** The client compiles to JavaScript and to Wasm, runs under both, and uses the browser's WebSocket through `package:web`; the schema hash is the same on the VM, in JavaScript and in Wasm. Over a WebSocket its unreliable channel is reliable.
-- **Option 3 on the web:** `battle_protocol` compiled to JavaScript and to Wasm decodes and re-encodes every committed sample of version 1 to the same bytes and JSON, as on the VM, integers up to 2^52 − 1 included. Its client socket (M6 Issue 7) uses `package:web`, not `dart:html`, which Wasm lacks.
+- **Option 3 on the web:** `battle_protocol` compiled to JavaScript and to Wasm decodes and re-encodes every committed sample of version 2 to the same bytes and JSON, as on the VM, integers up to 2^52 − 1 included. Its client socket (M6 Issue 7) uses `package:web`, not `dart:html`, which Wasm lacks.
 - **Licence:** MIT for both; their dependencies `web` and `meta` are BSD-3.
 - **Maturity:** versions 0.x, one author, first release July 2026; 0.2.0 broke the API.
 
@@ -111,6 +111,8 @@ Measured (M6 Issue 2, `battle_protocol`'s committed samples, binary, without the
 | A tick that changes the weather (M7.9) | 25 bytes | |
 | The whole view of a 16-unit section, its private state and 8 relics | 2,516 bytes (6,474 in JSON) | |
 | The roster after each whole view (M7.7): 11 unit types with their prices and allowed weapons, 6 weapons | 417 bytes (1,178 in JSON) | |
+
+Version 2 (M7.23, decision 251) drops the capture time: `AddedToCapture` is 28 bytes, 6 fewer than a version 1 event that filled its pot (1 fewer otherwise), and a relic's capture pot in view is 1 byte smaller (7 when it was full). The sizes above do not change.
 
 Ten moving vehicles at 5 Hz, once units follow their paths, are about 1 kB a second, **8 kbit/s** instead of 6; events are about a third larger than assumed. The fight totals stay under **12 kbit/s down**. The string IDs dominate, as in the log: a battle-wide ID table remains the version 2 saving.
 

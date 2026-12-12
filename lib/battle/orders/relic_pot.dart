@@ -7,10 +7,10 @@ import 'package:equatable/equatable.dart';
 /// {@template relic_pot}
 /// How full the capture pot of the section's team is on one relic, and what is
 /// near it (M7 Issue 17, RELIC-05, RELIC-08): the AP in the pot ([ap] of
-/// [potAp]), the capture orders that fill it ([ordersLeft]), when the relic
-/// becomes the team's once it is full ([capturedAt]), and how many of the
-/// section's own units and of the enemies it sees are within the capture
-/// radius ([radiusM]).
+/// [potAp]), the capture orders that fill it ([ordersLeft]), and how many of
+/// the section's own units and of the enemies it sees are within the capture
+/// radius ([radiusM]). The order that fills the pot captures the relic
+/// (decision 251): there is no countdown.
 ///
 /// Only the team that captures knows its pot: the host sends
 /// `RelicView.capture` to it alone (Q-REL-17), so a relic with no pot gives
@@ -28,7 +28,6 @@ final class RelicPot extends Equatable {
     required this.radiusM,
     required this.ownUnitsNear,
     required this.enemiesNear,
-    this.capturedAt,
   });
 
   /// The pot of [relic] for the section's [team], or null when the host sent
@@ -60,7 +59,6 @@ final class RelicPot extends Equatable {
       radiusM: radius,
       ownUnitsNear: nearby.where((unit) => unit.team == team).length,
       enemiesNear: nearby.where((unit) => unit.team != team).length,
-      capturedAt: capture.capturedAt,
     );
   }
 
@@ -88,9 +86,6 @@ final class RelicPot extends Equatable {
   /// How many enemies the section sees within the radius.
   final int enemiesNear;
 
-  /// When the relic becomes the team's, once the pot is full.
-  final Duration? capturedAt;
-
   /// How full the pot is, from 0 to 1.
   double get filled => potAp <= 0 ? 1 : (ap / potAp).clamp(0, 1);
 
@@ -104,6 +99,5 @@ final class RelicPot extends Equatable {
     radiusM,
     ownUnitsNear,
     enemiesNear,
-    capturedAt,
   ];
 }

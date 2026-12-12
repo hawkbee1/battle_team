@@ -90,9 +90,10 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [x] **Q-REL-14** Who chooses the path of a pushed relic? → decision 219 (the player whose unit first tries to move it while its pot is empty)
 - [x] **Q-REL-15** With a team push pot (decision 171), who are the 10 pushers a relic needs (RELIC-24)? → decision 225 (those that put AP in since the pot was last empty and stay inside the radius)
 - [x] **Q-REL-16** Who receives the alert of RELIC-10, and how? → decision 233 (the whole previous owner team: connected players at once, the others when they next connect)
-- [ ] **Q-REL-17** Who sees how full a capture pot is? Assumed (2026-11-30): the capturing team's sections see its AP, the pot's size and, once it is full, when the capture ends; the other teams see nothing of it, as before, and learn of a capture by its alert (RELIC-10).
+- [ ] **Q-REL-17** Who sees how full a capture pot is? Assumed (2026-11-30): the capturing team's sections see its AP and the pot's size (a full pot is a captured relic, decision 251); the other teams see nothing of it, as before, and learn of a capture by its alert (RELIC-10).
 - [ ] **Q-REL-18** Does a player capture with every unit near a relic at once (mockup `Capture`: "Capture with the 3 units")? Assumed (M7.17, 2026-11-30): no, one capture order per unit (RELIC-05, decision 171), chosen unit by unit; a button that sends one order per unit is a proposal, not a rule.
 - [ ] **Q-REL-19** How does a player choose the path of a pushed relic (decision 219: the first push while the pot is empty sets it)? Assumed (M7.17, 2026-11-30): the app sends `Push` without a path, so the host's own choice stands; choosing the path with the aiming mode comes in a later issue.
+- [ ] **Q-REL-20** Decision 222 still names captures among the timers that end when a stopped battle comes back. Assumed (M7.23, 2026-12-12): since decision 251 a capture has no timer, so decision 222 no longer applies to captures; the recalls, locks and the victory hold are unchanged.
 
 ## Newcomers, wars and social (40)
 - [x] **Q-SOC-01** Team power formula. → decision 93 (no notion of active players)

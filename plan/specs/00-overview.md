@@ -201,7 +201,7 @@ Status: **ready**. Built through Q&A. Open questions live in `specs/95-open-ques
 
 ### Relics and victory (round 3, see relic spec)
 96. Relics are huge statues of the gods of war from different mythologies.
-97. Capture takes 30 min and 50 AP (revised by decision 170: the 50 AP are a team pot). One radius (default 30 m) is used to capture and to block: every unit inside it counts, whatever its state (carried, flying, offline). A capture interrupted by an enemy entering the radius loses its progress. Duration, AP and radius are battle settings.
+97. Capture takes 30 min and 50 AP (revised by decision 170: the 50 AP are a team pot). One radius (default 30 m) is used to capture and to block: every unit inside it counts, whatever its state (carried, flying, offline). A capture interrupted by an enemy entering the radius loses its progress. Duration, AP and radius are battle settings. (Revised by decision 251: no duration, the relic is captured when the pot is full.)
 98. Pushing needs at least 10 pushers. Slope changes the effort exactly as for movement. (Revised by decisions 133 and 138: signed slope, push speed, pushers without AP.)
 99. Reinforced bridge: 20 AP, 10 min to build, 400 HP. A relic or HQ on a reinforced bridge that is destroyed is lost.
 100. The victory countdown is visible. No special playtest is planned for time-zone fairness.
@@ -287,10 +287,10 @@ Status: **ready**. Built through Q&A. Open questions live in `specs/95-open-ques
 167. Every unit has an AP maximum of **30**. Evolution does not raise AP maximum or AP recovery.
 168. AP recovery is **1 AP per hour** for every unit, constant, while moving, fighting, idle or stored. It is not a unit stat (revises decision 37b and COMBAT-02). Decision 172 makes the rate a battle setting.
 169. Movement cost is **per unit**: `ap_per_m` is the AP per metre on flat ground (infantry 1, tank 0.2, jeep 0.1). The movement class and the terrain multiply it (`ap_multiplier`, grass 1.0), and the slope multiplier still applies. `move_speed` stays as the time per metre (revises MAP-15 and COMBAT-03).
-170. **Capture is a team pot.** The 50 AP are put into a pot by units inside the capture radius, 5 AP per action, as often as they like. The 30-minute capture starts when the pot is full. An enemy entering the radius loses the progress and the pot (RELIC-08). One unit has at most 30 AP, so it cannot pay 50 AP alone (revises decisions 66 and 97).
+170. **Capture is a team pot.** The 50 AP are put into a pot by units inside the capture radius, 5 AP per action, as often as they like. The 30-minute capture starts when the pot is full. An enemy entering the radius loses the progress and the pot (RELIC-08). One unit has at most 30 AP, so it cannot pay 50 AP alone (revises decisions 66 and 97). (Revised by decision 251: the relic is captured when the pot is full, with no 30 minutes.)
 171. **Push is a team pot.** Pushers add 5 AP per action to the team's push pot, as often as they like, and the pot pays for the push: pushers no longer pay their own AP per metre. The minimum of 10 pushers still applies (revises the AP part of decision 138). Price per metre, ground and slope: decision 175.
 172. The AP recovery rate is a **battle setting**, `ap.recovery_per_hour` in `data/battle.yaml`, default **1 AP per hour**. Special events can use another rate (refines decision 168).
-173. **Pots keep their AP.** A partly filled capture or push pot stays until it is used up or control is lost (what counts as control loss: decision 176). A capture's 30-minute timer starts when its pot is full.
+173. **Pots keep their AP.** A partly filled capture or push pot stays until it is used up or control is lost (what counts as control loss: decision 176). A capture's 30-minute timer starts when its pot is full. (Revised by decision 251: no timer, the full pot captures the relic.)
 174. **Speeds follow real units.** `move_speed` (m/s) is set close to what a real unit of that kind does. A flying unit never goes faster than the jeep, and a sailing unit never faster than the tank. (Base speeds only: decision 178.)
 
 ### Round 8 (2026-11-01)
@@ -376,4 +376,5 @@ Status: **ready**. Built through Q&A. Open questions live in `specs/95-open-ques
 ## Open questions
 All open questions are tracked in `specs/95-open-questions.md`. Design risks are tracked in `specs/96-design-risks.md`.
 250. **No unit comes out or is bought while the commander is away.** A section deploys no stored unit and buys no unit while its commander is not on the field (deployed or carried), whatever the reason: he was killed and resurrected in storage, stored by his player, or has just joined the battle. The commander himself deploys: it is the first thing a player does, after which the rest of the section comes out. The refusal costs nothing. (Designer, 2026-12-09; HQ-33, HQ-46, ECO-04, SOC-30, Q-HQ-16.)
+251. **A relic is captured as soon as its pot is full.** A relic is captured the moment its team's capture pot is full. There is no capture duration. An enemy within the radius still blocks contributions and empties the pot (RELIC-06, RELIC-08); the XP is shared when the pot fills (decision 179). (Designer, 2026-12-12; revises decisions 97, 170 and 173; RELIC-05, RELIC-08, RELIC-09.)
 252. **A deployment needs room under the section cap.** A stored unit deploys only if the section has room under its cap (UNIT-39). The commander deploys whatever the count: he counts in the cap and is the first out. The refusal costs nothing. (Designer, 2026-12-12; HQ-33, UNIT-39.)

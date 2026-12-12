@@ -2,18 +2,17 @@ import 'package:battle_protocol/battle_protocol.dart' show Position;
 import 'package:battle_team/battle/orders/relic_pot.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
-import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
 /// {@template relic_pot_lines}
-/// The lines that say how full a relic's capture pot is: the AP in it, the
-/// orders that fill it and, once it is full, when the relic becomes the team's
-/// (M7 Issue 17, RELIC-05, RELIC-08). With [near], also the units of the team
-/// and the enemies the section sees within the capture radius, which decide
-/// whether the capture holds (decision 237: only enemies it sees).
+/// The lines that say how full a relic's capture pot is: the AP in it and
+/// the orders that fill it; the order that fills it captures the relic (M7
+/// Issue 17, RELIC-05, RELIC-08, decision 251). With [near], also the units
+/// of the team and the enemies the section sees within the capture radius,
+/// which decide whether the capture holds (decision 237: only enemies it
+/// sees).
 /// {@endtemplate}
 class RelicPotLines extends StatelessWidget {
   /// {@macro relic_pot_lines}
@@ -29,7 +28,6 @@ class RelicPotLines extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final radius = pot.radiusM.toStringAsFixed(0);
-    final ends = pot.capturedAt;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,13 +41,6 @@ class RelicPotLines extends StatelessWidget {
           borderRadius: BorderRadius.circular(3),
         ),
         Text(l10n.relicPotOrders(pot.ordersLeft)),
-        if (ends != null)
-          BlocBuilder<BattleClockCubit, Duration?>(
-            builder: (context, time) => Text(
-              l10n.relicPotEnds(formatWait(remainingOf(ends, time)), radius),
-              style: const TextStyle(color: Color(0xFF9CBC7E)),
-            ),
-          ),
         if (near) ...[
           Text(l10n.relicPotUnits(radius, pot.ownUnitsNear)),
           Text(l10n.relicPotEnemies(radius, pot.enemiesNear)),

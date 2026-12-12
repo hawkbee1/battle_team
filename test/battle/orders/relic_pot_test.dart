@@ -35,26 +35,6 @@ void main() {
       expect(pot.filled, closeTo(0.3, 1e-9));
       expect(pot.ordersLeft, 7);
       expect(pot.radiusM, preCheck.capture.radiusM);
-      expect(pot.capturedAt, isNull);
-    });
-
-    test('RELIC-08 a full pot says when the relic changes hands', () {
-      final pot = potOf(
-        relicAt(
-          100,
-          100,
-          capture: const CaptureView(
-            ap: 50,
-            potAp: 50,
-            capturedAt: Duration(hours: 2),
-          ),
-        ),
-        const [],
-      )!;
-
-      expect(pot.ordersLeft, 0);
-      expect(pot.filled, 1);
-      expect(pot.capturedAt, const Duration(hours: 2));
     });
 
     test('RELIC-08 counts the own units and the seen enemies within the '

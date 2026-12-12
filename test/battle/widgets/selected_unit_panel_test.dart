@@ -459,21 +459,13 @@ void main() {
       );
     });
 
-    testWidgets('RELIC-08 a full pot says when the relic changes hands '
-        'and what stops it', (tester) async {
+    testWidgets('decision 251 a pot one order from full shows no countdown: '
+        'that order captures the relic', (tester) async {
       await pump(
         tester,
         view: _view(
           relics: [
-            relicAt(
-              506,
-              61,
-              capture: CaptureView(
-                ap: 50,
-                potAp: 50,
-                capturedAt: armedView.at + const Duration(minutes: 20),
-              ),
-            ),
+            relicAt(506, 61, capture: const CaptureView(ap: 45, potAp: 50)),
           ],
         ),
       );
@@ -481,16 +473,9 @@ void main() {
       await cubit.aimAt(const AimPoint(relicId: 'relic-1'));
       await tester.pump();
 
-      expect(find.text('The pot is full'), findsOneWidget);
-      // The battle clock has run a moment since the view: 19 min or 20.
-      expect(
-        find.textContaining('unless an enemy comes within 30 m'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining(RegExp('Yours in (19|20) min')),
-        findsOneWidget,
-      );
+      expect(find.text('1 more capture order'), findsOneWidget);
+      expect(find.textContaining('Yours in'), findsNothing);
+      expect(find.textContaining('unless an enemy comes'), findsNothing);
     });
 
     testWidgets('UNIT-34 an observation only wants confirming', (tester) async {
