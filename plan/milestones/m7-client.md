@@ -9,7 +9,7 @@ Each issue below is one agent work session (hawkbee `docs/battle_team/`).
 |---|---|---|
 | `battle_team` (the app) | The battle screen grown from the playtest, accounts, orders, fog, chat. | — |
 | `battle_client` | The order pre-check for display (stack decision 8), logging. | M6 |
-| `battle_rules`, `battle_host` | The AP recovery delay (decision 238), the test unit (decision 239), the chat and ping messages. | M3, M5 |
+| `battle_rules`, `battle_host` | The AP recovery delay (decision 238), the test unit (decision 239), the chat and ping messages; the night war's rule changes (Issues 22 to 25). | M3, M5 |
 | `battle_protocol` | Pings, map markers, team chat (Issue 10); orders waiting only for their weapon (Issue 15). | M5 |
 | `battle_stats`, `battle_backend` | The players' battle log (Issue 18); the whole log of an ended battle (Issue 20). | M5 |
 
@@ -275,6 +275,59 @@ Depends on: 19.
 Acceptance criteria:
 - On a scripted battle, the log read during the battle holds a hit by an unseen shooter without the shooter, and nothing of units the section never saw; the same log read after the battle is a prefix of the section's final log.
 
+## Issue 22: A deployment needs room under the section cap
+Rules: UNIT-39, UNIT-40, HQ-33; decision 252 (designer, 2026-12-12, to record).
+Packages: `battle_team` (plan, app), `battle_rules`, `battle_host`.
+Depends on: nothing.
+
+- Decision 252: *A stored unit deploys only if the section has room under its cap (UNIT-39). The commander deploys whatever the count: he counts in the cap and is the first out.*
+- The host refuses such a deployment with `no_room`, as it refuses such a purchase. The client's pre-check and the app's storage panel already refuse it.
+- The storage panel shows how many units are on the field against the cap.
+
+Acceptance criteria:
+- A section with 5 units on the field at commander level 1 is refused the deployment of a stored soldier (`no_room`); its commander, stored with the whole section, deploys.
+- The pre-check and the host refuse the same deployments on scripted cases.
+
+## Issue 23: A relic is captured as soon as its pot is full
+Rules: RELIC-05, RELIC-06, RELIC-08, RELIC-09; decision 251 (designer, 2026-12-12, to record), revising decisions 97, 170 and 173; decision 179.
+Packages: `battle_team` (plan, app), `battle_rules`, `battle_protocol`, `battle_host`, `battle_client`, `battle_backend` (vendored copies).
+Depends on: 22 (one package at a time).
+
+- Decision 251: *A relic is captured the moment its team's capture pot is full. There is no capture duration. An enemy within the radius still blocks contributions and empties the pot (RELIC-06, RELIC-08); the XP is shared when the pot fills (decision 179).*
+- `capture.duration_s` leaves `data/battle.yaml`; the timer leaves the rules, the host, its snapshots and the wire.
+- The app and the AI player's view stop showing a countdown.
+
+Acceptance criteria:
+- The contribution that fills a pot captures the relic in the same tick; the XP is shared then.
+- An enemy entering the radius before the pot is full still empties it.
+- The wire format changes: the hosts and the app are rebuilt together.
+
+## Issue 24: A resurrected commander comes back with his default weapon
+Rules: UNIT-28, UNIT-29, COMBAT-29; decision 253 (designer, 2026-12-12, to record).
+Packages: `battle_team` (plan), `battle_host`.
+Depends on: 23 (one package at a time).
+
+- Decision 253: *A commander resurrects in storage with his type's default weapon, loaded.*
+- Assumed: the weapon he carried still drops where he died (COMBAT-29).
+
+Acceptance criteria:
+- A killed commander is in storage with his type's default weapon and a full magazine.
+- The weapon he carried lies where he died.
+
+## Issue 25: A unit's AP when it comes onto the field
+Rules: COMBAT-02, ECO-07, HQ-33, UNIT-44; decisions 256 and 257 (designer, 2026-12-12, to record), 257 revising decision 110; decision 210.
+Packages: `battle_team` (plan, app), `battle_rules`, `battle_host`, `battle_client`.
+Depends on: 24 (one package at a time).
+
+- Decision 256: *A bought unit arrives with 10 AP, then recovers as usual (COMBAT-02). The test unit arrives with all its AP (UNIT-44).* A new section's commander is not bought: he arrives with a full pool (decision 210).
+- Decision 257: *Deploying a stored unit costs it 10 AP, except the commander, who deploys for nothing.*
+- The number goes in `data/battle.yaml`.
+
+Acceptance criteria:
+- A bought soldier arrives with 10 AP; a bought test unit with 10,000.
+- A stored commander with 0 AP deploys; a stored soldier with 9 AP is refused (`not_enough_ap`).
+- The storage panel shows no deployment cost on the commander.
+
 ---
 
-Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
+Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
