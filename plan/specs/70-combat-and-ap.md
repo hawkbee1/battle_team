@@ -60,7 +60,7 @@ Status: **ready**. Decisions come from the Q&A with the game designer; changes g
 - **COMBAT-28** Weapons are equipped or swapped **only while the unit is stored or next to its storage place**. A weapon taken from storage arrives **unloaded** (decisions 53, 187).
 
 ### Dropped weapons
-- **COMBAT-29** A **killed unit drops its weapon** on the ground. (Decision 53)
+- **COMBAT-29** A **killed unit drops its weapon** on the ground. (Decision 53) A killed commander drops his too, and resurrects with his type's default weapon (UNIT-28, decision 253).
 - **COMBAT-30** **Any unit of any team** whose allowed list includes that weapon type can **pick it up on the spot**, for an **AP cost** (the only weapon handling that costs AP, decision 63). Its current weapon drops in its place. The picked-up weapon arrives **unloaded** (decision 187).
 - **COMBAT-31** Dropped weapons **vanish after a delay**.
 
