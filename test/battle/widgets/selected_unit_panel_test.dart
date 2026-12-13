@@ -1,7 +1,10 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle/orders/order_planner.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
+import 'package:battle_team/battle/orders/relic_pot.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:battle_team/battle/widgets/order_preview.dart';
 import 'package:battle_team/battle/widgets/selected_unit_panel.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
@@ -9,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fake_host.dart';
 import '../../helpers/helpers.dart';
@@ -459,25 +463,6 @@ void main() {
       );
     });
 
-    testWidgets('decision 251 a pot one order from full shows no countdown: '
-        'that order captures the relic', (tester) async {
-      await pump(
-        tester,
-        view: _view(
-          relics: [
-            relicAt(506, 61, capture: const CaptureView(ap: 45, potAp: 50)),
-          ],
-        ),
-      );
-      await press(tester, 'Capture');
-      await cubit.aimAt(const AimPoint(relicId: 'relic-1'));
-      await tester.pump();
-
-      expect(find.text('1 more capture order'), findsOneWidget);
-      expect(find.textContaining('Yours in'), findsNothing);
-      expect(find.textContaining('unless an enemy comes'), findsNothing);
-    });
-
     testWidgets('UNIT-34 an observation only wants confirming', (tester) async {
       await pump(tester, select: 's-1');
       await press(tester, 'Observe');
@@ -532,6 +517,57 @@ void main() {
       expect(find.text('Soldier'), findsNothing);
       // The answer was a unit's, so it shows with no unit.
       expect(find.textContaining('reload accepted'), findsOneWidget);
+    });
+  });
+
+  group(OrderPreview, () {
+    late MockBattleCubit cubit;
+
+    setUp(() => cubit = MockBattleCubit());
+
+    testWidgets('decision 251 a pot one order from full shows no countdown: '
+        'that order captures the relic', (tester) async {
+      final capturer = ownUnit('u-1', x: 505, y: 60);
+      final relic = relicAt(
+        506,
+        61,
+        capture: const CaptureView(ap: 45, potAp: 50),
+      );
+      when(() => cubit.state).thenReturn(
+        BattleState(
+          units: {capturer.unitId: capturer},
+          relics: [relic],
+          team: 'blue',
+          sectionId: 's-blue',
+          selectedId: 'u-1',
+          aiming: UnitAction.capture,
+          pendingAction: const PendingAction(
+            action: UnitAction.capture,
+            unitId: 'u-1',
+            order: Capture(unitId: 'u-1', relicId: 'relic-1'),
+            targetId: 'relic-1',
+          ),
+          pots: {
+            'relic-1': RelicPot.of(
+              relic: relic,
+              team: 'blue',
+              units: [capturer],
+              preCheck: testPreCheck(),
+            )!,
+          },
+        ),
+      );
+
+      await tester.pumpApp(
+        BlocProvider<BattleCubit>.value(
+          value: cubit,
+          child: Scaffold(body: OrderPreview(unit: capturer)),
+        ),
+      );
+
+      expect(find.text(tester.l10n.relicPotOrders(1)), findsOneWidget);
+      expect(find.textContaining('Yours in'), findsNothing);
+      expect(find.textContaining('unless an enemy comes'), findsNothing);
     });
   });
 }

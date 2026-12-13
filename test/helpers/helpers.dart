@@ -1,5 +1,6 @@
 export 'clock.dart';
 export 'fog.dart';
+export 'l10n.dart';
 export 'log_capture.dart';
 export 'mocks.dart';
 export 'pre_check.dart';

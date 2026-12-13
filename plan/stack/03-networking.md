@@ -114,7 +114,7 @@ Measured (M6 Issue 2, `battle_protocol`'s committed samples, binary, without the
 
 Version 2 (M7.23, decision 251) drops the capture time: `AddedToCapture` is 28 bytes, 6 fewer than a version 1 event that filled its pot (1 fewer otherwise), and a relic's capture pot in view is 1 byte smaller (7 when it was full). The sizes above do not change.
 
-Ten moving vehicles at 5 Hz, once units follow their paths, are about 1 kB a second, **8 kbit/s** instead of 6; events are about a third larger than assumed. The fight totals stay under **12 kbit/s down**. The string IDs dominate, as in the log: a battle-wide ID table remains the version 2 saving.
+Ten moving vehicles at 5 Hz, once units follow their paths, are about 1 kB a second, **8 kbit/s** instead of 6; events are about a third larger than assumed. The fight totals stay under **12 kbit/s down**. The string IDs dominate, as in the log: a battle-wide ID table remains a later version's saving.
 
 Late join: the visible state plus the delta layer. The delta layer is a list of changed objects (built structures, destroyed objects, craters), a few tens of thousands of entries at most, about 16 bytes each: a few hundred kilobytes, compressed. Terrain changes do not depend on AP. The estimate is to be checked against a real battle (M8).
 

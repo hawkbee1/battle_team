@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -174,29 +175,6 @@ void main() {
 
         verify(() => repository.send(const Deploy(unitId: 's-1'))).called(1);
         expect(find.text('deploy accepted'), findsOneWidget);
-      });
-
-      testWidgets('M7.25 the storage panel shows no deployment cost on the '
-          'commander', (tester) async {
-        await pump(
-          tester,
-          panel(),
-          snapshot: _snapshot([storedCommander, _stored('s-1')]),
-        );
-
-        expect(find.text('The commander deploys for no AP'), findsOneWidget);
-        expect(find.text('Deploying costs 10 AP'), findsOneWidget);
-        expect(find.text('Deploy'), findsNWidgets(2));
-
-        await pump(
-          tester,
-          panel(),
-          snapshot: _snapshot([storedCommander]),
-          locale: const Locale('fr'),
-        );
-
-        expect(find.text('Le commandant se déploie sans PA'), findsOneWidget);
-        expect(find.textContaining('Déployer coûte'), findsNothing);
       });
 
       testWidgets('HQ-33 an empty storage says so', (tester) async {
@@ -630,6 +608,74 @@ void main() {
         );
         handle.dispose();
       });
+    });
+  });
+
+  group('deploy cost', () {
+    late MockStorageCubit cubit;
+
+    setUp(() => cubit = MockStorageCubit());
+
+    /// Pumps the panel over a cubit whose state stores [units], with what
+    /// deploying each costs.
+    Future<void> pumpCosts(
+      WidgetTester tester,
+      List<UnitView> units,
+      Map<String, double> costs, {
+      Locale? locale,
+    }) async {
+      when(() => cubit.state).thenReturn(
+        StorageState(
+          units: {for (final unit in units) unit.unitId: unit},
+          sectionId: 's-blue',
+          deployCosts: costs,
+          deployChecks: {
+            for (final unit in units) unit.unitId: const PreCheckPassed(),
+          },
+        ),
+      );
+      await tester.pumpApp(
+        BlocProvider<StorageCubit>.value(
+          value: cubit,
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: StoragePanel(selectedId: null, onSelect: (_) {}),
+            ),
+          ),
+        ),
+        locale: locale,
+      );
+    }
+
+    testWidgets('M7.25 the storage panel shows no deployment cost on the '
+        'commander', (tester) async {
+      await pumpCosts(tester, [storedCommander], {'c-1': 0});
+
+      expect(find.text(tester.l10n.storageDeployFree), findsOneWidget);
+      expect(find.text(tester.l10n.storageDeployCost('0')), findsNothing);
+    });
+
+    testWidgets('HQ-33 shows what deploying a stored soldier costs', (
+      tester,
+    ) async {
+      await pumpCosts(tester, [_stored('s-1')], {'s-1': 10});
+
+      expect(find.text(tester.l10n.storageDeployCost('10')), findsOneWidget);
+      expect(find.text(tester.l10n.storageDeployFree), findsNothing);
+    });
+
+    testWidgets('M7.25 says in French that the commander deploys for no AP', (
+      tester,
+    ) async {
+      await pumpCosts(
+        tester,
+        [storedCommander],
+        {'c-1': 0},
+        locale: const Locale('fr'),
+      );
+
+      expect(find.text(tester.l10n.storageDeployFree), findsOneWidget);
+      expect(tester.l10n.localeName, equals('fr'));
     });
   });
 }

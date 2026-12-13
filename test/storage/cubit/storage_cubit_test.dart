@@ -4,6 +4,7 @@ import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 import 'package:mocktail/mocktail.dart';
@@ -41,6 +42,25 @@ UnitView _red(String id, double metres) => UnitView(
   hp: 100,
   maxHp: 100,
   position: Position(50500 + (metres * 100).round(), 5500, 3000),
+);
+
+/// The blue commander in storage with no AP left.
+const _tiredCommander = UnitView(
+  unitId: 'c-1',
+  unitType: 'commander',
+  sectionId: 's-blue',
+  team: 'blue',
+  hp: 200,
+  maxHp: 200,
+  private: UnitPrivate(
+    sightRangeM: 60,
+    place: UnitPlace.stored,
+    ap: ApView(value: 0, at: Duration(hours: 1), perHour: 1, max: 30),
+    morale: 100,
+    rounds: 10,
+    xpEarned: 0,
+    xpUnspent: 0,
+  ),
 );
 
 BattleSnapshot _snapshot(
@@ -169,49 +189,57 @@ void main() {
       expect(cubit.state.sectionUnits, [blueCommander, storedSoldier]);
     });
 
-    test(
+    blocTest<StorageCubit, StorageState>(
       'HQ-33 deploy sends Deploy for a stored unit and shows its cost',
-      () async {
+      build: () => storageCubit(snapshots.stream, repository: repository),
+      act: (cubit) async {
         see([storedSoldier]);
-
         await cubit.deploy('s-1');
-
-        expect(cubit.state.deployCosts, {'s-1': 10});
-        verify(() => repository.send(const Deploy(unitId: 's-1'))).called(1);
-        expect(
-          cubit.state.notice,
-          const OrderNotice(order: 'deploy', unitId: 's-1'),
-        );
       },
+      expect: () => [
+        isA<StorageState>().having(
+          (state) => state.deployCosts,
+          'deployCosts',
+          equals({'s-1': 10.0}),
+        ),
+        isA<StorageState>().having(
+          (state) => state.notice,
+          'notice',
+          equals(const OrderNotice(order: 'deploy', unitId: 's-1')),
+        ),
+      ],
+      verify: (_) =>
+          verify(() => repository.send(const Deploy(unitId: 's-1'))).called(1),
     );
 
-    test('HQ-33 the commander deploys for no AP, with 0 AP', () async {
-      const tired = UnitView(
-        unitId: 'c-1',
-        unitType: 'commander',
-        sectionId: 's-blue',
-        team: 'blue',
-        hp: 200,
-        maxHp: 200,
-        private: UnitPrivate(
-          sightRangeM: 60,
-          place: UnitPlace.stored,
-          ap: ApView(value: 0, at: Duration(hours: 1), perHour: 1, max: 30),
-          morale: 100,
-          rounds: 10,
-          xpEarned: 0,
-          xpUnspent: 0,
+    blocTest<StorageCubit, StorageState>(
+      'HQ-33 the commander deploys for no AP, with 0 AP',
+      build: () => storageCubit(snapshots.stream, repository: repository),
+      act: (cubit) async {
+        see([_tiredCommander, storedSoldier]);
+        await cubit.deploy('c-1');
+      },
+      expect: () => [
+        isA<StorageState>()
+            .having(
+              (state) => state.deployCosts,
+              'deployCosts',
+              equals({'c-1': 0.0, 's-1': 10.0}),
+            )
+            .having(
+              (state) => state.deployChecks['c-1'],
+              'the commander deploy check',
+              equals(const PreCheckPassed()),
+            ),
+        isA<StorageState>().having(
+          (state) => state.notice,
+          'notice',
+          equals(const OrderNotice(order: 'deploy', unitId: 'c-1')),
         ),
-      );
-      see([tired, storedSoldier]);
-
-      expect(cubit.state.deployCosts, {'c-1': 0, 's-1': 10});
-      expect(cubit.state.deployChecks['c-1'], const PreCheckPassed());
-
-      await cubit.deploy('c-1');
-
-      verify(() => repository.send(const Deploy(unitId: 'c-1'))).called(1);
-    });
+      ],
+      verify: (_) =>
+          verify(() => repository.send(const Deploy(unitId: 'c-1'))).called(1),
+    );
 
     test('HQ-33 COMBAT-06 a unit short of the deploy AP is refused and '
         'nothing is sent', () async {
