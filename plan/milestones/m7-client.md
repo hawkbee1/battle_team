@@ -330,7 +330,7 @@ Acceptance criteria:
 
 ## Issue 26: The toon soldier: team colour, its weapon, running
 Rules: Q-SOC-20 and decision 259 (designer, 2026-12-14, to record); decisions 183, 235, 237, 248; `stack/04` (frame budget).
-Packages: `battle_team` (plan, data, app, `tool/models`), `battle_backend` (vendored data).
+Packages: `battle_team` (plan, data, app, `tool/models`), `battle_backend` (vendored data); `battle_rules`, `battle_host`, `battle_client` if their tests change with the data.
 Depends on: none (no wire change).
 
 - Designer, 2026-12-14:
@@ -340,7 +340,9 @@ Depends on: none (no wire change).
   - The far model holds no weapon and does not move.
   - The commander is drawn 1.5 times as big.
 - Decision 259: *The commander is 1.5 times as big as a soldier, and so is his hit volume.* His `hit_box_m` in `data/units.yaml` becomes 0.9 × 0.9 × 2.7 m.
-- Assumed: his eyes stay at the top of his hit volume (decisions 235, 248), now 2.7 m: he sees, and shoots, from there, and he is seen from further away.
+- Assumed:
+  - his eyes stay at the top of his hit volume (decisions 235, 248), now 2.7 m: he sees, and shoots, from there, and he is seen from further away;
+  - "on foot" is `movement_class: foot`; every other type without an army model (radio, encampment, tank, truck, helicopter, boat) is drawn with the shared vehicle model.
 
 Acceptance criteria:
 - Every foot unit of every team is the toon soldier, its uniform in its team's colour; the jeep and the scout of blue and red are still the worm and spider ones.
