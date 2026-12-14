@@ -103,6 +103,13 @@ void main() {
     });
   });
 
+  test('M7.26 a shared model holds nothing, an army model its army and '
+      'type', () {
+    expect(const SoldierModel().props, isEmpty);
+    expect(const VehicleModel().props, isEmpty);
+    expect(const ArmyModel(Army.worms, 'jeep').props, [Army.worms, 'jeep']);
+  });
+
   test('Q-SOC-20 each army keeps only its jeep and its scout', () {
     expect(armyUnitTypes[Army.worms], {'jeep', 'scout'});
     expect(armyUnitTypes[Army.spiders], {'jeep', 'scout'});
