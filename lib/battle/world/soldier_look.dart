@@ -20,6 +20,10 @@ const soldierWeaponModels = <String, String>{
 /// know.
 String? weaponModelOf(String? weapon) => soldierWeaponModels[weapon];
 
+/// The material of the toon soldier that takes the team's colour: its vest
+/// and its helmet.
+const soldierTeamMaterial = 'Character_Main';
+
 /// The animations of the toon soldier.
 enum SoldierClip {
   /// Standing.

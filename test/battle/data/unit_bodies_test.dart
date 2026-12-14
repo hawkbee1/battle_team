@@ -70,11 +70,14 @@ void main() {
       });
     });
 
-    test("decision 259 the commander's hit volume is 0.9 × 0.9 × 2.7 m, his "
-        'eyes at its top', () {
+    test("decision 259 the commander's hit volume is 0.9 × 0.9 × 2.7 m", () {
       final box = units.unitTypes['commander']!.hitBox;
 
       expect((box.width, box.length, box.height), equals((0.9, 0.9, 2.7)));
+    });
+
+    test("decision 259 the commander's eyes are at 2.7 m, the top of his hit "
+        'volume', () {
       expect(UnitBodies.fromUnits(units).eyeHeightOf('commander'), equals(2.7));
     });
 

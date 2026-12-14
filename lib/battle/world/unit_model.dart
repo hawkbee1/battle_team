@@ -6,6 +6,7 @@
 
 import 'dart:math' as math;
 
+import 'package:battle_team/battle/world/soldier_look.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/unit_armies.dart';
@@ -45,10 +46,6 @@ const UnitKind soldierKind = (
   frontYaw: 0,
   tintParts: null,
 );
-
-/// The material of the toon soldier that takes the team's colour: its vest
-/// and its helmet.
-const soldierTeamMaterial = 'Character_Main';
 
 /// Every vehicle, for now: the tank, 5.85 m long. Its model is longer on X
 /// than on Z, so it is turned a quarter.

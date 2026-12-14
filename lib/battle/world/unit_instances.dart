@@ -4,8 +4,7 @@
 //
 // POC (branch poc/streamed-world).
 
-import 'package:battle_team/battle/world/animated_soldiers.dart';
-import 'package:battle_team/battle/world/soldier_look.dart';
+import 'package:battle_team/battle/world/near_drawing.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/unit_armies.dart';
@@ -90,14 +89,14 @@ class UnitInstances {
     bool insideEye = false,
   }) {
     final unit = _units[id] ??= _Unit();
-    final animated =
-        near != null &&
-        animatesAt(
-          onFoot: model is SoldierModel,
-          level: level,
-          insideEye: insideEye,
-        );
-    if (animated) {
+    final drawing = drawingOf(
+      onFoot: model is SoldierModel,
+      level: level,
+      insideEye: insideEye,
+      wasAnimated: unit.animated,
+      canAnimate: near != null,
+    );
+    if (drawing.animated) {
       near!.place(
         id,
         team: team,
@@ -108,11 +107,14 @@ class UnitInstances {
         moving: moving,
         weapon: weapon,
       );
-    } else if (unit.animated) {
+    } else if (drawing.leaveNear) {
       near?.remove(id);
     }
-    unit.animated = animated;
-    final shape = animated || insideEye ? null : models.of(model)?[level];
+    unit.animated = drawing.animated;
+    final shape = switch (drawing.instanceLevel) {
+      final instanced? => models.of(model)?[instanced],
+      null => null,
+    };
     final moved = unit.at != at || unit.yaw != yaw || unit.scale != scale;
     final recoloured = unit.color != color;
     unit

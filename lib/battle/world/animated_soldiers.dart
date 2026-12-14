@@ -3,38 +3,11 @@
 // `flutter test` does not have. What it draws is decided by the tested
 // `soldier_look.dart` (`weaponModelOf`, `soldierClipOf`, `animatesAt`).
 
+import 'package:battle_team/battle/world/near_drawing.dart';
 import 'package:battle_team/battle/world/soldier_look.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
-
-/// {@template near_unit_drawing}
-/// How the near units on foot are drawn: a Strategy behind `UnitInstances`,
-/// which hands it the units it does not instance, so that the drawing can
-/// be swapped after a measurement without touching its callers.
-/// {@endtemplate}
-abstract interface class NearUnitDrawing {
-  /// Draws the unit [id] of [team], in its team's [color] (linear RGB),
-  /// standing at [at], facing [yaw] (radians around +Y from +Z), [scale]
-  /// times a soldier's size, [moving] or not, holding [weapon] (its slot,
-  /// `UnitView.weapon`). Call it every frame the unit is drawn this way.
-  void place(
-    String id, {
-    required String? team,
-    required Vector4 color,
-    required Vector3 at,
-    required double yaw,
-    required double scale,
-    required bool moving,
-    required String? weapon,
-  });
-
-  /// Stops drawing the unit [id]; nothing when it is not drawn this way.
-  void remove(String id);
-
-  /// The units drawn now.
-  int get count;
-}
 
 /// {@template animated_soldiers}
 /// Near units on foot drawn as the toon soldier, animated (the
