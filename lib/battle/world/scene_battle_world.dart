@@ -66,6 +66,10 @@ class SceneBattleWorld implements BattleWorld {
   /// how big it is drawn.
   final UnitBodies bodies;
 
+  /// How far from the eye a unit is drawn with its near model, in metres:
+  /// animated for a unit on foot (`UnitInstances`).
+  final double nearM = 100;
+
   /// The materials the ground is drawn with, and their textures.
   final GroundMaterials ground;
 
@@ -394,13 +398,10 @@ class SceneBattleWorld implements BattleWorld {
       final at = _drawnAt(unit);
       // The one level of the unit, which both its instance and its near
       // drawing follow.
-      unit.level = eye == null
+      final level = eye == null
           ? UnitLevel.far
-          : unitLevelAt(
-              at.distanceTo(eye),
-              now: unit.level,
-              nearM: _instances.nearM,
-            );
+          : unitLevelAt(at.distanceTo(eye), now: unit.level, nearM: nearM);
+      unit.level = level;
       _instances.place(
         id,
         model: unit.model,
@@ -409,7 +410,7 @@ class SceneBattleWorld implements BattleWorld {
         at: at,
         yaw: unit.glide.yawAt(_clock),
         scale: unit.scale,
-        level: unit.level!,
+        level: level,
         moving: unit.glide.isMovingAt(_clock),
         weapon: unit.weapon,
         // The body the eye is inside would fill the view: it is not drawn.

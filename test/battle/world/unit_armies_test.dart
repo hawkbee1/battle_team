@@ -1,3 +1,6 @@
+// The DrawnModel tests build models at run time on purpose.
+// ignore_for_file: prefer_const_constructors
+
 import 'dart:io';
 
 import 'package:battle_rules/battle_rules.dart';
@@ -26,8 +29,14 @@ void main() {
 
   group('armyModelOf', () {
     test("is the army's model of the unit's type", () {
-      expect(armyModelOf('team-1', 'jeep'), (army: Army.worms, model: 'jeep'));
-      expect(armyModelOf('red', 'scout'), (army: Army.spiders, model: 'scout'));
+      expect(
+        armyModelOf('team-1', 'jeep'),
+        equals(ArmyModel(Army.worms, 'jeep')),
+      );
+      expect(
+        armyModelOf('red', 'scout'),
+        equals(ArmyModel(Army.spiders, 'scout')),
+      );
     });
 
     test('is null for a type the army has no model of', () {
@@ -62,7 +71,7 @@ void main() {
         for (final type in foot) {
           expect(
             modelOf(team, type, onFoot: true),
-            const SoldierModel(),
+            equals(const SoldierModel()),
             reason: '$team $type',
           );
         }
@@ -74,15 +83,22 @@ void main() {
       for (final type in ['jeep', 'scout']) {
         expect(
           modelOf('blue', type, onFoot: onFoot(type)),
-          ArmyModel(Army.worms, type),
+          equals(ArmyModel(Army.worms, type)),
         );
         expect(
           modelOf('red', type, onFoot: onFoot(type)),
-          ArmyModel(Army.spiders, type),
+          equals(ArmyModel(Army.spiders, type)),
         );
+      }
+    });
+
+    test('Q-SOC-20 a team without an army draws its jeep and scout as the '
+        'vehicle', () {
+      for (final type in ['jeep', 'scout']) {
         expect(
           modelOf('team-3', type, onFoot: onFoot(type)),
-          const VehicleModel(),
+          equals(const VehicleModel()),
+          reason: type,
         );
       }
     });
@@ -95,7 +111,7 @@ void main() {
         for (final team in ['blue', 'red', 'team-3']) {
           expect(
             modelOf(team, type, onFoot: onFoot(type)),
-            const VehicleModel(),
+            equals(const VehicleModel()),
             reason: '$team $type',
           );
         }
@@ -103,15 +119,44 @@ void main() {
     });
   });
 
-  test('M7.26 a shared model holds nothing, an army model its army and '
-      'type', () {
-    expect(const SoldierModel().props, isEmpty);
-    expect(const VehicleModel().props, isEmpty);
-    expect(const ArmyModel(Army.worms, 'jeep').props, [Army.worms, 'jeep']);
+  group(DrawnModel, () {
+    // Built at run time: two const models are one object, whose equality
+    // never reads their values.
+    test('M7.26 two army models of one army and type are equal', () {
+      expect(
+        ArmyModel(Army.worms, 'jeep'),
+        equals(ArmyModel(Army.worms, 'jeep')),
+      );
+    });
+
+    test('M7.26 army models of two armies or two types differ', () {
+      expect(
+        ArmyModel(Army.worms, 'jeep'),
+        isNot(equals(ArmyModel(Army.spiders, 'jeep'))),
+      );
+      expect(
+        ArmyModel(Army.worms, 'jeep'),
+        isNot(equals(ArmyModel(Army.worms, 'scout'))),
+      );
+    });
+
+    test('M7.26 each model names itself for the scene', () {
+      expect(ArmyModel(Army.spiders, 'scout').name, equals('spiders_scout'));
+      expect(SoldierModel().name, equals('soldier'));
+      expect(VehicleModel().name, equals('vehicle'));
+    });
+
+    test('M7.26 the soldier is the soldier, and not the vehicle', () {
+      expect(SoldierModel(), equals(SoldierModel()));
+      expect(VehicleModel(), equals(VehicleModel()));
+      expect(SoldierModel(), isNot(equals(VehicleModel())));
+    });
   });
 
-  test('Q-SOC-20 each army keeps only its jeep and its scout', () {
-    expect(armyUnitTypes[Army.worms], {'jeep', 'scout'});
-    expect(armyUnitTypes[Army.spiders], {'jeep', 'scout'});
+  group('armyUnitTypes', () {
+    test('Q-SOC-20 each army keeps only its jeep and its scout', () {
+      expect(armyUnitTypes[Army.worms], equals({'jeep', 'scout'}));
+      expect(armyUnitTypes[Army.spiders], equals({'jeep', 'scout'}));
+    });
   });
 }

@@ -19,9 +19,9 @@ import 'package:vector_math/vector_math.dart';
 /// level and per part of the model, with one instance per unit. A thousand
 /// units then cost the draws of the models, whatever their number.
 ///
-/// A unit within [nearM] of the eye is drawn with its near model, the others
-/// with the far one (`unitLevelAt`, which the caller computes once per unit
-/// and hands to [place]). A near unit on foot is not an instance: [near]
+/// A unit near the eye is drawn with its near model, the others with the
+/// far one (`unitLevelAt`, which the caller computes once per unit and hands
+/// to [place]). A near unit on foot is not an instance: [near]
 /// draws it, animated, so that no unit is drawn twice or skipped for a
 /// frame.
 ///
@@ -31,7 +31,7 @@ import 'package:vector_math/vector_math.dart';
 /// {@endtemplate}
 class UnitInstances {
   /// {@macro unit_instances}
-  new({required this.scene, required this.models, this.near, this.nearM = 100});
+  new({required this.scene, required this.models, this.near});
 
   /// The scene the meshes are added to.
   final Scene scene;
@@ -41,9 +41,6 @@ class UnitInstances {
 
   /// How the near units on foot are drawn; none drawn when null.
   final NearUnitDrawing? near;
-
-  /// How far from the eye a unit is drawn with its near model, in metres.
-  final double nearM;
 
   final _units = <String, _Unit>{};
   final _batches = <UnitShape, _Batch>{};
@@ -129,7 +126,7 @@ class UnitInstances {
       if (shape != null) {
         (_batches[shape] ??= _Batch(
           scene,
-          'units_${model.runtimeType}_${level.name}',
+          'units_${model.name}_${level.name}',
           shape.parts,
           (team, part) => shape.tint[part] == 0
               ? null

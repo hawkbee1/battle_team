@@ -88,13 +88,11 @@ class AnimatedSoldiers implements NearUnitDrawing {
         ..node.localTransform = Matrix4.compose(at, _turn, Vector3.all(scale));
     }
     final model = weaponModelOf(weapon);
-    if (!soldier.weaponShown || soldier.weapon != model) {
+    if (soldier.weapon != model) {
       for (final MapEntry(key: name, value: node) in soldier.weapons.entries) {
         node.visible = name == model;
       }
-      soldier
-        ..weapon = model
-        ..weaponShown = true;
+      soldier.weapon = model;
     }
     final clip = soldierClipOf(moving: moving, weaponModel: model);
     if (soldier.clip != clip) {
@@ -130,7 +128,7 @@ class AnimatedSoldiers implements NearUnitDrawing {
     };
     final weapons = <String, Node>{
       for (final name in soldierWeaponModels.values.toSet())
-        name: ?body.getChildByName(name),
+        name: ?body.getChildByName(name)?..visible = false,
     };
     final node = Node(name: 'soldier')
       ..add(Node(localTransform: template.fit)..add(body));
@@ -177,6 +175,7 @@ class _Soldier {
   double yaw = double.nan;
   double scale = double.nan;
   SoldierClip? clip;
+
+  /// The weapon model shown; null for an empty hand, as made.
   String? weapon;
-  bool weaponShown = false;
 }

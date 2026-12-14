@@ -123,7 +123,7 @@ Check: a forest in first person and from above; that the flow tree shows its col
 - The selected unit and the target have a ring around their disc (yellow, white) instead of a highlight of the model.
 - The debug switch is the last button of the toolbar (the group icon): 1,000 units in a square of 32 by 32, 8 m apart, around the middle of the screen, four soldiers for one tank, of the five teams in turn. Each walks a circle of 3 m, so every instance moves every frame. They are only drawn: no label, no tap. The switch logs the counts (`SceneBattleWorld.unitCounts`).
 
-Knobs: `UnitInstances.nearM`; `sizeM` and `frontYaw` of `soldierKind`, `vehicleKind` and `armyKind`; `armyUnitTypes`.
+Knobs: `SceneBattleWorld.nearM`; `sizeM` and `frontYaw` of `soldierKind`, `vehicleKind` and `armyKind`; `armyUnitTypes`.
 
 Checked by the owner (2026-11-13): 1,000 walking units draw, top-down and in first person; they walk forwards; both levels stand on the ground and the switch at 100 m looks good; from above a unit shows as its disc and a white figure, partly hidden by the ground on a steep slope, which is accepted.
 

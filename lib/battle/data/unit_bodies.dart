@@ -44,13 +44,15 @@ class UnitBodies {
   /// Whether a [unitType] moves on foot (`movement_class: foot`).
   bool isOnFoot(String unitType) => _onFoot.contains(unitType);
 
-  /// How much bigger than the soldier a [unitType] is drawn: the height of
-  /// its hit volume over the soldier's (decision 259: the commander 1.5
-  /// times); 1 when either height is unknown.
+  /// How much bigger than the soldier a unit on foot of [unitType] is
+  /// drawn, all of them being the toon soldier: the height of its hit volume
+  /// over the soldier's (decision 259: the commander 1.5 times). 1 for every
+  /// other type, whose model is fitted to its own size, and when either
+  /// height is unknown.
   double drawScaleOf(String unitType) {
     final height = _heights[unitType];
     final soldier = _heights[soldierType];
-    if (height == null || soldier == null || soldier <= 0) return 1;
+    if (!isOnFoot(unitType) || height == null || soldier == null) return 1;
     return height / soldier;
   }
 }

@@ -15,15 +15,20 @@ out=../../assets/3d_models
 # lighten <output> <source folder or file> <budget kind> <lighten.mjs options...>
 # A folder holds a downloaded scene.gltf.
 failed=0
+# check <file> <budget kind>: prints what is over the budget, and fails the
+# build at its end.
+check() {
+  node inspect.mjs "$1" --budget "$2" >/dev/null || {
+    node inspect.mjs "$1" --budget "$2" | grep OVER
+    failed=1
+  }
+}
 lighten() {
   local name=$1 source=$src/$2 kind=$3
   shift 3
   [ -d "$source" ] && source=$source/scene.gltf
   node lighten.mjs "$source" "$out/$name.glb" "$@"
-  node inspect.mjs "$out/$name.glb" --budget "$kind" >/dev/null || {
-    node inspect.mjs "$out/$name.glb" --budget "$kind" | grep OVER
-    failed=1
-  }
+  check "$out/$name.glb" "$kind"
 }
 
 # Trees: both are already under 1,200 triangles, so only their textures change.
@@ -35,12 +40,8 @@ lighten tree_flow_near  flow_tree          tree     --triangles 1200
 node character.mjs "$src/toon_soldier/Character_Soldier.gltf" \
   "$out/toon_soldier_near.glb" "$out/toon_soldier_far.glb" \
   --triangles 3000 --far-triangles 150
-for level in near far; do
-  node inspect.mjs "$out/toon_soldier_$level.glb" --budget soldier_rigged >/dev/null || {
-    node inspect.mjs "$out/toon_soldier_$level.glb" --budget soldier_rigged | grep OVER
-    failed=1
-  }
-done
+check "$out/toon_soldier_near.glb" soldier_rigged
+check "$out/toon_soldier_far.glb" soldier_rigged
 
 # Vehicles: concept_tank, and hcr2_tank as the second candidate. Its tower and
 # gun stay parts of their own.

@@ -36,15 +36,12 @@ Army? armyOf(String? team) => switch (team) {
 };
 
 /// The model of its army that a unit of [team] and of [unitType] is drawn
-/// with: the army, and the unit type whose model it is. Null when the unit
-/// keeps a shared model: its team has no army, or its army no model of its
-/// type.
-({Army army, String model})? armyModelOf(String? team, String unitType) {
+/// with. Null when the unit keeps a shared model: its team has no army, or
+/// its army no model of its type.
+ArmyModel? armyModelOf(String? team, String unitType) {
   final army = armyOf(team);
-  if (army == null) return null;
-  return armyUnitTypes[army]!.contains(unitType)
-      ? (army: army, model: unitType)
-      : null;
+  if (army == null || !armyUnitTypes[army]!.contains(unitType)) return null;
+  return ArmyModel(army, unitType);
 }
 
 /// {@template drawn_model}
@@ -53,6 +50,9 @@ Army? armyOf(String? team) => switch (team) {
 sealed class DrawnModel extends Equatable {
   /// {@macro drawn_model}
   const new();
+
+  /// The model's name, as the scene names what draws it.
+  String get name;
 
   @override
   List<Object?> get props => const [];
@@ -70,6 +70,9 @@ final class ArmyModel extends DrawnModel {
   final String unitType;
 
   @override
+  String get name => '${army.name}_$unitType';
+
+  @override
   List<Object?> get props => [army, unitType];
 }
 
@@ -77,12 +80,18 @@ final class ArmyModel extends DrawnModel {
 final class SoldierModel extends DrawnModel {
   /// The toon soldier.
   const new();
+
+  @override
+  String get name => 'soldier';
 }
 
 /// The vehicle every team shares: every other unit.
 final class VehicleModel extends DrawnModel {
   /// The shared vehicle.
   const new();
+
+  @override
+  String get name => 'vehicle';
 }
 
 /// The model a unit of [team] and of [unitType] is drawn with (Q-SOC-20):
@@ -90,8 +99,6 @@ final class VehicleModel extends DrawnModel {
 /// soldier for every unit [onFoot] (`movement_class: foot`), and the shared
 /// vehicle for every other.
 DrawnModel modelOf(String? team, String unitType, {required bool onFoot}) {
-  if (armyModelOf(team, unitType) case (:final army, :final model)) {
-    return ArmyModel(army, model);
-  }
-  return onFoot ? const SoldierModel() : const VehicleModel();
+  return armyModelOf(team, unitType) ??
+      (onFoot ? const SoldierModel() : const VehicleModel());
 }

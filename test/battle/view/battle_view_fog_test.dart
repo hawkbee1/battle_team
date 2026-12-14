@@ -137,8 +137,8 @@ void main() {
       );
       await play(tester, host);
       final shown = world.shown.singleWhere((unit) => unit.unitId == 'r-1');
-      expect(shown.weapon, 'machine_gun');
-      expect(shown.movingUntil, const Duration(hours: 1, minutes: 1));
+      expect(shown.weapon, equals('machine_gun'));
+      expect(shown.movingUntil, equals(const Duration(hours: 1, minutes: 1)));
 
       host.sockets.single.deliver(
         const TickUpdate(at: Duration(hours: 1, seconds: 5), gone: ['r-1']),

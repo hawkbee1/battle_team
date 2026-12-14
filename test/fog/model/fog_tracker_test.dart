@@ -121,7 +121,7 @@ void main() {
       final soldier = _litColumns(seenBy('soldier'));
       final commander = _litColumns(seenBy('commander'));
 
-      expect(commander.containsAll(soldier), isTrue);
+      expect(commander, containsAll(soldier));
       expect(commander.difference(soldier), isNotEmpty);
       expect(commander, contains(4));
       expect(soldier, isNot(contains(4)));

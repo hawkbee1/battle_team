@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:battle_rules/battle_rules.dart';
 import 'package:battle_team/battle/world/glide.dart';
 import 'package:battle_team/battle/world/soldier_look.dart';
 import 'package:battle_team/battle/world/unit_levels.dart';
@@ -7,27 +10,27 @@ import 'package:vector_math/vector_math.dart';
 void main() {
   group('weaponModelOf', () {
     test('M7.26 a rifle is held as the AK', () {
-      expect(weaponModelOf('rifle'), 'AK');
+      expect(weaponModelOf('rifle'), equals('AK'));
     });
 
     test('M7.26 a machine gun is held as the SMG', () {
-      expect(weaponModelOf('machine_gun'), 'SMG');
+      expect(weaponModelOf('machine_gun'), equals('SMG'));
     });
 
     test('M7.26 an anti-tank weapon is held as the rocket launcher', () {
-      expect(weaponModelOf('anti_tank'), 'RocketLauncher');
+      expect(weaponModelOf('anti_tank'), equals('RocketLauncher'));
     });
 
     test('M7.26 an anti-air weapon is held as the rocket launcher', () {
-      expect(weaponModelOf('anti_air'), 'RocketLauncher');
+      expect(weaponModelOf('anti_air'), equals('RocketLauncher'));
     });
 
     test('M7.26 a mortar is held as the grenade launcher', () {
-      expect(weaponModelOf('mortar'), 'GrenadeLauncher');
+      expect(weaponModelOf('mortar'), equals('GrenadeLauncher'));
     });
 
     test('M7.26 an explosive is held as the shovel', () {
-      expect(weaponModelOf('explosive'), 'Shovel');
+      expect(weaponModelOf('explosive'), equals('Shovel'));
     });
 
     test('M7.26 an unarmed unit holds nothing', () {
@@ -39,62 +42,63 @@ void main() {
     });
 
     test('M7.26 the table names only the five weapons the model keeps', () {
-      expect(soldierWeaponModels.values.toSet(), {
-        'AK',
-        'SMG',
-        'RocketLauncher',
-        'GrenadeLauncher',
-        'Shovel',
-      });
+      expect(
+        soldierWeaponModels.values.toSet(),
+        equals({'AK', 'SMG', 'RocketLauncher', 'GrenadeLauncher', 'Shovel'}),
+      );
+    });
+
+    test('M7.26 every weapon a unit on foot may hold has a model', () {
+      final units = UnitsData.parse(
+        File('plan/data/units.yaml').readAsStringSync(),
+      );
+      final weapons = {
+        for (final type in units.unitTypes.values)
+          if (type.movementClass == 'foot') ...[
+            ?type.weapons.defaultWeapon,
+            ...type.weapons.allowed,
+          ],
+      };
+
+      expect(weapons, isNotEmpty);
+      for (final weapon in weapons) {
+        expect(weaponModelOf(weapon), isNotNull, reason: weapon);
+      }
     });
   });
 
   group('soldierClipOf', () {
-    /// A glide of 10 m east, from 0 s to 2 s.
-    Glide running() =>
-        Glide(Vector3.zero())
-          ..retarget([Vector3.zero(), Vector3(10, 0, 0)], now: 0, seconds: 2);
-
     test('M7.26 a near unit runs with Run_Gun while it moves', () {
-      final glide = running();
+      final clip = soldierClipOf(moving: true, weaponModel: 'AK');
 
-      final clip = soldierClipOf(
-        moving: glide.isMovingAt(1),
-        weaponModel: weaponModelOf('rifle'),
-      );
-
-      expect(clip, SoldierClip.runGun);
-      expect(clip.animation, 'Run_Gun');
+      expect(clip, equals(SoldierClip.runGun));
+      expect(clip.animation, equals('Run_Gun'));
     });
 
     test('M7.26 an unarmed unit runs with Run', () {
-      final clip = soldierClipOf(
-        moving: running().isMovingAt(1),
-        weaponModel: weaponModelOf(null),
-      );
+      final clip = soldierClipOf(moving: true, weaponModel: null);
 
-      expect(clip, SoldierClip.run);
-      expect(clip.animation, 'Run');
+      expect(clip, equals(SoldierClip.run));
+      expect(clip.animation, equals('Run'));
     });
 
     test('M7.26 it plays Idle when it arrives', () {
-      final glide = running();
+      final glide = Glide(Vector3.zero())
+        ..retarget([Vector3.zero(), Vector3(10, 0, 0)], now: 0, seconds: 2);
 
       final clip = soldierClipOf(
         moving: glide.isMovingAt(2),
-        weaponModel: weaponModelOf('rifle'),
+        weaponModel: 'AK',
       );
 
-      expect(clip, SoldierClip.idle);
-      expect(clip.animation, 'Idle');
+      expect(clip, equals(SoldierClip.idle));
+      expect(clip.animation, equals('Idle'));
     });
 
-    test('M7.26 a unit that never moved stands', () {
-      final glide = Glide(Vector3(5, 0, 5));
-
+    test('M7.26 an unarmed unit standing plays Idle', () {
       expect(
-        soldierClipOf(moving: glide.isMovingAt(0), weaponModel: 'AK'),
-        SoldierClip.idle,
+        soldierClipOf(moving: false, weaponModel: null),
+        equals(SoldierClip.idle),
       );
     });
   });

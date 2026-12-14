@@ -8,6 +8,7 @@ import { Document } from '@gltf-transform/core';
 import { getBounds } from '@gltf-transform/functions';
 import { KEPT_ANIMATIONS, KEPT_WEAPONS, poseAt } from '../character.mjs';
 import {
+  countParts,
   HAND_BONE,
   makeIO,
   riggedTriangles,
@@ -23,6 +24,10 @@ const source = new URL(
   import.meta.url,
 ).pathname;
 const nearPath = join(dir, 'toon_soldier_near.glb');
+// The source's rest pose, a T-pose, is 2.73 wide. Posed in Idle the arms
+// come down: the baked far model (1.41 wide) stays well under 70 % of it.
+const T_POSE_WIDTH = 2.73;
+const POSED_WIDTH_SHARE = 0.7;
 const farPath = join(dir, 'toon_soldier_far.glb');
 let io;
 let near;
@@ -87,7 +92,10 @@ describe('the toon soldier far', () => {
   test('is narrower than the T-pose and has no weapon node', () => {
     const root = far.getRoot();
     const { min, max } = getBounds(root.listScenes()[0]);
-    assert.ok(max[0] - min[0] < 2.73 * 0.7, `${max[0] - min[0]} wide`);
+    assert.ok(
+      max[0] - min[0] < T_POSE_WIDTH * POSED_WIDTH_SHARE,
+      `${max[0] - min[0]} wide`,
+    );
     assert.ok(max[1] - min[1] > 1.5, `${max[1] - min[1]} tall`);
     assert.equal(weaponNodes(far).length, 0);
     assert.equal(root.listSkins().length, 0);
@@ -95,6 +103,7 @@ describe('the toon soldier far', () => {
   });
 
   test('is within the far budget, one part', () => {
+    assert.equal(countParts(far), 1);
     const result = spawnSync('node', [
       inspect,
       farPath,
@@ -106,7 +115,7 @@ describe('the toon soldier far', () => {
 });
 
 describe('poseAt', () => {
-  function animated(interpolation) {
+  function animated(interpolation, path = 'translation', type = 'VEC3') {
     const document = new Document();
     const buffer = document.createBuffer();
     const accessor = (type, array) =>
@@ -114,14 +123,16 @@ describe('poseAt', () => {
     const node = document.createNode('bone');
     document.createScene().addChild(node);
     const values =
-      interpolation === 'CUBICSPLINE'
-        ? [9, 9, 9, 1, 2, 3, 9, 9, 9, 9, 9, 9, 4, 5, 6, 9, 9, 9]
-        : [1, 2, 3, 4, 5, 6];
+      type === 'VEC4'
+        ? [0, 0, 0, 1, 0, 1, 0, 0]
+        : interpolation === 'CUBICSPLINE'
+          ? [9, 9, 9, 1, 2, 3, 9, 9, 9, 9, 9, 9, 4, 5, 6, 9, 9, 9]
+          : [1, 2, 3, 4, 5, 6];
     const sampler = document
       .createAnimationSampler()
       .setInterpolation(interpolation)
       .setInput(accessor('SCALAR', new Float32Array([0, 1])))
-      .setOutput(accessor('VEC3', new Float32Array(values)));
+      .setOutput(accessor(type, new Float32Array(values)));
     document
       .createAnimation('Idle')
       .addSampler(sampler)
@@ -130,7 +141,7 @@ describe('poseAt', () => {
           .createAnimationChannel()
           .setSampler(sampler)
           .setTargetNode(node)
-          .setTargetPath('translation'),
+          .setTargetPath(path),
       );
     return { document, node };
   }
@@ -145,6 +156,16 @@ describe('poseAt', () => {
     const { document, node } = animated('CUBICSPLINE');
     poseAt(document, 'Idle', 1);
     assert.deepEqual(node.getTranslation(), [4, 5, 6]);
+  });
+
+  test('sets a rotation and a scale too', () => {
+    const turned = animated('LINEAR', 'rotation', 'VEC4');
+    poseAt(turned.document, 'Idle', 1);
+    assert.deepEqual(turned.node.getRotation(), [0, 1, 0, 0]);
+
+    const scaled = animated('LINEAR', 'scale');
+    poseAt(scaled.document, 'Idle');
+    assert.deepEqual(scaled.node.getScale(), [1, 2, 3]);
   });
 
   test('refuses an animation the model does not have', () => {
