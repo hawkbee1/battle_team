@@ -31,6 +31,9 @@ class FakeWorld implements BattleWorld {
   /// The seconds it moved on by.
   double seconds = 0;
 
+  /// The units last shown, as the view gave them.
+  List<UnitView> shown = const [];
+
   @override
   void show({
     required Iterable<UnitView> units,
@@ -43,6 +46,7 @@ class FakeWorld implements BattleWorld {
     this.selected = selected;
     this.target = target;
     this.battleTime = battleTime;
+    shown = units.toList();
     drawn
       ..clear()
       ..addAll({

@@ -5,26 +5,54 @@ import 'package:flutter/services.dart';
 const unitsAsset = 'plan/data/units.yaml';
 
 /// {@template unit_bodies}
-/// The bodies of the unit types, from `hit_box_m` of `units.yaml`: what the
-/// first-person camera needs of a unit. The eye sits at the top of the hit
-/// volume, the height a sight line starts from (decision 235). The app reads
-/// the value and computes no rule with it (decision 3).
+/// The bodies of the unit types, from `hit_box_m` and `movement_class` of
+/// `units.yaml`: what the first-person camera and the drawing need of a
+/// unit. The eye sits at the top of the hit volume, the height a sight line
+/// starts from (decision 235). The app reads the values and computes no rule
+/// with them (decision 3).
 /// {@endtemplate}
 class UnitBodies {
   /// {@macro unit_bodies}
-  const new(this._heights);
+  const new(this._heights, {this._onFoot = const {}});
 
   /// The bodies of every unit type of [units].
-  factory fromUnits(UnitsData units) => UnitBodies({
-    for (final MapEntry(:key, :value) in units.unitTypes.entries)
-      key: value.hitBox.height,
-  });
+  factory fromUnits(UnitsData units) => UnitBodies(
+    {
+      for (final MapEntry(:key, :value) in units.unitTypes.entries)
+        key: value.hitBox.height,
+    },
+    onFoot: {
+      for (final MapEntry(:key, :value) in units.unitTypes.entries)
+        if (value.movementClass == footClass) key,
+    },
+  );
+
+  /// The movement class of the units on foot, which are drawn as the toon
+  /// soldier (Q-SOC-20).
+  static const footClass = 'foot';
+
+  /// The unit type every unit on foot is drawn to the size of.
+  static const soldierType = 'soldier';
 
   final Map<String, double> _heights;
+  final Set<String> _onFoot;
 
   /// The height of a [unitType]'s hit volume, in metres, which is where its
   /// eyes are; null for a type the data does not know.
   double? eyeHeightOf(String unitType) => _heights[unitType];
+
+  /// Whether a [unitType] moves on foot (`movement_class: foot`).
+  bool isOnFoot(String unitType) => _onFoot.contains(unitType);
+
+  /// How much bigger than the soldier a [unitType] is drawn: the height of
+  /// its hit volume over the soldier's (decision 259: the commander 1.5
+  /// times); 1 when either height is unknown.
+  double drawScaleOf(String unitType) {
+    final height = _heights[unitType];
+    final soldier = _heights[soldierType];
+    if (height == null || soldier == null || soldier <= 0) return 1;
+    return height / soldier;
+  }
 }
 
 /// The unit types' bodies from the app's assets.

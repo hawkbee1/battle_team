@@ -108,6 +108,25 @@ void main() {
       expect(fog.levelOf(5, 0), FogLevel.never);
     });
 
+    test('decision 235 decision 259 the commander sees from 2.7 m', () {
+      // A ridge 2 m high two cells away. A line ends 1.8 m above the ground
+      // it looks at (decision 246): from a soldier's eyes, at 1.8 m, it runs
+      // under the ridge; from the commander's, at 2.7 m, over it.
+      final map = _row('gggggggg', heights: '0 0 2 0 0 0 0 0');
+      FogModel seenBy(String type) => _update(
+        testTracker(sight: testSight(map: map)),
+        [_own('u-1', x: 0, range: 100, type: type)],
+      )!;
+
+      final soldier = _litColumns(seenBy('soldier'));
+      final commander = _litColumns(seenBy('commander'));
+
+      expect(commander.containsAll(soldier), isTrue);
+      expect(commander.difference(soldier), isNotEmpty);
+      expect(commander, contains(4));
+      expect(soldier, isNot(contains(4)));
+    });
+
     test('MAP-27 forest the line crosses reduces how far a unit sees', () {
       final open = testTracker(sight: testSight(map: _row('gggggggggg')));
       final wood = testTracker(sight: testSight(map: _row('gtttgggggg')));

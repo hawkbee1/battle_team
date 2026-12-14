@@ -99,6 +99,15 @@ void main() {
       expect(glide.yawAt(0), 0);
     });
 
+    test('M7.26 is moving on its route, and no longer once arrived', () {
+      final glide = Glide(Vector3.zero())
+        ..retarget([Vector3.zero(), Vector3(10, 0, 0)], now: 1, seconds: 2);
+
+      expect(glide.isMovingAt(1.5), isTrue);
+      expect(glide.isMovingAt(3), isFalse);
+      expect(Glide(Vector3.zero()).isMovingAt(0), isFalse);
+    });
+
     test('a route that goes nowhere ends at once', () {
       final glide = Glide(Vector3(5, 0, 5))
         ..retarget([Vector3(5, 0, 5), Vector3(5, 3, 5)], now: 0, seconds: 2);
