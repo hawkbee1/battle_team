@@ -45,7 +45,7 @@ void main() {
     });
 
     test(
-      'M7.26 draws at 1 a type whose height or the soldier\'s is unknown',
+      "M7.26 draws at 1 a type whose height or the soldier's is unknown",
       () {
         expect(UnitBodies.fromUnits(units).drawScaleOf('no_such_unit'), 1);
         expect(
