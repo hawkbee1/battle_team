@@ -30,9 +30,17 @@ lighten() {
 lighten tree_pine_near  stylized_pine_tree tree     --triangles 1200
 lighten tree_flow_near  flow_tree          tree     --triangles 1200
 
-# Infantry: the commander, and every infantry unit for now.
-lighten infantry_near   soldier            infantry --triangles 3000
-lighten infantry_far    soldier            infantry --triangles 150 --no-textures
+# Every unit on foot: the toon soldier, skinned and animated near, baked in
+# its Idle pose far (character.mjs, the rigged recipe).
+node character.mjs "$src/toon_soldier/Character_Soldier.gltf" \
+  "$out/toon_soldier_near.glb" "$out/toon_soldier_far.glb" \
+  --triangles 3000 --far-triangles 150
+for level in near far; do
+  node inspect.mjs "$out/toon_soldier_$level.glb" --budget soldier_rigged >/dev/null || {
+    node inspect.mjs "$out/toon_soldier_$level.glb" --budget soldier_rigged | grep OVER
+    failed=1
+  }
+done
 
 # Vehicles: concept_tank, and hcr2_tank as the second candidate. Its tower and
 # gun stay parts of their own.
@@ -45,7 +53,8 @@ lighten vehicle_hcr2_near  hcr2_tank       vehicle  --triangles 3000 --no-textur
 lighten hq_near         low_poly_building  hq       --triangles 3000
 
 # The armies, the designer's OBJ models: worms for the first team, spiders for
-# the second. Both are made Z up; the spiders face -Y, the worms +Y and the
+# the second. Only their scout and jeep are drawn: every unit on foot is the
+# toon soldier. Both are made Z up; the spiders face -Y, the worms +Y and the
 # worms' jeep +X. A far spider needs 300 triangles: under 250 its legs go.
 # army <army> <unit> <source file> <budget kind> <front>
 army() {
@@ -56,13 +65,9 @@ army() {
   lighten "${army}_${unit}_far"  "$source" "$kind" --triangles "$far" --no-textures \
     --up +z --front "$front"
 }
-for unit in commander soldier engineer mortar scout; do
-  army worms "$unit" "worm/worm_$unit.obj" infantry +y
-done
+army worms scout worm/worm_scout.obj infantry +y
 army worms jeep worm/worm_jeep.obj vehicle +x
-for unit in commander soldier engineer mortar scout; do
-  army spiders "$unit" "spider/$unit.obj" spider -y
-done
+army spiders scout spider/scout.obj spider -y
 army spiders jeep spider/jeep.obj vehicle -y
 
 node inspect.mjs "$out"/*.glb
