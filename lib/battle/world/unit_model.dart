@@ -6,11 +6,13 @@
 
 import 'dart:math' as math;
 
+import 'package:battle_team/battle/world/soldier_look.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/unit_armies.dart';
 import 'package:battle_team/battle/world/unit_levels.dart';
 import 'package:flutter/services.dart' show AssetBundle;
+import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// A kind of unit model: where its near and far models are in the app's
@@ -31,16 +33,18 @@ typedef UnitKind = ({
   Set<int>? tintParts,
 });
 
-/// Every infantry unit, for now: the soldier, 1.8 m tall. Its tunic (part 0),
-/// its trousers (1) and its helmet (3) take the team's colour: read on the
-/// textures, not seen on the model.
-const UnitKind infantryKind = (
-  near: 'assets/3d_models/infantry_near.glb',
-  far: 'assets/3d_models/infantry_far.glb',
+/// Every unit on foot: the toon soldier, a soldier's 1.8 m tall (each type
+/// is drawn at its own height over it, `UnitBodies.drawScaleOf`), facing +Z
+/// (its left foot is on +X). Its far model is instanced and tinted whole;
+/// its near one is skinned and drawn by `AnimatedSoldiers`, its size fitted
+/// by the far model's box, which is baked in the same frame.
+const UnitKind soldierKind = (
+  near: 'assets/3d_models/toon_soldier_near.glb',
+  far: 'assets/3d_models/toon_soldier_far.glb',
   sizeM: 1.8,
   byLength: false,
   frontYaw: 0,
-  tintParts: {0, 1, 3},
+  tintParts: null,
 );
 
 /// Every vehicle, for now: the tank, 5.85 m long. Its model is longer on X
@@ -75,12 +79,6 @@ const ({String asset, double heightM, double widthM}) hqKind = (
   widthM: 10,
 );
 
-/// The unit types drawn with the vehicle's model when their army has no
-/// model of them (`armyModelOf`); the others take the infantry's. The mortar
-/// is on foot, so it is a soldier; the scout rides a motorbike (decision 243)
-/// and is a vehicle.
-const vehicleUnitTypes = {'jeep', 'tank', 'truck', 'scout'};
-
 /// {@template unit_shape}
 /// A unit model at one level, flattened into its [parts]. The transform of
 /// each part goes from the part to the unit's frame: metres, the feet on
@@ -99,6 +97,27 @@ final class UnitShape {
   final List<double> tint;
 }
 
+/// {@template soldier_template}
+/// The toon soldier's near model as imported: skinned, with its weapons and
+/// its animations, which each near unit on foot is a clone of. [fit] goes
+/// from the model's frame to the unit's (`UnitShape`), [teamMaterial] is
+/// the material of the parts that take the team's colour.
+/// {@endtemplate}
+final class SoldierTemplate {
+  /// {@macro soldier_template}
+  const new({required this.node, required this.fit, this.teamMaterial});
+
+  /// The imported model, which is never added to a scene itself.
+  final Node node;
+
+  /// From the model's frame to the unit's.
+  final Matrix4 fit;
+
+  /// The material whose parts take the team's colour; null when the model
+  /// has none.
+  final PhysicallyBasedMaterial? teamMaterial;
+}
+
 /// {@template unit_models}
 /// The models units are drawn with, each at its two levels, and the model
 /// of the HQ. A kind left out (in tests, which have no GPU) draws nothing
@@ -106,10 +125,20 @@ final class UnitShape {
 /// {@endtemplate}
 final class UnitModels {
   /// {@macro unit_models}
-  const new({this.infantry, this.vehicle, this.hq, this.armies = const {}});
+  const new({
+    this.soldier,
+    this.soldierNear,
+    this.vehicle,
+    this.hq,
+    this.armies = const {},
+  });
 
-  /// The model of infantry units.
-  final Map<UnitLevel, UnitShape>? infantry;
+  /// The toon soldier as instances: its far model only, the near units on
+  /// foot being animated clones of [soldierNear].
+  final Map<UnitLevel, UnitShape>? soldier;
+
+  /// The toon soldier's near model, which near units on foot are clones of.
+  final SoldierTemplate? soldierNear;
 
   /// The model of vehicles.
   final Map<UnitLevel, UnitShape>? vehicle;
@@ -122,29 +151,51 @@ final class UnitModels {
   /// (`armyUnitTypes`).
   final Map<Army, Map<String, Map<UnitLevel, UnitShape>>> armies;
 
-  /// The model of a unit of [unitType] in [team]: its army's
-  /// (`armyModelOf`), or the infantry's or the vehicle's.
-  Map<UnitLevel, UnitShape>? of(String unitType, String? team) {
-    if (armyModelOf(team, unitType) case (:final army, :final model)) {
-      if (armies[army]?[model] case final shape?) return shape;
-    }
-    return vehicleUnitTypes.contains(unitType) ? vehicle : infantry;
-  }
+  /// The instanced shapes of [model] (`modelOf`): an army's falls back to
+  /// the vehicle when it was not loaded.
+  Map<UnitLevel, UnitShape>? of(DrawnModel model) => switch (model) {
+    ArmyModel(:final army, :final unitType) =>
+      armies[army]?[unitType] ?? vehicle,
+    SoldierModel() => soldier,
+    VehicleModel() => vehicle,
+  };
 }
 
 /// Loads the unit models from the app's assets.
-Future<UnitModels> loadUnitModels(AssetBundle bundle) async => UnitModels(
-  infantry: await _loadKind(infantryKind),
-  vehicle: await _loadKind(vehicleKind),
-  hq: await _loadHq(),
-  armies: {
-    for (final MapEntry(key: army, value: unitTypes) in armyUnitTypes.entries)
-      army: {
-        for (final unitType in unitTypes)
-          unitType: await _loadKind(armyKind(army, unitType)),
-      },
-  },
-);
+Future<UnitModels> loadUnitModels(AssetBundle bundle) async {
+  final far = await _loadShape(soldierKind.far, soldierKind, .far);
+  return UnitModels(
+    soldier: {.far: far.shape},
+    soldierNear: await _loadSoldierNear(far.fit),
+    vehicle: await _loadKind(vehicleKind),
+    hq: await _loadHq(),
+    armies: {
+      for (final MapEntry(key: army, value: unitTypes) in armyUnitTypes.entries)
+        army: {
+          for (final unitType in unitTypes)
+            unitType: await _loadKind(armyKind(army, unitType)),
+        },
+    },
+  );
+}
+
+/// The toon soldier's near model, fitted by [fit], its far model's.
+Future<SoldierTemplate> _loadSoldierNear(Matrix4 fit) async {
+  final node = await Node.fromGlbAsset(soldierKind.near);
+  PhysicallyBasedMaterial? team;
+  void find(Node at) {
+    for (final primitive in at.mesh?.primitives ?? const <MeshPrimitive>[]) {
+      if (primitive.material case final PhysicallyBasedMaterial material
+          when material.name == soldierTeamMaterial) {
+        team = material;
+      }
+    }
+    at.children.forEach(find);
+  }
+
+  find(node);
+  return SoldierTemplate(node: node, fit: fit, teamMaterial: team);
+}
 
 /// The HQ's model, as it is in its file but `hqKind.heightM` tall, centred
 /// and standing on the origin.
@@ -172,13 +223,14 @@ Future<List<TreePart>> _loadHq() async {
 }
 
 Future<Map<UnitLevel, UnitShape>> _loadKind(UnitKind kind) async => {
-  .near: await _loadShape(kind.near, kind, .near),
-  .far: await _loadShape(kind.far, kind, .far),
+  .near: (await _loadShape(kind.near, kind, .near)).shape,
+  .far: (await _loadShape(kind.far, kind, .far)).shape,
 };
 
 /// Each level is fitted by its own box: lightening a model moves its box a
-/// little, and both must stand on the ground.
-Future<UnitShape> _loadShape(
+/// little, and both must stand on the ground. Gives the shape and its fit,
+/// from the model's frame to the unit's.
+Future<({UnitShape shape, Matrix4 fit})> _loadShape(
   String asset,
   UnitKind kind,
   UnitLevel level,
@@ -191,7 +243,10 @@ Future<UnitShape> _loadShape(
         .near => (kind.tintParts?.contains(index) ?? true) ? nearTintMix : 0.0,
       },
   ];
-  if (!min.x.isFinite) return UnitShape(parts: parts, tint: tint);
+  if (!min.x.isFinite) {
+    final shape = UnitShape(parts: parts, tint: tint);
+    return (shape: shape, fit: Matrix4.identity());
+  }
   final sizeM = kind.sizeM;
   final size = kind.byLength
       ? math.max(max.x - min.x, max.z - min.z)
@@ -204,15 +259,18 @@ Future<UnitShape> _loadShape(
       )..translateByVector3(
         Vector3(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2),
       );
-  return UnitShape(
-    parts: [
-      for (final part in parts)
-        (
-          geometry: part.geometry,
-          material: part.material,
-          transform: fit.multiplied(part.transform),
-        ),
-    ],
-    tint: tint,
+  return (
+    shape: UnitShape(
+      parts: [
+        for (final part in parts)
+          (
+            geometry: part.geometry,
+            material: part.material,
+            transform: fit.multiplied(part.transform),
+          ),
+      ],
+      tint: tint,
+    ),
+    fit: fit,
   );
 }

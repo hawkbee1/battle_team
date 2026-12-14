@@ -6,8 +6,10 @@ import 'dart:math' as math;
 
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/data/unit_bodies.dart';
 import 'package:battle_team/battle/orders/aim_overlay.dart';
 import 'package:battle_team/battle/shots/shot_effect.dart';
+import 'package:battle_team/battle/world/animated_soldiers.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/battle_world.dart';
@@ -17,7 +19,9 @@ import 'package:battle_team/battle/world/ground_streamer.dart';
 import 'package:battle_team/battle/world/live_shots.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
+import 'package:battle_team/battle/world/unit_armies.dart';
 import 'package:battle_team/battle/world/unit_instances.dart';
+import 'package:battle_team/battle/world/unit_levels.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
 import 'package:battle_team/battle/world/unit_routes.dart';
 import 'package:battle_team/battle/world/weather_look.dart';
@@ -32,15 +36,22 @@ import 'package:vector_math/vector_math.dart';
 /// its move's arrival time (decision 236) along the way [routes] plans, on
 /// the ground and over the bridges' decks, and the shots it sees for a
 /// moment each (`LiveShots` keeps their lives; this class only draws them).
-/// Units are drawn at their size, as instances of their models (POC: see
-/// `UnitInstances`), each tinted in its team's colour (`teamColor`) and on a
-/// disc with a rim that show from above, under a sky and a far haze of the
-/// battle's weather.
+/// Units are drawn at their size (each type at its hit-box height over the
+/// soldier's, [bodies]), with the model of their type and team (`modelOf`),
+/// as instances (POC: see `UnitInstances`) but the near units on foot, which
+/// are animated (`AnimatedSoldiers`), each in its team's colour
+/// (`teamColor`), under a sky and a far haze of the battle's weather.
 /// {@endtemplate}
 class SceneBattleWorld implements BattleWorld {
   /// {@macro scene_battle_world}
-  new(this.map, this.trees, this.unitModels, this.ground, this.routes)
-    : surface = TerrainSurface(map);
+  new(
+    this.map,
+    this.trees,
+    this.unitModels,
+    this.bodies,
+    this.ground,
+    this.routes,
+  ) : surface = TerrainSurface(map);
 
   /// The map.
   final MapData map;
@@ -50,6 +61,14 @@ class SceneBattleWorld implements BattleWorld {
 
   /// The models the units are drawn with.
   final UnitModels unitModels;
+
+  /// What the drawing needs of each unit type: whether it is on foot, and
+  /// how big it is drawn.
+  final UnitBodies bodies;
+
+  /// How far from the eye a unit is drawn with its near model, in metres:
+  /// animated for a unit on foot (`UnitInstances`).
+  final double nearM = 100;
 
   /// The materials the ground is drawn with, and their textures.
   final GroundMaterials ground;
@@ -81,7 +100,16 @@ class SceneBattleWorld implements BattleWorld {
   late final UnitInstances _instances = UnitInstances(
     scene: scene,
     models: unitModels,
+    near: switch (unitModels.soldierNear) {
+      final template? => AnimatedSoldiers(scene: scene, template: template),
+      null => null,
+    },
   );
+
+  /// The units drawn as instances and animated, and the instanced meshes:
+  /// for a debug overlay or a measurement.
+  ({int near, int far, int animated, int meshes}) get unitCounts =>
+      _instances.counts;
   late final Node _selectedMark = _mark(Vector4(1, 1, 0.3, 1))..also(scene.add);
   late final Node _targetMark = _mark(Vector4(1, 1, 1, 1))..also(scene.add);
 
@@ -149,7 +177,12 @@ class SceneBattleWorld implements BattleWorld {
       // Only units with a position are spread.
       final position = unit.position!;
       final drawn = _units[unit.unitId] ??= _Unit(
-        unit.unitType,
+        modelOf(
+          unit.team,
+          unit.unitType,
+          onFoot: bodies.isOnFoot(unit.unitType),
+        ),
+        bodies.drawScaleOf(unit.unitType),
         unit.team,
         teamColor(unit.team),
         Glide(to),
@@ -166,7 +199,9 @@ class SceneBattleWorld implements BattleWorld {
           seconds: seconds.toDouble(),
         );
       }
-      drawn.at = position;
+      drawn
+        ..at = position
+        ..weapon = unit.weapon;
     }
     _selected = selected;
     _target = target;
@@ -360,16 +395,26 @@ class SceneBattleWorld implements BattleWorld {
     if (_camera case final camera?) _streamer.update(camera);
     final eye = _camera?.position;
     for (final MapEntry(key: id, value: unit) in _units.entries) {
+      final at = _drawnAt(unit);
+      // The one level of the unit, which both its instance and its near
+      // drawing follow.
+      final level = eye == null
+          ? UnitLevel.far
+          : unitLevelAt(at.distanceTo(eye), now: unit.level, nearM: nearM);
+      unit.level = level;
       _instances.place(
         id,
-        unitType: unit.unitType,
+        model: unit.model,
         team: unit.team,
         color: unit.color,
-        at: _drawnAt(unit),
+        at: at,
         yaw: unit.glide.yawAt(_clock),
-        eye: eye,
+        scale: unit.scale,
+        level: level,
+        moving: unit.glide.isMovingAt(_clock),
+        weapon: unit.weapon,
         // The body the eye is inside would fill the view: it is not drawn.
-        hidden: id == _insideUnit,
+        insideEye: id == _insideUnit,
       );
     }
     _placeMark(_selectedMark, _selected);
@@ -575,16 +620,20 @@ class _ShotNode {
   final Matrix4 base;
 }
 
-/// A unit drawn: its type, its team and its team's colour, its glide, and
-/// where the host had it last.
+/// A unit drawn: its model and the scale it is drawn at, its team and its
+/// team's colour, its glide, where the host had it last, the weapon in its
+/// slot as last shown, and its level.
 class _Unit {
-  new(this.unitType, this.team, this.color, this.glide, this.at);
+  new(this.model, this.scale, this.team, this.color, this.glide, this.at);
 
-  final String unitType;
+  final DrawnModel model;
+  final double scale;
   final String team;
   final Vector4 color;
   final Glide glide;
   Position at;
+  String? weapon;
+  UnitLevel? level;
 }
 
 extension<T> on T {

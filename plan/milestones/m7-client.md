@@ -328,6 +328,29 @@ Acceptance criteria:
 - A stored commander with 0 AP deploys; a stored soldier with 9 AP is refused (`not_enough_ap`).
 - The storage panel shows no deployment cost on the commander.
 
+## Issue 26: The toon soldier: team colour, its weapon, running
+Rules: Q-SOC-20 and decision 259 (designer, 2026-12-14, to record); decisions 183, 235, 237, 248; `stack/04` (frame budget).
+Packages: `battle_team` (plan, data, app, `tool/models`), `battle_backend` (vendored data); `battle_rules`, `battle_host`, `battle_client` if their tests change with the data.
+Depends on: none (no wire change).
+
+- Designer, 2026-12-14:
+  - Every team's units on foot are drawn with the soldier of the Toon Shooter Game Kit (free, commercial use, no credit asked), in the team's colour, holding the weapon in its slot. The worms and spiders keep only their jeep and their scout.
+  - One model holds only the weapons the game uses; the unit shows its own and hides the others. By weapon type: rifle → `AK`, machine_gun → `SMG`, anti_tank and anti_air → `RocketLauncher`, mortar → `GrenadeLauncher`, explosive → `Shovel`; no weapon, an empty hand.
+  - A moving unit runs (`Run_Gun`, or `Run` with an empty hand); a standing one plays `Idle` in a loop.
+  - The far model holds no weapon and does not move.
+  - The commander is drawn 1.5 times as big.
+- Decision 259: *The commander is 1.5 times as big as a soldier, and so is his hit volume.* His `hit_box_m` in `data/units.yaml` becomes 0.9 × 0.9 × 2.7 m.
+- Assumed:
+  - his eyes stay at the top of his hit volume (decisions 235, 248), now 2.7 m: he sees, and shoots, from there, and he is seen from further away;
+  - "on foot" is `movement_class: foot`; every other type without an army model (radio, encampment, tank, truck, helicopter, boat) is drawn with the shared vehicle model.
+
+Acceptance criteria:
+- Every foot unit of every team is the toon soldier, its uniform in its team's colour; the jeep and the scout of blue and red are still the worm and spider ones.
+- Each unit holds the weapon in its slot (`UnitView.weapon`) and no other; a unit that changes weapon shows the new one.
+- A near unit runs while it is drawn moving and plays `Idle` in a loop when it stands; far and hidden units never animate.
+- The commander is drawn 1.5 times as big as a soldier, near and far, and his hit volume is 0.9 × 0.9 × 2.7 m on the host and in the app.
+- The kit's licence and source are recorded beside the other models.
+
 ---
 
-Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
+Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.

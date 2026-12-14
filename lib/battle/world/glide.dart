@@ -50,6 +50,10 @@ class Glide {
     return _points[index] + (_points[index + 1] - _points[index]) * t;
   }
 
+  /// Whether the unit is drawn moving at [now]: on its route, not yet
+  /// arrived.
+  bool isMovingAt(double now) => _stretchAt(now).$1 >= 0;
+
   /// The yaw the unit faces at [now]: the way of its stretch of the route
   /// (0 north, a quarter turn east); once arrived, or on a stretch too
   /// short to tell, the way it last faced.

@@ -32,20 +32,16 @@ import { statSync } from 'node:fs';
 import { Logger } from '@gltf-transform/core';
 import {
   dedup,
-  flatten,
-  join,
   metalRough,
-  normals,
   prune,
-  simplify,
   textureCompress,
   weld,
 } from '@gltf-transform/functions';
-import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { bakeSkins } from './bake_skins.mjs';
 import { countTriangles, makeIO, parseArgs } from './common.mjs';
 import { readObj } from './obj.mjs';
+import { lightenWithoutTextures, simplifyTo } from './recipes.mjs';
 
 const { positional, options } = parseArgs(process.argv.slice(2), [
   'no-textures',
@@ -79,16 +75,7 @@ const before = countTriangles(document);
 bakeSkins(document);
 
 if (noTextures) {
-  dropEverythingButPositions(document);
-  unifyMaterials(document);
-  markKeptParts(document, keepParts);
-  await document.transform(
-    flatten(),
-    join({ filter: (node) => !node.getExtras().keep }),
-    weld(),
-  );
-  await simplifyTo(document, target, error);
-  await document.transform(normals({ overwrite: true }), prune(), dedup());
+  await lightenWithoutTextures(document, { triangles: target, error, keepParts });
 } else {
   const specGloss = document
     .getRoot()
@@ -114,80 +101,10 @@ console.log(
     `${Math.round(statSync(output).size / 1000)} KB`,
 );
 
-/**
- * Each pass asks every part for the same ratio. A part that its seams keep
- * from going lower leaves the others to make up for it on the next pass.
- */
-async function simplifyTo(doc, triangles, maxError) {
-  let current = countTriangles(doc);
-  for (let pass = 0; pass < 8 && current > triangles; pass++) {
-    await doc.transform(
-      simplify({
-        simplifier: MeshoptSimplifier,
-        ratio: triangles / current,
-        error: maxError,
-      }),
-    );
-    const next = countTriangles(doc);
-    if (next >= current) return; // nothing left to take
-    current = next;
-  }
-}
-
-function dropEverythingButPositions(doc) {
-  const root = doc.getRoot();
-  for (const mesh of root.listMeshes()) {
-    for (const prim of mesh.listPrimitives()) {
-      for (const semantic of prim.listSemantics()) {
-        if (semantic !== 'POSITION') prim.setAttribute(semantic, null);
-      }
-    }
-  }
-  for (const material of root.listMaterials()) {
-    material
-      .setBaseColorTexture(null)
-      .setEmissiveTexture(null)
-      .setNormalTexture(null)
-      .setOcclusionTexture(null)
-      .setMetallicRoughnessTexture(null);
-  }
-  for (const texture of root.listTextures()) texture.dispose();
-}
-
 function blendToMask(doc) {
   for (const material of doc.getRoot().listMaterials()) {
     if (material.getAlphaMode() === 'BLEND' && material.getBaseColorTexture()) {
       material.setAlphaMode('MASK').setAlphaCutoff(0.5);
     }
-  }
-}
-
-/** Flags the mesh nodes that sit under a node named like one of `names`. */
-function markKeptParts(doc, names) {
-  if (names.length === 0) return;
-  for (const node of doc.getRoot().listNodes()) {
-    if (!node.getMesh()) continue;
-    for (let n = node; n; n = n.getParentNode()) {
-      const name = n.getName().toLowerCase();
-      if (names.some((part) => name.includes(part))) {
-        node.setExtras({ ...node.getExtras(), keep: true });
-        break;
-      }
-    }
-  }
-}
-
-/** One neutral material, so the far model is one part and one draw call. */
-function unifyMaterials(doc) {
-  const root = doc.getRoot();
-  const material = doc
-    .createMaterial('far')
-    .setBaseColorFactor([1, 1, 1, 1])
-    .setMetallicFactor(0)
-    .setRoughnessFactor(1)
-    .setAlphaMode('OPAQUE')
-    .setDoubleSided(false);
-  for (const mesh of root.listMeshes()) {
-    for (const prim of mesh.listPrimitives()) prim.setMaterial(material);
   }
 }

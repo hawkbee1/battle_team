@@ -1,7 +1,9 @@
-// The armies, the looks of their own that the units of the first two teams
-// take, kept apart from the GPU code so they are tested.
+// The models units are drawn with: the armies, the looks of their own that
+// the scout and the jeep of the first two teams take, the toon soldier and
+// the shared vehicle, kept apart from the GPU code so they are tested.
 
 import 'package:battle_team/battle/world/team_colours.dart';
+import 'package:equatable/equatable.dart';
 
 /// An army: the models the designer made for the units of one team.
 enum Army {
@@ -12,17 +14,13 @@ enum Army {
   spiders,
 }
 
-/// The unit types each army has a model of. A unit of another type keeps
-/// the model every team shares (`UnitModels`).
+/// The unit types each army has a model of: only the jeep and the scout
+/// (Q-SOC-20, the designer, 2026-12-14). A unit of another type keeps a
+/// model every team shares (`modelOf`).
 const armyUnitTypes = <Army, Set<String>>{
-  .worms: {'commander', 'soldier', 'engineer', 'jeep', 'mortar', 'scout'},
-  .spiders: {'commander', 'soldier', 'engineer', 'jeep', 'mortar', 'scout'},
+  .worms: {'jeep', 'scout'},
+  .spiders: {'jeep', 'scout'},
 };
-
-/// The unit types drawn with the model of another: the medic is a soldier
-/// (decision 60), the test unit looks like an engineer (the designer,
-/// 2026-12-05).
-const drawnAs = {'medic': 'soldier', 'test_unit': 'engineer'};
 
 /// The army of [team]: the worms for the first team and the spiders for the
 /// second, by their place among the teams (`teamIndex`) or by the names the
@@ -38,14 +36,69 @@ Army? armyOf(String? team) => switch (team) {
 };
 
 /// The model of its army that a unit of [team] and of [unitType] is drawn
-/// with: the army, and the unit type whose model it is. Null when the unit
-/// keeps the shared model: its team has no army, or its army no model of
-/// its type.
-({Army army, String model})? armyModelOf(String? team, String unitType) {
+/// with. Null when the unit keeps a shared model: its team has no army, or
+/// its army no model of its type.
+ArmyModel? armyModelOf(String? team, String unitType) {
   final army = armyOf(team);
-  if (army == null) return null;
-  final model = drawnAs[unitType] ?? unitType;
-  return armyUnitTypes[army]!.contains(model)
-      ? (army: army, model: model)
-      : null;
+  if (army == null || !armyUnitTypes[army]!.contains(unitType)) return null;
+  return ArmyModel(army, unitType);
+}
+
+/// {@template drawn_model}
+/// The model a unit is drawn with (`modelOf`).
+/// {@endtemplate}
+sealed class DrawnModel extends Equatable {
+  /// {@macro drawn_model}
+  const new();
+
+  /// The model's name, as the scene names what draws it.
+  String get name;
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// The model of an [army] for its units of [unitType].
+final class ArmyModel extends DrawnModel {
+  /// The model [army] made for [unitType].
+  const new(this.army, this.unitType);
+
+  /// The army whose model it is.
+  final Army army;
+
+  /// The unit type the model is of.
+  final String unitType;
+
+  @override
+  String get name => '${army.name}_$unitType';
+
+  @override
+  List<Object?> get props => [army, unitType];
+}
+
+/// The toon soldier, in its team's colour: every unit on foot.
+final class SoldierModel extends DrawnModel {
+  /// The toon soldier.
+  const new();
+
+  @override
+  String get name => 'soldier';
+}
+
+/// The vehicle every team shares: every other unit.
+final class VehicleModel extends DrawnModel {
+  /// The shared vehicle.
+  const new();
+
+  @override
+  String get name => 'vehicle';
+}
+
+/// The model a unit of [team] and of [unitType] is drawn with (Q-SOC-20):
+/// its army's for the jeep and the scout of the first two teams, the toon
+/// soldier for every unit [onFoot] (`movement_class: foot`), and the shared
+/// vehicle for every other.
+DrawnModel modelOf(String? team, String unitType, {required bool onFoot}) {
+  return armyModelOf(team, unitType) ??
+      (onFoot ? const SoldierModel() : const VehicleModel());
 }

@@ -1,15 +1,23 @@
 #!/usr/bin/env node
 // Prints what a glTF/GLB costs to draw, and fails when it is over a budget.
 //
-//   node inspect.mjs <file>... [--budget tree|infantry|spider|vehicle|hq]
+//   node inspect.mjs <file>... [--budget tree|infantry|spider|vehicle|hq|soldier_rigged]
 //
 // A file named *_far.* is checked against the far budget of the kind, any
 // other file against the near budget. Budgets are the starting guesses of
-// plan/poc/streamed-world.md.
+// plan/poc/streamed-world.md. Only `soldier_rigged` accepts a skeleton, and
+// counts what one unit draws: every mesh but the weapons, plus the largest
+// weapon (`riggedTriangles`).
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { getBounds } from '@gltf-transform/functions';
-import { countParts, countTriangles, makeIO, parseArgs } from './common.mjs';
+import {
+  countParts,
+  countTriangles,
+  makeIO,
+  parseArgs,
+  riggedTriangles,
+} from './common.mjs';
 
 const BUDGETS = {
   tree: { near: 1200, far: 12, texture: 256, cutOutOnly: true },
@@ -17,12 +25,13 @@ const BUDGETS = {
   spider: { near: 3000, far: 300, texture: 256 },
   vehicle: { near: 3000, far: 300, texture: 256 },
   hq: { near: 6000, far: null, texture: 256 },
+  soldier_rigged: { near: 3000, far: 150, texture: 256, rigged: true },
 };
 
 const { positional: files, options } = parseArgs(process.argv.slice(2));
 if (files.length === 0) {
   console.error(
-    'usage: inspect.mjs <file>... [--budget tree|infantry|spider|vehicle|hq]',
+    `usage: inspect.mjs <file>... [--budget ${Object.keys(BUDGETS).join('|')}]`,
   );
   process.exit(2);
 }
@@ -83,11 +92,12 @@ for (const file of files) {
     const far = /_far\.[^.]+$/.test(file);
     const problems = [];
     const limit = far ? budget.far : budget.near;
+    const drawn = budget.rigged && !far ? riggedTriangles(document) : triangles;
     if (limit === null) {
       problems.push(`the ${options.budget} has no far model`);
-    } else if (triangles > limit) {
+    } else if (drawn > limit) {
       problems.push(
-        `${triangles} triangles, ${far ? 'far' : 'near'} budget is ${limit}`,
+        `${drawn} triangles, ${far ? 'far' : 'near'} budget is ${limit}`,
       );
     }
     if (far && textures.length > 0) {
@@ -99,7 +109,7 @@ for (const file of files) {
     if (alphaModes.includes('BLEND')) {
       problems.push('alpha mode BLEND (use MASK or OPAQUE)');
     }
-    if (skins > 0) {
+    if (skins > 0 && !(budget.rigged && !far)) {
       problems.push('a skeleton: a skinned model cannot be instanced');
     }
     if (problems.length === 0) {

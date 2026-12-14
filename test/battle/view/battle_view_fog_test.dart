@@ -109,6 +109,48 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('decision 237 an enemy out of sight shows neither its weapon '
+        'nor its move', (tester) async {
+      // A red soldier with a machine gun, running: what the world is told to
+      // draw it with (its weapon in its hand, its run until it arrives).
+      const running = UnitView(
+        unitId: 'r-1',
+        unitType: 'soldier',
+        sectionId: 's-red',
+        team: 'red',
+        hp: 100,
+        maxHp: 100,
+        position: Position(50500, 20000, 3000),
+        weapon: 'machine_gun',
+        movingUntil: Duration(hours: 1, minutes: 1),
+      );
+      final host = FakeHost(
+        view: SectionView(
+          weather: 'clear',
+          at: blueView.at,
+          section: blueView.section,
+          units: const [blueCommander, running],
+          hqs: blueView.hqs,
+          relics: const [],
+          world: blueView.world,
+        ),
+      );
+      await play(tester, host);
+      final shown = world.shown.singleWhere((unit) => unit.unitId == 'r-1');
+      expect(shown.weapon, equals('machine_gun'));
+      expect(shown.movingUntil, equals(const Duration(hours: 1, minutes: 1)));
+
+      host.sockets.single.deliver(
+        const TickUpdate(at: Duration(hours: 1, seconds: 5), gone: ['r-1']),
+      );
+      await tester.runAsync(() => pumpEventQueue(times: 500));
+      await tester.pump();
+
+      expect(world.shown.map((unit) => unit.unitId), isNot(contains('r-1')));
+      expect(world.shown.map((unit) => unit.team), everyElement('blue'));
+      expect(world.drawn.keys, isNot(contains('r-1')));
+    });
+
     testWidgets('MAP-27 MAP-33 the world is told the ground in the dark '
         'first, then what the units of the section see', (tester) async {
       await play(tester, FakeHost(view: _view));

@@ -4,8 +4,10 @@
 //
 // POC (branch poc/streamed-world).
 
+import 'package:battle_team/battle/world/near_drawing.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
+import 'package:battle_team/battle/world/unit_armies.dart';
 import 'package:battle_team/battle/world/unit_levels.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
 import 'package:flutter_scene/scene.dart';
@@ -16,16 +18,19 @@ import 'package:vector_math/vector_math.dart';
 /// level and per part of the model, with one instance per unit. A thousand
 /// units then cost the draws of the models, whatever their number.
 ///
-/// A unit within [nearM] of the eye is drawn with its near model, the others
-/// with the far one (`unitLevelAt`).
+/// A unit near the eye is drawn with its near model, the others with the
+/// far one (`unitLevelAt`, which the caller computes once per unit and hands
+/// to [place]). A near unit on foot is not an instance: [near]
+/// draws it, animated, so that no unit is drawn twice or skipped for a
+/// frame.
 ///
-/// Each unit shows its team by its model: the model of its team's army
-/// (`armyModelOf`), and tinted in the team's colour (the far one whole, the
-/// near one on some parts and mixed with white: see `UnitShape.tint`).
+/// Each unit shows its team by its model (`modelOf`), tinted in the team's
+/// colour (the far one whole, the near one on some parts and mixed with
+/// white: see `UnitShape.tint`).
 /// {@endtemplate}
 class UnitInstances {
   /// {@macro unit_instances}
-  new({required this.scene, required this.models, this.nearM = 100});
+  new({required this.scene, required this.models, this.near});
 
   /// The scene the meshes are added to.
   final Scene scene;
@@ -33,8 +38,8 @@ class UnitInstances {
   /// The models of the units.
   final UnitModels models;
 
-  /// How far from the eye a unit is drawn with its near model, in metres.
-  final double nearM;
+  /// How the near units on foot are drawn; none drawn when null.
+  final NearUnitDrawing? near;
 
   final _units = <String, _Unit>{};
   final _batches = <UnitShape, _Batch>{};
@@ -44,9 +49,10 @@ class UnitInstances {
   final _scale = Vector3.all(1);
   final _up = Vector3(0, 1, 0);
 
-  /// The units drawn with their near model and with their far model, and
-  /// the instanced meshes that draw them all: for a debug overlay.
-  ({int near, int far, int meshes}) get counts {
+  /// The units drawn as instances of their near model and of their far
+  /// model, the near units on foot drawn animated, and the instanced meshes
+  /// that draw the instances: for a debug overlay.
+  ({int near, int far, int animated, int meshes}) get counts {
     var near = 0;
     var far = 0;
     for (final unit in _units.values) {
@@ -56,37 +62,65 @@ class UnitInstances {
     return (
       near: near,
       far: far,
+      animated: this.near?.count ?? 0,
       meshes: [..._batches.values]
           .fold(0, (sum, batch) => sum + (batch.isEmpty ? 0 : batch.meshes)),
     );
   }
 
-  /// Draws the unit [id] of [unitType] and of [team] standing at [at] and
-  /// facing [yaw] (radians around +Y from +Z), seen from [eye], in its
-  /// team's [color] (linear RGB, `teamColor`). Call it again when any of
-  /// these changes: it does nothing for a unit that did not move nor change
-  /// colour. A [hidden] unit is not drawn.
+  /// Draws the unit [id] of [team] with its [model] at [level], standing at
+  /// [at], facing [yaw] (radians around +Y from +Z), [scale] times a
+  /// soldier's size (`UnitBodies.drawScaleOf`), in its team's [color]
+  /// (linear RGB, `teamColor`), [moving] or not and holding [weapon] (both
+  /// shown only by a near unit on foot). Call it every frame: it does
+  /// nothing to an instance that did not move nor change colour. The unit
+  /// the eye is inside ([insideEye], first person) is not drawn.
   void place(
     String id, {
-    required String unitType,
+    required DrawnModel model,
     required String? team,
     required Vector4 color,
     required Vector3 at,
     required double yaw,
-    required Vector3? eye,
-    bool hidden = false,
+    required double scale,
+    required UnitLevel level,
+    required bool moving,
+    required String? weapon,
+    bool insideEye = false,
   }) {
     final unit = _units[id] ??= _Unit();
-    final model = models.of(unitType, team);
-    final level = eye == null
-        ? UnitLevel.far
-        : unitLevelAt(at.distanceTo(eye), now: unit.level, nearM: nearM);
-    final shape = hidden ? null : model?[level];
-    final moved = unit.at != at || unit.yaw != yaw;
+    final drawing = drawingOf(
+      onFoot: model is SoldierModel,
+      level: level,
+      insideEye: insideEye,
+      wasAnimated: unit.animated,
+      canAnimate: near != null,
+    );
+    if (drawing.animated) {
+      near!.place(
+        id,
+        team: team,
+        color: color,
+        at: at,
+        yaw: yaw,
+        scale: scale,
+        moving: moving,
+        weapon: weapon,
+      );
+    } else if (drawing.leaveNear) {
+      near?.remove(id);
+    }
+    unit.animated = drawing.animated;
+    final shape = switch (drawing.instanceLevel) {
+      final instanced? => models.of(model)?[instanced],
+      null => null,
+    };
+    final moved = unit.at != at || unit.yaw != yaw || unit.scale != scale;
     final recoloured = unit.color != color;
     unit
       ..at.setFrom(at)
       ..yaw = yaw
+      ..scale = scale
       ..level = level;
     if (!identical(shape, unit.shape)) {
       _leave(id, unit.shape);
@@ -94,7 +128,7 @@ class UnitInstances {
       if (shape != null) {
         (_batches[shape] ??= _Batch(
           scene,
-          'units_${unitType}_${level.name}',
+          'units_${model.name}_${level.name}',
           shape.parts,
           (team, part) => shape.tint[part] == 0
               ? null
@@ -112,6 +146,7 @@ class UnitInstances {
   void remove(String id) {
     final unit = _units.remove(id);
     if (unit == null) return;
+    if (unit.animated) near?.remove(id);
     _leave(id, unit.shape);
   }
 
@@ -130,6 +165,7 @@ class UnitInstances {
   /// before the next call.
   Matrix4 _baseOf(_Unit unit) {
     _turn.setAxisAngle(_up, unit.yaw);
+    _scale.setValues(unit.scale, unit.scale, unit.scale);
     return _base..setFromTranslationRotationScale(unit.at, _turn, _scale);
   }
 }
@@ -139,7 +175,11 @@ class _Unit {
   final Vector3 at = Vector3.all(double.nan);
   final Vector4 color = Vector4.zero();
   double yaw = 0;
+  double scale = 1;
   UnitLevel? level;
+
+  /// Whether the near drawing draws it.
+  bool animated = false;
 
   /// The shape it has an instance of, null when it has none.
   UnitShape? shape;

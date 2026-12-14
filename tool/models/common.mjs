@@ -86,3 +86,39 @@ export function parseArgs(argv, flags = []) {
   }
   return { positional, options };
 }
+
+/** The bone of a rigged character's right hand, which holds its weapons. */
+export const HAND_BONE = 'Index1.R';
+
+/** The mesh nodes held by the hand of a rigged character: its weapons. */
+export function weaponNodes(document) {
+  return document
+    .getRoot()
+    .listNodes()
+    .filter((node) => node.getMesh() && node.getParentNode()?.getName() === HAND_BONE);
+}
+
+/**
+ * Triangles one rigged character draws: every mesh of the default scene but
+ * its weapons, plus its largest weapon (a unit shows only the weapon it
+ * holds).
+ */
+export function riggedTriangles(document) {
+  const weapons = new Set(weaponNodes(document));
+  let body = 0;
+  for (const node of sceneNodes(document)) {
+    if (weapons.has(node)) continue;
+    for (const prim of node.getMesh()?.listPrimitives() ?? []) {
+      body += primitiveTriangles(prim);
+    }
+  }
+  let largest = 0;
+  for (const weapon of weapons) {
+    const triangles = weapon
+      .getMesh()
+      .listPrimitives()
+      .reduce((sum, prim) => sum + primitiveTriangles(prim), 0);
+    largest = Math.max(largest, triangles);
+  }
+  return body + largest;
+}

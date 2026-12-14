@@ -89,13 +89,14 @@ class BattlePage extends StatefulWidget {
   /// Makes the materials the 3D world draws the ground of a map with.
   final Future<GroundMaterials> Function(MapData map) loadGround;
 
-  /// The 3D world of a map, drawn with the tree models, the unit models and
-  /// the ground's materials, its moving units along the move preview's
-  /// paths.
+  /// The 3D world of a map, drawn with the tree models, the unit models
+  /// and bodies and the ground's materials, its moving units along the move
+  /// preview's paths.
   final BattleWorld Function(
     MapData map,
     List<TreeModel> trees,
     UnitModels units,
+    UnitBodies bodies,
     GroundMaterials ground,
     UnitRoutes routes,
   )
@@ -145,6 +146,7 @@ class _BattlePageState extends State<BattlePage> {
         map,
         trees,
         units,
+        bodies,
         ground,
         UnitRoutes(previewer),
       ),
