@@ -381,3 +381,4 @@ All open questions are tracked in `specs/95-open-questions.md`. Design risks are
 253. **A resurrected commander comes back with his default weapon.** A commander resurrects in storage with his type's default weapon, loaded. (Designer, 2026-12-12; UNIT-28, COMBAT-29.)
 256. **A bought unit arrives with 10 AP.** A bought unit arrives with 10 AP, then recovers as usual (COMBAT-02). The test unit arrives with all its AP (UNIT-44). A new section's commander is not bought: he arrives with a full pool (decision 210). (Designer, 2026-12-12; ECO-07, UNIT-44.)
 257. **The commander deploys for no AP.** Deploying a stored unit costs it 10 AP, except the commander, who deploys for nothing. (Designer, 2026-12-12; revises decision 110; HQ-33.)
+259. **The commander is 1.5 times as big as a soldier, and so is his hit volume.** His `hit_box_m` becomes 0.9 × 0.9 × 2.7 m. (Designer, 2026-12-14; decisions 183, 235, 248; Q-UNIT-33.)
