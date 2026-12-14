@@ -1,0 +1,9 @@
+Model Information:
+* title:	Character_Soldier, from the Toon Shooter Game Kit (December 2022)
+* source:	https://quaternius.com/packs/toonshootergamekit.html
+* author:	Quaternius (https://quaternius.com)
+
+Model License:
+* license type:	CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+* the page says:	"In FBX, OBJ, glTF and Blend formats, free to use in personal and commercial projects."
+* requirements:	none: no credit is asked (read on the page on 2026-12-14).
