@@ -1,10 +1,13 @@
 import 'package:battle_team/names/names.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/helpers.dart';
+
+class _MockNamesCubit extends MockCubit<NamesState> implements NamesCubit;
 
 void main() {
   group(RenameDialog, () {
@@ -17,7 +20,11 @@ void main() {
         Builder(
           builder: (context) => TextButton(
             onPressed: () async => answers.add(
-              await showRenameDialog(context, title: 'Rename', current: 'Joe'),
+              await showDialog<String>(
+                context: context,
+                builder: (_) =>
+                    const RenameDialog(title: 'Rename', current: 'Joe'),
+              ),
             ),
             child: const Text('open'),
           ),
@@ -28,13 +35,24 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('starts from the current name, trims and saves a new one', (
-      tester,
-    ) async {
-      await open(tester);
-      expect(find.text('Joe'), findsOneWidget);
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+    }
 
-      await tester.enterText(find.byType(TextField), '  Big Joe ');
+    FilledButton save(WidgetTester tester) =>
+        tester.widget(find.byType(FilledButton));
+
+    testWidgets('starts from the current name', (tester) async {
+      await open(tester);
+
+      expect(find.text('Joe'), findsOneWidget);
+    });
+
+    testWidgets('saves the name typed, trimmed', (tester) async {
+      await open(tester);
+
+      await type(tester, '  Big Joe ');
       await tester.tap(find.text(tester.l10n.namesSave));
       await tester.pumpAndSettle();
 
@@ -45,39 +63,65 @@ void main() {
     testWidgets('Enter saves', (tester) async {
       await open(tester);
 
-      await tester.enterText(find.byType(TextField), 'Tiny');
+      await type(tester, 'Tiny');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
       expect(answers, equals(['Tiny']));
     });
 
-    testWidgets('Q-UNIT-34 an empty name or a control character cannot be '
-        'saved', (tester) async {
-      await open(tester);
-      FilledButton save() => tester.widget(find.byType(FilledButton));
-
-      await tester.enterText(find.byType(TextField), '   ');
-      await tester.pump();
-      expect(save().onPressed, isNull);
-
-      await tester.enterText(find.byType(TextField), 'a\tb');
-      await tester.pump();
-      expect(save().onPressed, isNull);
-
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      expect(find.byType(RenameDialog), findsOneWidget);
-    });
-
-    testWidgets('Q-UNIT-34 the field takes 24 characters at most', (
+    testWidgets('Q-UNIT-34 a name of spaces cannot be saved, and says why', (
       tester,
     ) async {
       await open(tester);
 
-      final field = tester.widget<TextField>(find.byType(TextField));
+      await type(tester, '   ');
 
-      expect(field.maxLength, equals(24));
+      expect(save(tester).onPressed, isNull);
+      expect(find.text(tester.l10n.namesInvalid('empty')), findsOneWidget);
+    });
+
+    testWidgets('Q-UNIT-34 a control character cannot be saved, and says '
+        'why', (tester) async {
+      await open(tester);
+
+      await type(tester, 'a\tb');
+
+      expect(save(tester).onPressed, isNull);
+      expect(find.text(tester.l10n.namesInvalid('hidden')), findsOneWidget);
+    });
+
+    testWidgets('Q-UNIT-34 a bidirectional override cannot be saved', (
+      tester,
+    ) async {
+      await open(tester);
+
+      await type(tester, 'Joe\u202ex');
+
+      expect(save(tester).onPressed, isNull);
+    });
+
+    testWidgets('Q-UNIT-34 Enter keeps the dialog open while the name cannot '
+        'be given', (tester) async {
+      await open(tester);
+
+      await type(tester, '   ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RenameDialog), findsOneWidget);
+      expect(answers, isEmpty);
+    });
+
+    testWidgets('Q-UNIT-34 the field keeps $maxNameLength characters at '
+        'most', (tester) async {
+      await open(tester);
+
+      await type(tester, 'x' * (maxNameLength + 6));
+      await tester.tap(find.text(tester.l10n.namesSave));
+      await tester.pumpAndSettle();
+
+      expect(answers, equals(['x' * maxNameLength]));
     });
 
     testWidgets('UNIT-45 Random name gives back the drawn name', (
@@ -102,18 +146,25 @@ void main() {
 
     testWidgets('is in French', (tester) async {
       await open(tester, locale: const Locale('fr'));
+      await type(tester, '   ');
 
-      expect(find.text('Nom au hasard'), findsOneWidget);
-      expect(find.text('Annuler'), findsOneWidget);
-      expect(find.text('Enregistrer'), findsOneWidget);
+      expect(find.text(tester.l10n.namesRandom), findsOneWidget);
+      expect(find.text(tester.l10n.namesCancel), findsOneWidget);
+      expect(find.text(tester.l10n.namesSave), findsOneWidget);
+      expect(find.text(tester.l10n.namesInvalid('empty')), findsOneWidget);
     });
   });
 
   group(RenameButton, () {
-    late MockNamesCubit cubit;
+    late _MockNamesCubit cubit;
 
     setUp(() {
-      cubit = namesCubit();
+      cubit = _MockNamesCubit();
+      whenListen(
+        cubit,
+        const Stream<NamesState>.empty(),
+        initialState: const NamesState(),
+      );
       when(
         () => cubit.rename(
           sectionId: any(named: 'sectionId'),
@@ -131,18 +182,25 @@ void main() {
           ),
         );
 
+    Future<void> renameTo(
+      WidgetTester tester,
+      String tooltip,
+      String name,
+    ) async {
+      await tester.tap(find.byTooltip(tooltip));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), name);
+      await tester.tap(find.text(tester.l10n.namesSave));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('UNIT-45 renames the unit with the name typed', (tester) async {
       await pump(
         tester,
         const RenameButton(sectionId: 's-1', unitId: 'u-1', current: 'Joe'),
       );
 
-      await tester.tap(find.byTooltip(tester.l10n.namesRenameUnit('Joe')));
-      await tester.pumpAndSettle();
-      expect(find.text(tester.l10n.namesRenameUnit('Joe')), findsOneWidget);
-      await tester.enterText(find.byType(TextField), 'Big Joe');
-      await tester.tap(find.text(tester.l10n.namesSave));
-      await tester.pumpAndSettle();
+      await renameTo(tester, tester.l10n.namesRenameUnit('Joe'), 'Big Joe');
 
       verify(
         () => cubit.rename(sectionId: 's-1', unitId: 'u-1', name: 'Big Joe'),
@@ -150,6 +208,19 @@ void main() {
     });
 
     testWidgets('UNIT-46 renames the section', (tester) async {
+      await pump(
+        tester,
+        const RenameButton(sectionId: 's-1', current: 'Falcon'),
+      );
+
+      await renameTo(tester, tester.l10n.namesRenameSection, 'Blue One');
+
+      verify(() => cubit.rename(sectionId: 's-1', name: 'Blue One')).called(1);
+    });
+
+    testWidgets('UNIT-46 Random name asks for the drawn name back', (
+      tester,
+    ) async {
       await pump(
         tester,
         const RenameButton(sectionId: 's-1', current: 'Falcon'),
@@ -181,6 +252,45 @@ void main() {
           unitId: any(named: 'unitId'),
         ),
       );
+    });
+
+    testWidgets('a screen reader hears that the name is saved', (tester) async {
+      await pump(
+        tester,
+        const RenameButton(sectionId: 's-1', current: 'Falcon'),
+      );
+
+      await renameTo(tester, tester.l10n.namesRenameSection, 'Blue One');
+
+      expect(
+        tester.takeAnnouncements(),
+        contains(isAccessibilityAnnouncement(tester.l10n.namesSaved)),
+      );
+    });
+
+    testWidgets('a failed rename announces nothing', (tester) async {
+      when(() => cubit.state)
+          .thenReturn(const NamesState(failure: NamesFailureReason.badName));
+      await pump(
+        tester,
+        const RenameButton(sectionId: 's-1', current: 'Falcon'),
+      );
+
+      await renameTo(tester, tester.l10n.namesRenameSection, 'Blue One');
+
+      expect(tester.takeAnnouncements(), isEmpty);
+    });
+
+    testWidgets('the pencil is a 48 dp target', (tester) async {
+      await pump(
+        tester,
+        const RenameButton(sectionId: 's-1', current: 'Falcon'),
+      );
+
+      final size = tester.getSize(find.byType(IconButton));
+
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
     });
   });
 }

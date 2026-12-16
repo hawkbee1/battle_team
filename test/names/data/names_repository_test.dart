@@ -1,4 +1,5 @@
 import 'package:appwrite_api_client/appwrite_api_client.dart';
+import 'package:battle_rules/battle_rules.dart' show drawnSectionName;
 import 'package:battle_team/names/names.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hawkbee_schema/hawkbee_schema.dart';
@@ -120,6 +121,7 @@ void main() {
               isA<NamesFailure>().having((f) => f.reason, 'reason', reason),
             ),
           );
+          expect(log.lines, contains('WARNING names not read: ${kind.name}'));
         });
       }
 
@@ -137,6 +139,10 @@ void main() {
               NamesFailureReason.other,
             ),
           ),
+        );
+        expect(
+          log.lines,
+          contains('SEVERE names not read: a row is not readable'),
         );
       });
     });
@@ -212,6 +218,36 @@ void main() {
               isA<NamesFailure>().having((f) => f.reason, 'reason', reason),
             ),
           );
+          expect(log.lines, contains('WARNING rename refused: $error'));
+        });
+      }
+
+      for (final body in <Map<String, Object?>>[
+        {'name': 3, 'unitNames': <String, Object?>{}},
+        {'name': null, 'unitNames': 'none'},
+        {
+          'name': null,
+          'unitNames': {'u-1': 3},
+        },
+        {'name': null},
+      ]) {
+        test('an answer it cannot read, $body, is an other failure', () async {
+          stubExecution(AppwriteExecution(statusCode: 200, body: body));
+
+          await expectLater(
+            repository.rename(sectionId: 's-1', name: 'x'),
+            throwsA(
+              isA<NamesFailure>().having(
+                (f) => f.reason,
+                'reason',
+                NamesFailureReason.other,
+              ),
+            ),
+          );
+          expect(
+            log.lines,
+            contains('SEVERE rename answered with a body it cannot read'),
+          );
         });
       }
 
@@ -233,11 +269,14 @@ void main() {
               isA<NamesFailure>().having((f) => f.reason, 'reason', reason),
             ),
           );
+          expect(log.lines, contains('WARNING rename failed: ${kind.name}'));
         });
       }
     });
+  });
 
-    test('a failure says its reason', () {
+  group(NamesFailure, () {
+    test('says its reason', () {
       expect(
         const NamesFailure(NamesFailureReason.badName).toString(),
         equals('NamesFailure: badName'),

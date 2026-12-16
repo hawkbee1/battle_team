@@ -218,6 +218,10 @@ void main() {
         await cubit.chooseAction(UnitAction.fire);
 
         expect(hintAt(cubit, const AimPoint(hqTeam: 'red'))?.targetType, 'hq');
+        expect(
+          hintAt(cubit, const AimPoint(hqTeam: 'red'))?.targetId,
+          equals('hq-red'),
+        );
         await cubit.aimAt(const AimPoint(hqTeam: 'red'));
 
         expect(cubit.state.targetId, 'hq-red');

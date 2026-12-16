@@ -1,4 +1,6 @@
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_rules/battle_rules.dart'
+    show drawnSectionName, drawnUnitName;
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
@@ -9,7 +11,6 @@ import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_host.dart';
@@ -144,6 +145,8 @@ void main() {
         expect(find.text('Big Joe (Soldier)'), findsOneWidget);
         expect(find.byTooltip('Rename your section'), findsOneWidget);
         expect(find.byTooltip('Rename Big Joe'), findsOneWidget);
+        // The section and its own selected unit, nothing of another player.
+        expect(find.byType(RenameButton), findsNWidgets(2));
       });
 
       testWidgets('says no unit is selected, and shows no bar', (tester) async {

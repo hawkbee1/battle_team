@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_rules/battle_rules.dart' show drawnUnitName;
 import 'package:battle_stats/battle_stats.dart' show LogLine, encodeLogLines;
 import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
 import 'package:battle_team/authentication/authentication.dart';
@@ -32,7 +33,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hawkbee_schema/hawkbee_schema.dart' show drawnUnitName;
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vector_math/vector_math.dart' show Vector3, degrees2Radians;
@@ -42,6 +42,7 @@ import '../../helpers/dialogs.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/fake_world.dart';
 import '../../helpers/fog.dart';
+import '../../helpers/l10n.dart';
 import '../../helpers/log_capture.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/names.dart';
@@ -139,6 +140,8 @@ final BattleState _fromAbove = _playing.copyWith(
 final BattleState _fromCommander = _fromAbove.copyWith(
   viewMode: const FirstPersonMode('c-1'),
 );
+
+class _MockNamesCubit extends MockCubit<NamesState> implements NamesCubit;
 
 void main() {
   late MapData map;
@@ -414,21 +417,44 @@ void main() {
       expect(find.text('a-1'), findsNothing);
     });
 
-    testWidgets('UNIT-45 a name not given says why, once', (tester) async {
-      final names = MockNamesCubit();
-      whenListen(
-        names,
-        Stream.fromIterable(const [
-          NamesState(failure: NamesFailureReason.badName),
-          NamesState(failure: NamesFailureReason.badName),
-        ]),
-        initialState: const NamesState(),
-      );
+    group('UNIT-45 a name not read or not given', () {
+      NamesCubit failing(NamesFailureReason reason) {
+        final names = _MockNamesCubit();
+        whenListen(
+          names,
+          Stream.value(NamesState(failure: reason)),
+          initialState: const NamesState(),
+        );
+        return names;
+      }
 
-      await pump(tester, names: names);
-      await tester.pump();
+      for (final locale in const [Locale('en'), Locale('fr')]) {
+        for (final reason in NamesFailureReason.values) {
+          testWidgets('says why: ${reason.name}, $locale', (tester) async {
+            await pump(tester, names: failing(reason), locale: locale);
+            await tester.pump();
 
-      expect(find.text('This name cannot be used'), findsOneWidget);
+            expect(
+              find.text(tester.l10n.namesFailed(reason.name)),
+              findsOneWidget,
+            );
+          });
+        }
+      }
+
+      testWidgets('says it once', (tester) async {
+        await pump(tester, names: failing(NamesFailureReason.badName));
+        await tester.pump();
+        final text = find.text(tester.l10n.namesFailed('badName'));
+        expect(text, findsOneWidget);
+
+        // Past its entrance, its four seconds and its exit: no second one.
+        for (var second = 0; second < 8; second++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+
+        expect(text, findsNothing);
+      });
     });
 
     testWidgets('M7.12 Switch battle goes back to the list of battles', (
@@ -614,7 +640,12 @@ void main() {
         await pumpPhone(tester);
 
         expect(
-          find.text('${drawnUnitName('c-1')} (Commander)'),
+          find.text(
+            tester.l10n.unitNamed(
+              drawnUnitName('c-1'),
+              tester.l10n.unitTypeName('commander'),
+            ),
+          ),
           findsOneWidget,
         );
         expect(find.text('HP 200 / 200'), findsOneWidget);
@@ -1290,7 +1321,15 @@ void main() {
       expect(find.text('commander · HP 200/200 · AP 30.0'), findsOneWidget);
       // The stored soldier is in the Storage tab; the enemy is not the
       // section's.
-      expect(find.textContaining('(Soldier) · HP'), findsNothing);
+      expect(
+        find.textContaining(
+          tester.l10n.unitNamed(
+            drawnUnitName('s-1'),
+            tester.l10n.unitTypeName('soldier'),
+          ),
+        ),
+        findsNothing,
+      );
       // Deploying is in the storage tab (M7.6).
       expect(find.text('Deploy'), findsNothing);
       // Each unit on the field can be centred on and stored.
@@ -1369,7 +1408,14 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Storage (1/10)'));
       await tester.pump();
-      await tester.tap(find.textContaining('(Soldier) · HP'));
+      await tester.tap(
+        find.textContaining(
+          tester.l10n.unitNamed(
+            drawnUnitName('s-1'),
+            tester.l10n.unitTypeName('soldier'),
+          ),
+        ),
+      );
       await tester.pump();
 
       verify(() => cubit.select('s-1')).called(1);

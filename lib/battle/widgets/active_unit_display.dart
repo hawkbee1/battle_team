@@ -73,7 +73,6 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
     final unitName = unit == null
         ? l10n.activeUnitNone
         : unitLabel(l10n, names, unit);
-    final sectionName = section == null ? null : names.sectionName(section);
     return widget.panel(
       Column(
         mainAxisSize: MainAxisSize.min,
@@ -103,18 +102,24 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
           ),
           if (!_open) Text(unitName),
           if (_open) ...[
-            if (section != null && sectionName != null)
+            if (section case final section?)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
                     child: Text(
                       player == null
-                          ? sectionName
-                          : l10n.activeUnitPlayerSection(player, sectionName),
+                          ? names.sectionName(section)
+                          : l10n.activeUnitPlayerSection(
+                              player,
+                              names.sectionName(section),
+                            ),
                     ),
                   ),
-                  RenameButton(sectionId: section, current: sectionName),
+                  RenameButton(
+                    sectionId: section,
+                    current: names.sectionName(section),
+                  ),
                 ],
               ),
             if (guild != null) Text(l10n.activeUnitGuild(guild)),

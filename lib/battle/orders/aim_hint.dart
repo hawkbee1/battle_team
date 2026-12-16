@@ -4,10 +4,9 @@ import 'package:equatable/equatable.dart';
 /// What the chosen action would cost at what the pointer is over while it is
 /// aimed (M7 Issue 17, "the cost under the pointer"): the [costAp] of the move
 /// or of the order, the [distanceM] to it, the unit under it and its type,
-/// and,
-/// when the pre-check expects the host to refuse it, the [refusal] that says
-/// why. It sends and changes nothing; it holds only what the section sees
-/// (decision 237).
+/// and, when the pre-check expects the host to refuse it, the [refusal] that
+/// says why. It sends and changes nothing; it holds only what the section
+/// sees (decision 237).
 /// {@endtemplate}
 final class AimHint extends Equatable {
   /// {@macro aim_hint}

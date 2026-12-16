@@ -1,5 +1,6 @@
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_rules/battle_rules.dart' show drawnUnitName;
 import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/data/map_assets.dart';
@@ -20,7 +21,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 

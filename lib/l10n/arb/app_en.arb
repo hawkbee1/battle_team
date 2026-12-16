@@ -1548,5 +1548,18 @@
         "type": "String"
       }
     }
+  },
+  "namesSaved": "Name saved",
+  "@namesSaved": {
+    "description": "What a screen reader says once a name is given."
+  },
+  "namesInvalid": "{error, select, empty{Type a name, or choose a random one} tooLong{24 characters at most} hidden{No control or invisible characters} other{This name cannot be used}}",
+  "@namesInvalid": {
+    "description": "Why the name typed cannot be given (Q-UNIT-34).",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

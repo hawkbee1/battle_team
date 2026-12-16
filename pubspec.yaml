@@ -26,6 +26,7 @@ dependencies:
     sdk: flutter
   flutter_scene: ^0.24.0
   flutter_scene_soloud: ^0.2.0
+  formz: ^0.8.1
   google_fonts: ^8.2.1
   hawkbee_schema: ^0.1.0
   hooks: ^2.0.0

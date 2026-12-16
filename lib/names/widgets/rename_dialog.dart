@@ -1,25 +1,14 @@
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/cubit/names_cubit.dart';
+import 'package:battle_team/names/model/name_input.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Asks for a new name in a dialog titled [title], starting from
-/// [current]: the name typed, an empty one for the random name back
-/// (decisions 260, 261), or null when cancelled.
-Future<String?> showRenameDialog(
-  BuildContext context, {
-  required String title,
-  required String current,
-}) => showDialog<String>(
-  context: context,
-  builder: (context) => RenameDialog(title: title, current: current),
-);
-
 /// {@template rename_dialog}
-/// A name to type, [maxNameLength] characters at most, with no control
-/// character (Q-UNIT-34); it pops the name, an empty one for the random
-/// name back, or nothing when cancelled.
+/// A name to type, [maxNameLength] characters at most, checked as a
+/// [NameInput] (Q-UNIT-34); it pops the name given, trimmed, an empty one
+/// for the random name back, or nothing when cancelled.
 /// {@endtemplate}
 class RenameDialog extends StatefulWidget {
   /// {@macro rename_dialog}
@@ -37,6 +26,7 @@ class RenameDialog extends StatefulWidget {
 
 class _RenameDialogState extends State<RenameDialog> {
   late final _controller = TextEditingController(text: widget.current);
+  late NameInput _name = NameInput.pure(widget.current);
 
   @override
   void dispose() {
@@ -44,29 +34,25 @@ class _RenameDialogState extends State<RenameDialog> {
     super.dispose();
   }
 
-  bool get _valid {
-    try {
-      return checkedName(_controller.text) != null;
-    } on FormatException {
-      return false;
-    }
-  }
-
   void _save() {
-    if (_valid) Navigator.of(context).pop(_controller.text.trim());
+    if (_name.isValid) Navigator.of(context).pop(_name.name);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final error = _name.displayError;
     return AlertDialog(
       title: Text(widget.title),
       content: TextField(
         controller: _controller,
         autofocus: true,
         maxLength: maxNameLength,
-        decoration: InputDecoration(labelText: l10n.namesField),
-        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: l10n.namesField,
+          errorText: error == null ? null : l10n.namesInvalid(error.name),
+        ),
+        onChanged: (value) => setState(() => _name = NameInput.dirty(value)),
         onSubmitted: (_) => _save(),
       ),
       actions: [
@@ -79,7 +65,7 @@ class _RenameDialogState extends State<RenameDialog> {
           child: Text(l10n.namesCancel),
         ),
         FilledButton(
-          onPressed: _valid ? _save : null,
+          onPressed: _name.isValid ? _save : null,
           child: Text(l10n.namesSave),
         ),
       ],
@@ -89,7 +75,8 @@ class _RenameDialogState extends State<RenameDialog> {
 
 /// {@template rename_button}
 /// The pencil that renames the player's section [sectionId], or its unit
-/// [unitId] when given, now called [current], through the [NamesCubit].
+/// [unitId] when given, now called [current], through the [NamesCubit]; a
+/// screen reader hears when the name is saved.
 /// {@endtemplate}
 class RenameButton extends StatelessWidget {
   /// {@macro rename_button}
@@ -119,16 +106,22 @@ class RenameButton extends StatelessWidget {
       tooltip: title,
       icon: const Icon(Icons.edit, size: 18),
       color: Colors.white70,
-      visualDensity: VisualDensity.compact,
       onPressed: () async {
         final cubit = context.read<NamesCubit>();
-        final name = await showRenameDialog(
-          context,
-          title: title,
-          current: current,
+        final view = View.of(context);
+        final direction = Directionality.of(context);
+        final name = await showDialog<String>(
+          context: context,
+          builder: (context) => RenameDialog(title: title, current: current),
         );
         if (name == null) return;
         await cubit.rename(sectionId: sectionId, name: name, unitId: unitId);
+        if (cubit.state.failure != null) return;
+        await SemanticsService.sendAnnouncement(
+          view,
+          l10n.namesSaved,
+          direction,
+        );
       },
     );
   }

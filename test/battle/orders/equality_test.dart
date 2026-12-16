@@ -123,6 +123,13 @@ void main() {
       );
     });
 
+    test('a hint differs by the unit under the pointer', () {
+      expect(
+        const AimHint(costAp: 2, targetId: 'r-1', targetType: 'soldier'),
+        isNot(const AimHint(costAp: 2, targetId: 'r-2', targetType: 'soldier')),
+      );
+    });
+
     test('a hint is equal to the same cost, distance, type and refusal', () {
       const hint = AimHint(costAp: 2, distanceM: 20, targetType: 'soldier');
 

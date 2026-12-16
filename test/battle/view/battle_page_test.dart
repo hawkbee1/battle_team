@@ -24,8 +24,10 @@ const _settings = BattleSettings(
 
 void main() {
   late MockAppwriteApiClient apiClient;
+  late NamesRepository names;
 
   setUp(() {
+    names = namesRepository();
     apiClient = MockAppwriteApiClient();
     when(apiClient.createJwt).thenAnswer((_) async => 'jwt');
   });
@@ -34,7 +36,7 @@ void main() {
       MultiRepositoryProvider(
         providers: [
           RepositoryProvider.value(value: repository),
-          RepositoryProvider<NamesRepository>.value(value: namesRepository()),
+          RepositoryProvider<NamesRepository>.value(value: names),
         ],
         child: BlocProvider<SettingsCubit>.value(
           value: realSettings(),
@@ -85,6 +87,8 @@ void main() {
       expect(find.textContaining('In battle'), findsOneWidget);
       verify(apiClient.createJwt).called(1);
       expect(host.sockets, hasLength(1));
+      // UNIT-45, UNIT-46: the names of its battle, once.
+      verify(() => names.namesOf('pt-1')).called(1);
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),

@@ -8,7 +8,6 @@ import 'package:battle_team/backend_status/backend_status.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
-import 'package:battle_team/names/names.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -61,7 +60,3 @@ class MockBattleClockCubit extends MockCubit<Duration?>
 class MockBattleCubit extends MockCubit<BattleState> implements BattleCubit;
 
 class MockStorageCubit extends MockCubit<StorageState> implements StorageCubit;
-
-class MockNamesRepository extends Mock implements NamesRepository;
-
-class MockNamesCubit extends MockCubit<NamesState> implements NamesCubit;

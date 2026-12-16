@@ -1,5 +1,6 @@
+import 'package:battle_rules/battle_rules.dart'
+    show drawnSectionName, drawnUnitName;
 import 'package:equatable/equatable.dart';
-import 'package:hawkbee_schema/hawkbee_schema.dart';
 
 /// {@template section_names}
 /// The names a player gave his section and its units; null and absent ones

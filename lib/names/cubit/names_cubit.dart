@@ -25,30 +25,41 @@ class NamesCubit extends Cubit<NamesState> {
   Future<void> load() async {
     try {
       final names = await _repository.namesOf(_battleId);
+      if (isClosed) return;
       emit(NamesState(names: names));
-    } on NamesFailure catch (failure) {
+    } on NamesFailure catch (failure, stackTrace) {
       _log.warning('names not loaded: ${failure.reason.name}');
-      emit(NamesState(names: state.names, failure: failure.reason));
+      _fail(failure, stackTrace);
     }
   }
 
   /// Names the player's section [sectionId], or its unit [unitId] when
-  /// given, [name]; an empty [name] gives back the drawn one.
+  /// given, [name]; an empty [name] gives back the drawn one. The last
+  /// failure is cleared first, so each failure is a change of state that
+  /// the screen hears of, the same one twice included.
   Future<void> rename({
     required String sectionId,
     required String name,
     String? unitId,
   }) async {
+    emit(NamesState(names: state.names));
     try {
       final section = await _repository.rename(
         sectionId: sectionId,
         name: name,
         unitId: unitId,
       );
+      if (isClosed) return;
       emit(NamesState(names: state.names.withSection(sectionId, section)));
-    } on NamesFailure catch (failure) {
+    } on NamesFailure catch (failure, stackTrace) {
       _log.warning('name not given: ${failure.reason.name}');
-      emit(NamesState(names: state.names, failure: failure.reason));
+      _fail(failure, stackTrace);
     }
+  }
+
+  void _fail(NamesFailure failure, StackTrace stackTrace) {
+    if (isClosed) return;
+    addError(failure, stackTrace);
+    emit(NamesState(names: state.names, failure: failure.reason));
   }
 }

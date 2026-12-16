@@ -1,6 +1,7 @@
+import 'package:battle_rules/battle_rules.dart'
+    show drawnSectionName, drawnUnitName;
 import 'package:battle_team/names/names.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hawkbee_schema/hawkbee_schema.dart';
 
 void main() {
   group(BattleNames, () {

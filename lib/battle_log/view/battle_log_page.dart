@@ -69,7 +69,9 @@ class BattleLogPage extends StatelessWidget {
           return cubit;
         },
       ),
+      // Not lazy: the names are read while the log is.
       BlocProvider(
+        lazy: false,
         create: (context) {
           final cubit = NamesCubit(
             repository: context.read<NamesRepository>(),

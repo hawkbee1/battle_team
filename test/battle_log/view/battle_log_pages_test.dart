@@ -1,10 +1,10 @@
+import 'package:battle_rules/battle_rules.dart' show drawnUnitName;
 import 'package:battle_stats/battle_stats.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -59,6 +59,7 @@ void main() {
     Widget page, {
     Size size = const Size(1200, 800),
     Locale? locale,
+    NamesRepository? names,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -68,7 +69,9 @@ void main() {
       MultiRepositoryProvider(
         providers: [
           RepositoryProvider<BattleLogRepository>.value(value: repository),
-          RepositoryProvider<NamesRepository>.value(value: namesRepository()),
+          RepositoryProvider<NamesRepository>.value(
+            value: names ?? namesRepository(),
+          ),
         ],
         child: MaterialApp(
           locale: locale,
@@ -298,6 +301,77 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Lou'), findsOneWidget);
+    });
+  });
+
+  group('UNIT-45 names', () {
+    const given = BattleNames({
+      's-red': SectionNames(units: {'soldier-2': 'Red Baron'}),
+    });
+
+    testWidgets('a unit shows the name its player gave, read for the '
+        'battle of the log', (tester) async {
+      final names = namesRepository(given);
+
+      await pump(
+        tester,
+        BattleLogPage(battleId: 'b-1', read: () async => _log),
+        names: names,
+      );
+
+      expect(find.text('Red Baron (Soldier)'), findsOneWidget);
+      verify(() => names.namesOf('b-1')).called(1);
+    });
+
+    testWidgets('the log of an ended battle reads the names of that battle', (
+      tester,
+    ) async {
+      final names = namesRepository(given);
+      when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+
+      await pump(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                Navigator.of(context).push(BattleLogPage.route('b-1')),
+            child: const Text('open'),
+          ),
+        ),
+        names: names,
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Red Baron (Soldier)'), findsOneWidget);
+      verify(() => names.namesOf('b-1')).called(1);
+    });
+
+    testWidgets('the live log reads the names of its battle', (tester) async {
+      final names = namesRepository(given);
+      final log = LiveBattleLog(
+        battleId: 'b-2',
+        sectionId: 's-blue',
+        page: (_) async => null,
+        repository: repository,
+      );
+
+      await pump(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                Navigator.of(context).push(BattleLogPage.liveRoute(log)),
+            child: const Text('open'),
+          ),
+        ),
+        names: names,
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BattleLogPage), findsOneWidget);
+      verify(() => names.namesOf('b-2')).called(1);
     });
   });
 

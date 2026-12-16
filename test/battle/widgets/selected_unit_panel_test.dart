@@ -1,4 +1,5 @@
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_rules/battle_rules.dart' show drawnUnitName;
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/orders/order_planner.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
@@ -12,7 +13,6 @@ import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -247,6 +247,9 @@ void main() {
       expect(find.text('Big Joe'), findsOneWidget);
       expect(find.byTooltip('Rename Big Joe'), findsOneWidget);
       expect(find.text('Fire at Red Baron (Soldier)'), findsOneWidget);
+      // Only the player's own unit offers a rename.
+      expect(find.byTooltip('Rename Red Baron'), findsNothing);
+      expect(find.byType(RenameButton), findsOneWidget);
     });
 
     testWidgets("M7.17 a unit's bar has one icon per own action, each with "

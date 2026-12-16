@@ -861,8 +861,9 @@ class _BattleViewState extends State<BattleView> {
         ),
         // A name not read or not given (decisions 260, 261).
         BlocListener<NamesCubit, NamesState>(
-          listenWhen: (before, after) =>
-              after.failure != null && before != after,
+          // The cubit clears a failure before each rename: each one heard
+          // here is new, the same one twice included.
+          listenWhen: (_, after) => after.failure != null,
           listener: (context, state) => ScaffoldMessenger.of(context)
               .showSnackBar(
                 SnackBar(

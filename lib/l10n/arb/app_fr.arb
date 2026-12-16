@@ -312,5 +312,7 @@
   "namesRandom": "Nom au hasard",
   "namesCancel": "Annuler",
   "namesSave": "Enregistrer",
-  "namesFailed": "{reason, select, unreachable{Les noms sont injoignables : pas de connexion} badName{Ce nom ne peut pas être utilisé} other{Les noms n’ont pas pu être lus ou enregistrés}}"
+  "namesFailed": "{reason, select, unreachable{Les noms sont injoignables : pas de connexion} badName{Ce nom ne peut pas être utilisé} other{Les noms n’ont pas pu être lus ou enregistrés}}",
+  "namesSaved": "Nom enregistré",
+  "namesInvalid": "{error, select, empty{Saisissez un nom, ou choisissez-en un au hasard} tooLong{24 caractères au plus} hidden{Pas de caractère de contrôle ou invisible} other{Ce nom ne peut pas être utilisé}}"
 }

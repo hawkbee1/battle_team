@@ -110,6 +110,11 @@ class AppwriteNamesRepository implements NamesRepository {
     }
   }
 
+  static NamesFailure _unreadable() {
+    _log.severe('rename answered with a body it cannot read');
+    return const NamesFailure(NamesFailureReason.other);
+  }
+
   @override
   Future<SectionNames> rename({
     required String sectionId,
@@ -132,10 +137,15 @@ class AppwriteNamesRepository implements NamesRepository {
     }
     final body = answer.body;
     if (answer.statusCode == 200) {
-      return SectionNames(
-        name: body['name'] as String?,
-        units: Map<String, String>.from(body['unitNames'] as Map? ?? const {}),
-      );
+      return switch (body) {
+        {
+          'name': final String? name,
+          'unitNames': final Map<String, Object?> units,
+        }
+            when units.values.every((name) => name is String) =>
+          SectionNames(name: name, units: units.cast<String, String>()),
+        _ => throw _unreadable(),
+      };
     }
     _log.warning('rename refused: ${body['error']}');
     throw NamesFailure(

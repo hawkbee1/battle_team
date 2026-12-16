@@ -1,9 +1,9 @@
+import 'package:battle_rules/battle_rules.dart' show drawnUnitName;
 import 'package:battle_stats/battle_stats.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<LogLineTexts> _texts(String language) async {
