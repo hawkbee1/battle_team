@@ -1433,5 +1433,49 @@
   "battleMenuUnits": "Units, storage and shop",
   "@battleMenuUnits": {
     "description": "The settings menu's entry for the side panel"
+  },
+  "storageConfirmStore": "Store {type}?",
+  "@storageConfirmStore": {
+    "description": "Title of the dialog that confirms storing a unit next to its portal (HQ-31)",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConfirmStoreBody": "It is stored at once, next to the portal.",
+  "@storageConfirmStoreBody": {
+    "description": "What confirming a store order does (HQ-31)"
+  },
+  "storageConfirmRecall": "Recall {type}?",
+  "@storageConfirmRecall": {
+    "description": "Title of the dialog that confirms recalling a unit from afar (HQ-32)",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConfirmRecallBody": "It is stored in {time}. Nothing stops a recall once started, and the unit can still die on the way.",
+  "@storageConfirmRecallBody": {
+    "description": "What confirming a recall does, and the time it takes (HQ-32)",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConfirmDeploy": "Deploy {type}?",
+  "@storageConfirmDeploy": {
+    "description": "Title of the dialog that confirms deploying a stored unit (HQ-33)",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConfirmDeployBody": "It comes out next to the portal.",
+  "@storageConfirmDeployBody": {
+    "description": "What confirming a deployment does (HQ-33)"
   }
 }

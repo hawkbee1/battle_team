@@ -97,6 +97,7 @@ Depends on: 1 (and 2 for fast testing).
 
 - A storage view: the stored units, the portal, the deploy cost, the 24-hour lock and its remaining time, the blocked-by-enemy state; prisoners listed.
 - `Store` (with the recall delay from afar), `Recall`, and `Deploy` from the view (the playtest's Deploy moves here).
+- Designer, 2026-12-16: storing, recalling and deploying a unit are sent only once the player confirms the order.
 
 Acceptance criteria:
 - Store, recall and deploy from the view on the playtest battle; a blocked deployment (enemy within 20 m) and the lock shown with their reasons.

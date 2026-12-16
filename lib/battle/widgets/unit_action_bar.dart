@@ -8,7 +8,7 @@ import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/action_icons.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
-import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/storage/widgets/storage_confirm_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,7 +22,8 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// From a unit's eyes ([aim] is given) Fire shoots along the reticle
 /// (COMBAT-14); otherwise choosing an action puts the map in its aiming mode
-/// (`BattleCubit.chooseAction`). Storing is `StorageCubit`'s. Holds no rule:
+/// (`BattleCubit.chooseAction`). Storing is `StorageCubit`'s, once confirmed
+/// (`confirmStorageOrder`). Holds no rule:
 /// the cubits and `battle_client` answer. [wrap] lays the icons out in rows,
 /// for a phone's menu, which [onChosen] closes.
 /// {@endtemplate}
@@ -85,7 +86,9 @@ class UnitActionBar extends StatelessWidget {
   void _press(BuildContext context, UnitAction action) {
     switch (action) {
       case UnitAction.store:
-        unawaited(context.read<StorageCubit>().storeOrRecall(unit.unitId));
+        unawaited(
+          confirmStorageOrder(context, order: StorageOrder.store, unit: unit),
+        );
       case UnitAction.fire when aim != null:
         unawaited(context.read<BattleCubit>().fireAimed(aim!()));
       case _:

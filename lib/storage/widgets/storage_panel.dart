@@ -3,6 +3,7 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/storage/widgets/storage_confirm_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +13,8 @@ import 'package:material_ui/material_ui.dart';
 /// (UNIT-39, decision 252), the 24-hour lock with the time it has left
 /// (HQ-35), the recalls on their way (HQ-32), the stored units with their
 /// type, HP and AP, what deploying each costs (none for the commander,
-/// decision 257) and a Deploy button each (HQ-33), the
+/// decision 257) and a Deploy button each (HQ-33), which sends the order once
+/// confirmed (`confirmStorageOrder`), the
 /// prisoners the section holds (HQ-37) and the answer to the last deployment.
 ///
 /// It lists the section's own units only (HQ-29) and draws nothing of what
@@ -80,8 +82,11 @@ class StoragePanel extends StatelessWidget {
                 check: state.deployChecks[unit.unitId] ?? _notYet,
                 selected: unit.unitId == selectedId,
                 onSelect: () => onSelect(unit.unitId),
-                onDeploy: () =>
-                    context.read<StorageCubit>().deploy(unit.unitId),
+                onDeploy: () => confirmStorageOrder(
+                  context,
+                  order: StorageOrder.deploy,
+                  unit: unit,
+                ),
               ),
             if (state.prisoners.isNotEmpty) ...[
               Semantics(

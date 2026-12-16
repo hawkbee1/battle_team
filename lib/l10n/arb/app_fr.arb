@@ -277,5 +277,11 @@
   "battleActionsOpen": "Actions",
   "battleActionsClose": "Fermer les actions",
   "battleActionsNoUnit": "Touchez une de vos unités pour la sélectionner",
-  "battleMenuUnits": "Unités, stockage et boutique"
+  "battleMenuUnits": "Unités, stockage et boutique",
+  "storageConfirmStore": "Mettre {type} en réserve ?",
+  "storageConfirmStoreBody": "L’unité est mise en réserve tout de suite, à côté du portail.",
+  "storageConfirmRecall": "Rappeler {type} ?",
+  "storageConfirmRecallBody": "L’unité sera en réserve dans {time}. Rien n’arrête un rappel une fois lancé, et l’unité peut encore mourir en route.",
+  "storageConfirmDeploy": "Déployer {type} ?",
+  "storageConfirmDeployBody": "L’unité sort à côté du portail."
 }

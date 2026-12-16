@@ -1,4 +1,5 @@
 export 'clock.dart';
+export 'dialogs.dart';
 export 'fog.dart';
 export 'l10n.dart';
 export 'log_capture.dart';

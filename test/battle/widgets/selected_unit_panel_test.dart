@@ -283,11 +283,17 @@ void main() {
     });
 
     testWidgets('M7.17 Reload happens at once, and Store sends the store '
-        'order', (tester) async {
+        'order once confirmed', (tester) async {
       await pump(tester);
 
       await press(tester, 'Reload');
       await press(tester, 'Store now');
+      await openDialog(tester);
+      expect(host.orders, [const Reload(unitId: 'u-1')]);
+
+      await tester.tap(find.text('Confirm'));
+      await tester.pump();
+      await settle(tester);
 
       expect(host.orders, [
         const Reload(unitId: 'u-1'),

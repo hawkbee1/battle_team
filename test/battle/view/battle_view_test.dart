@@ -36,6 +36,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
 import '../../helpers/clock.dart';
+import '../../helpers/dialogs.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/fake_world.dart';
 import '../../helpers/fog.dart';
@@ -1283,6 +1284,8 @@ void main() {
       expect(find.textContaining('Deploying costs 10 AP'), findsOneWidget);
 
       await tester.tap(find.text('Deploy'));
+      await openDialog(tester);
+      await tester.tap(find.text('Confirm'));
       await tester.pump();
       expect(find.textContaining('deploy accepted'), findsOneWidget);
 

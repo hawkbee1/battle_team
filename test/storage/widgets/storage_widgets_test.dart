@@ -5,6 +5,7 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/storage/widgets/storage_confirm_dialog.dart';
 import 'package:battle_team/storage/widgets/storage_panel.dart';
 import 'package:battle_team/storage/widgets/store_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -134,6 +135,16 @@ void main() {
       await tester.pump();
     }
 
+    /// Taps [button], then Confirm in the dialog it opens, and lets the
+    /// order go.
+    Future<void> tapAndConfirm(WidgetTester tester, String button) async {
+      await tester.tap(find.text(button));
+      await openDialog(tester);
+      await tester.tap(find.text('Confirm'));
+      await tester.pump();
+      await settle(tester);
+    }
+
     group(StoragePanel, () {
       final selected = <String>[];
       Widget panel({String? selectedId}) =>
@@ -170,8 +181,7 @@ void main() {
         expect(find.text('soldier · HP 80/100 · AP 30.0'), findsOneWidget);
         expect(find.text('No unit in storage'), findsNothing);
 
-        await tester.tap(find.text('Deploy'));
-        await settle(tester);
+        await tapAndConfirm(tester, 'Deploy');
 
         verify(() => repository.send(const Deploy(unitId: 's-1'))).called(1);
         expect(find.text('deploy accepted'), findsOneWidget);
@@ -362,8 +372,7 @@ void main() {
 
         expect(find.textContaining('Blocked'), findsNothing);
 
-        await tester.tap(find.text('Deploy'));
-        await settle(tester);
+        await tapAndConfirm(tester, 'Deploy');
 
         expect(
           find.text('deploy refused: An enemy is near the portal'),
@@ -508,8 +517,7 @@ void main() {
 
         expect(find.text('Store now'), findsOneWidget);
 
-        await tester.tap(find.text('Store now'));
-        await settle(tester);
+        await tapAndConfirm(tester, 'Store now');
 
         verify(() => repository.send(const Store(unitId: 'u-1'))).called(1);
         expect(find.text('store accepted'), findsOneWidget);
@@ -523,8 +531,7 @@ void main() {
 
         expect(find.text('Recall (6.0 h)'), findsOneWidget);
 
-        await tester.tap(find.text('Recall (6.0 h)'));
-        await settle(tester);
+        await tapAndConfirm(tester, 'Recall (6.0 h)');
 
         verify(() => repository.send(const Recall(unitId: 'u-1'))).called(1);
         expect(find.text('recall accepted'), findsOneWidget);
@@ -574,8 +581,7 @@ void main() {
         await tester.pump();
         expect(find.textContaining('refused'), findsNothing);
 
-        await tester.tap(find.text('Store now'));
-        await settle(tester);
+        await tapAndConfirm(tester, 'Store now');
 
         expect(
           find.text('store refused: Not next to the storage place'),
@@ -607,6 +613,164 @@ void main() {
           ),
         );
         handle.dispose();
+      });
+    });
+
+    group(StorageConfirmDialog, () {
+      /// [text] in the open dialog.
+      Finder inDialog(String text) => find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(text),
+      );
+
+      FilledButton confirmButton(WidgetTester tester) =>
+          tester.widget<FilledButton>(find.byType(FilledButton));
+
+      testWidgets('HQ-31 storing asks first, and Cancel sends nothing', (
+        tester,
+      ) async {
+        final unit = _field('u-1', 5);
+        await pump(
+          tester,
+          StoreButton(unit: unit),
+          snapshot: _snapshot([unit]),
+        );
+
+        await tester.tap(find.text('Store now'));
+        await openDialog(tester);
+
+        expect(inDialog('Store Soldier?'), findsOneWidget);
+        expect(
+          inDialog('It is stored at once, next to the portal.'),
+          findsOneWidget,
+        );
+        verifyNever(() => repository.send(any()));
+
+        await tester.tap(find.text('Cancel'));
+        await openDialog(tester);
+        await settle(tester);
+
+        expect(find.byType(AlertDialog), findsNothing);
+        verifyNever(() => repository.send(any()));
+      });
+
+      testWidgets('HQ-32 a recall says how long it takes and that nothing '
+          'stops it', (tester) async {
+        final unit = _field('u-1', 100);
+        await pump(
+          tester,
+          StoreButton(unit: unit),
+          snapshot: _snapshot([unit]),
+        );
+
+        await tester.tap(find.text('Recall (6.0 h)'));
+        await openDialog(tester);
+
+        expect(inDialog('Recall Soldier?'), findsOneWidget);
+        expect(
+          inDialog(
+            'It is stored in 6.0 h. Nothing stops a recall once started, '
+            'and the unit can still die on the way.',
+          ),
+          findsOneWidget,
+        );
+        expect(confirmButton(tester).onPressed, isNotNull);
+      });
+
+      testWidgets('HQ-33 a deployment says what it costs', (tester) async {
+        await pump(
+          tester,
+          StoragePanel(selectedId: null, onSelect: (_) {}),
+          snapshot: _snapshot([_stored('s-1')]),
+        );
+
+        await tester.tap(find.text('Deploy'));
+        await openDialog(tester);
+
+        expect(inDialog('Deploy Soldier?'), findsOneWidget);
+        expect(inDialog('It comes out next to the portal.'), findsOneWidget);
+        expect(inDialog('Deploying costs 10 AP'), findsOneWidget);
+        expect(confirmButton(tester).onPressed, isNotNull);
+      });
+
+      testWidgets('HQ-35 a lock that comes while it is open turns Confirm '
+          'off and says why', (tester) async {
+        await pump(
+          tester,
+          StoragePanel(selectedId: null, onSelect: (_) {}),
+          snapshot: _snapshot([_stored('s-1')]),
+        );
+        await tester.tap(find.text('Deploy'));
+        await openDialog(tester);
+
+        snapshots.add(
+          _snapshot(
+            [_stored('s-1')],
+            section: const SectionPrivate(
+              money: 0,
+              xp: 0,
+              lockedUntil: Duration(hours: 24),
+            ),
+          ),
+        );
+        await settle(tester);
+
+        expect(inDialog('The section is locked'), findsOneWidget);
+        expect(confirmButton(tester).onPressed, isNull);
+      });
+
+      testWidgets('HQ-32 a recall that starts while it is open turns Confirm '
+          'off', (tester) async {
+        final unit = _field('u-1', 100);
+        await pump(
+          tester,
+          StoreButton(unit: unit),
+          snapshot: _snapshot([unit]),
+        );
+        await tester.tap(find.text('Recall (6.0 h)'));
+        await openDialog(tester);
+        expect(inDialog('Recall Soldier?'), findsOneWidget);
+
+        snapshots.add(_snapshot([unit], recalls: {'u-1': Duration(hours: 4)}));
+        await settle(tester);
+
+        expect(inDialog('Store Soldier?'), findsOneWidget);
+        expect(confirmButton(tester).onPressed, isNull);
+      });
+
+      testWidgets('sends nothing once the battle is closed', (tester) async {
+        final unit = _field('u-1', 5);
+        await pump(
+          tester,
+          StoreButton(unit: unit),
+          snapshot: _snapshot([unit]),
+        );
+        await tester.tap(find.text('Store now'));
+        await openDialog(tester);
+
+        await tester.runAsync(cubit.close);
+        await tester.tap(find.text('Confirm'));
+        await tester.pump();
+        await settle(tester);
+
+        verifyNever(() => repository.send(any()));
+      });
+
+      testWidgets('is in French', (tester) async {
+        final unit = _field('u-1', 5);
+        await pump(
+          tester,
+          StoreButton(unit: unit),
+          snapshot: _snapshot([unit]),
+          locale: const Locale('fr'),
+        );
+
+        await tester.tap(find.text('Mettre en réserve'));
+        await openDialog(tester);
+
+        expect(inDialog('Mettre Soldat en réserve ?'), findsOneWidget);
+        expect(inDialog('Confirmer'), findsOneWidget);
+        expect(inDialog('Annuler'), findsOneWidget);
       });
     });
   });
