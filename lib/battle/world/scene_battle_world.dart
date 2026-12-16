@@ -91,6 +91,7 @@ class SceneBattleWorld implements BattleWorld {
   final _pathNodes = <Node>[];
   List<Position>? _pathPoints;
   final _aimNodes = <Node>[];
+  final _targetRings = <AimTarget, Node>{};
   AimOverlay? _aim;
   double _clock = 0;
   String? _insideUnit;
@@ -289,6 +290,8 @@ class SceneBattleWorld implements BattleWorld {
     _aimNodes
       ..forEach(scene.remove)
       ..clear();
+    _targetRings.values.forEach(scene.remove);
+    _targetRings.clear();
     if (aim == null) return;
     // The range in blue, how far the AP reach in white, the valid targets in
     // amber, where a pound lands in red.
@@ -301,7 +304,16 @@ class SceneBattleWorld implements BattleWorld {
     }
     final targetMaterial = _lineMaterial(Vector4(0.96, 0.76, 0.27, 0.95));
     for (final target in aim.targets) {
-      _ring(target.position, 4, targetMaterial, 0.8);
+      final ring = Node(
+        mesh: Mesh(
+          // Just outside the target mark, which then shows inside it.
+          RingGeometry(innerRadius: 4.4, outerRadius: 5.2),
+          targetMaterial,
+        ),
+      );
+      scene.add(ring);
+      _targetRings[target] = ring;
+      _placeTargetRing(ring, target);
     }
     if (aim.impact case final impact? when aim.impactRadiusM != null) {
       _ring(
@@ -419,6 +431,9 @@ class SceneBattleWorld implements BattleWorld {
     }
     _placeMark(_selectedMark, _selected);
     _placeMark(_targetMark, _target);
+    for (final MapEntry(key: target, value: ring) in _targetRings.entries) {
+      _placeTargetRing(ring, target);
+    }
     for (final shot in _shots.advance(seconds)) {
       scene.remove(_shotNodes.remove(shot)!.node);
     }
@@ -432,6 +447,17 @@ class SceneBattleWorld implements BattleWorld {
     mark.visible = unit != null;
     if (unit == null) return;
     mark.localTransform = Matrix4.translation(_drawnAt(unit)..y += 0.35);
+  }
+
+  /// Puts [ring] under [target]: under the unit where it is drawn, which
+  /// may be off its position when units share a spot (`fanOut`), or on the
+  /// position of a relic.
+  void _placeTargetRing(Node ring, AimTarget target) {
+    final at = switch (_units[target.id]) {
+      final unit? => _drawnAt(unit),
+      null => _onGround(target.position),
+    };
+    ring.localTransform = Matrix4.translation(at..y += 0.4);
   }
 
   /// Fades each shot on screen with its age, and swells its hit mark.
