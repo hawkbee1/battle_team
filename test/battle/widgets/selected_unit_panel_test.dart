@@ -7,10 +7,12 @@ import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/order_preview.dart';
 import 'package:battle_team/battle/widgets/selected_unit_panel.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -58,6 +60,7 @@ void main() {
       String select = 'u-1',
       Locale? locale,
       Direction Function()? aim,
+      BattleNames names = const BattleNames(),
     }) async {
       host = FakeHost(view: view ?? _view());
       cubit = realCubit(host, previewer: testMovePreviewer());
@@ -80,6 +83,7 @@ void main() {
               child: MultiBlocProvider(
                 providers: [
                   BlocProvider<BattleCubit>.value(value: cubit),
+                  BlocProvider<NamesCubit>.value(value: namesCubit(names)),
                   BlocProvider<StorageCubit>.value(value: storage),
                 ],
                 child: SingleChildScrollView(
@@ -167,7 +171,10 @@ void main() {
       );
 
       expect(find.text('Orders waiting'), findsOneWidget);
-      expect(find.text('Fire at Soldier'), findsOneWidget);
+      expect(
+        find.text('Fire at ${drawnUnitName('r-1')} (Soldier)'),
+        findsOneWidget,
+      );
       expect(find.textContaining('in 1'), findsWidgets);
       expect(find.text('Pound'), findsOneWidget);
       expect(find.text('order'), findsOneWidget);
@@ -191,6 +198,55 @@ void main() {
 
       expect(find.text('Fire'), findsOneWidget);
       expect(find.textContaining('unseen'), findsNothing);
+    });
+
+    testWidgets('a waiting order at an HQ names it by its type', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        view: _view(
+          waiting: [
+            WaitingOrder(
+              seq: 1,
+              order: Fire(unitId: 'u-1', targetId: hqTargetId('blue')),
+              until: const Duration(hours: 1, seconds: 30),
+            ),
+          ],
+        ),
+      );
+
+      expect(
+        find.text(
+          tester.l10n.orderPreviewTitle('fire', tester.l10n.unitTypeName('hq')),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('UNIT-45 the card shows the name the player gave his unit, '
+        'with its rename button, and a waiting shot the name of its enemy '
+        'target', (tester) async {
+      await pump(
+        tester,
+        view: _view(
+          waiting: const [
+            WaitingOrder(
+              seq: 1,
+              order: Fire(unitId: 'u-1', targetId: 'r-1'),
+              until: Duration(hours: 1, seconds: 30),
+            ),
+          ],
+        ),
+        names: const BattleNames({
+          's-blue': SectionNames(units: {'u-1': 'Big Joe'}),
+          's-red': SectionNames(units: {'r-1': 'Red Baron'}),
+        }),
+      );
+
+      expect(find.text('Big Joe'), findsOneWidget);
+      expect(find.byTooltip('Rename Big Joe'), findsOneWidget);
+      expect(find.text('Fire at Red Baron (Soldier)'), findsOneWidget);
     });
 
     testWidgets("M7.17 a unit's bar has one icon per own action, each with "
@@ -381,7 +437,10 @@ void main() {
           hasSelectedState: true,
         ),
       );
-      expect(find.bySemanticsLabel('Actions of Soldier'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Actions of ${drawnUnitName('u-1')} (Soldier)'),
+        findsOneWidget,
+      );
       handle.dispose();
     });
 
@@ -565,8 +624,11 @@ void main() {
       );
 
       await tester.pumpApp(
-        BlocProvider<BattleCubit>.value(
-          value: cubit,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<BattleCubit>.value(value: cubit),
+            BlocProvider<NamesCubit>.value(value: namesCubit()),
+          ],
           child: Scaffold(body: OrderPreview(unit: capturer)),
         ),
       );

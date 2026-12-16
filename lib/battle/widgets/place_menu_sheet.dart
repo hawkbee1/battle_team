@@ -3,6 +3,8 @@ import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/widgets/action_icons.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the place menu at [at] of the screen (M7 Issue 17): the actions of
@@ -36,7 +38,7 @@ Future<PlaceOption?> showPlaceMenu({
         height: 32,
         child: Text(
           l10n.placeMenuTitle(
-            l10n.unitTypeName(unit.unitType),
+            unitLabel(l10n, context.read<NamesCubit>().state.names, unit),
             ap == null ? '–' : formatAp(double.parse(ap.toStringAsFixed(1))),
           ),
         ),

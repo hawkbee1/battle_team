@@ -1,5 +1,6 @@
 import 'package:battle_stats/battle_stats.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:intl/intl.dart';
 
 /// {@template log_line_texts}
@@ -9,7 +10,12 @@ import 'package:intl/intl.dart';
 /// {@endtemplate}
 class LogLineTexts {
   /// {@macro log_line_texts}
-  const new(this.l10n, {required this.locale, required this.ownSectionId});
+  const new(
+    this.l10n, {
+    required this.locale,
+    required this.ownSectionId,
+    this.names = const BattleNames(),
+  });
 
   /// The app's strings.
   final AppLocalizations l10n;
@@ -19,6 +25,9 @@ class LogLineTexts {
 
   /// The section whose log this is.
   final String ownSectionId;
+
+  /// The names of the battle's units (decision 260).
+  final BattleNames names;
 
   /// When: the local date and time, or the battle time for a log with no
   /// start time.
@@ -40,12 +49,18 @@ class LogLineTexts {
     return line.sectionId == ownSectionId ? l10n.battleLogYou(name) : name;
   }
 
-  /// The unit: its type's name and its ID; empty for none.
+  /// The unit: its name and its type's (decision 260); empty for none.
   String unit(LogLine line) => switch ((line.unitType, line.unitId)) {
-    (final String type, final String id) => '${l10n.unitTypeName(type)} $id',
-    (null, final String id) => id,
+    (final String type, final String id) => l10n.unitNamed(
+      _unitName(line, id),
+      l10n.unitTypeName(type),
+    ),
+    (null, final String id) => _unitName(line, id),
     _ => '',
   };
+
+  String _unitName(LogLine line, String unitId) =>
+      names.unitName(line.sectionId ?? '', unitId);
 
   /// What was ordered; empty for what happened on its own.
   String action(LogLine line) => switch (line.action) {

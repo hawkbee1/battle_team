@@ -4,6 +4,7 @@ export 'fog.dart';
 export 'l10n.dart';
 export 'log_capture.dart';
 export 'mocks.dart';
+export 'names.dart';
 export 'pre_check.dart';
 export 'pump_app.dart';
 export 'settings.dart';

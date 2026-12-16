@@ -4,6 +4,7 @@ import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/relic_pots.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,13 +36,18 @@ class OrderPreview extends StatelessWidget {
           return const SizedBox.shrink();
         }
         final l10n = context.l10n;
+        final names = context.watch<NamesCubit>().state.names;
         final ap = state.ap[unit.unitId];
         final pot = state.pots[pending.targetId];
         final target = switch (pending.action) {
           UnitAction.capture || UnitAction.push => pending.targetId ?? '',
-          _ => switch (state.targetTypeOf(pending.targetId)) {
-            final type? => l10n.unitTypeName(type),
-            null => '',
+          _ => switch ((
+            state.units[pending.targetId],
+            state.targetTypeOf(pending.targetId),
+          )) {
+            (final unit?, _) => unitLabel(l10n, names, unit),
+            (null, final type?) => l10n.unitTypeName(type),
+            _ => '',
           },
         };
         final impact = pending.impactRadiusM;
@@ -119,6 +125,7 @@ class AimBanner extends StatelessWidget {
       final unit = state.selected;
       if (action == null || unit == null) return const SizedBox.shrink();
       final l10n = context.l10n;
+      final names = context.watch<NamesCubit>().state.names;
       return Semantics(
         liveRegion: true,
         container: true,
@@ -135,7 +142,7 @@ class AimBanner extends StatelessWidget {
                   _ => 'other',
                 },
                 l10n.battleActionName(action.name),
-                l10n.unitTypeName(unit.unitType),
+                unitLabel(l10n, names, unit),
               ),
             ),
             Text(

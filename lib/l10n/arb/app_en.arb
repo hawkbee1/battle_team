@@ -1498,5 +1498,55 @@
   "storageConfirmDeployBody": "It comes out next to the portal.",
   "@storageConfirmDeployBody": {
     "description": "What confirming a deployment does (HQ-33)"
+  },
+  "unitNamed": "{name} ({type})",
+  "@unitNamed": {
+    "description": "A unit by its name and its type's name (decision 260).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "namesRenameUnit": "Rename {name}",
+  "@namesRenameUnit": {
+    "description": "The button and dialog title that rename one of the player's units.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "namesRenameSection": "Rename your section",
+  "@namesRenameSection": {
+    "description": "The button and dialog title that rename the player's section."
+  },
+  "namesField": "Name",
+  "@namesField": {
+    "description": "The label of the name field."
+  },
+  "namesRandom": "Random name",
+  "@namesRandom": {
+    "description": "Gives back the name drawn at random."
+  },
+  "namesCancel": "Cancel",
+  "@namesCancel": {
+    "description": "Closes the rename dialog with no change."
+  },
+  "namesSave": "Save",
+  "@namesSave": {
+    "description": "Gives the name typed."
+  },
+  "namesFailed": "{reason, select, unreachable{The names could not be reached: no connection} badName{This name cannot be used} other{The names could not be read or saved}}",
+  "@namesFailed": {
+    "description": "Why the names could not be loaded or a name given.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

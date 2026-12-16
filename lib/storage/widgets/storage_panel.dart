@@ -2,6 +2,7 @@ import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:battle_team/storage/widgets/storage_confirm_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -42,6 +43,7 @@ class StoragePanel extends StatelessWidget {
     final l10n = context.l10n;
     return BlocBuilder<StorageCubit, StorageState>(
       builder: (context, state) {
+        final names = context.watch<NamesCubit>().state.names;
         final stored = state.stored;
         final lock = state.lockRemaining;
         final blocked = state.deployChecks.values.any(
@@ -52,7 +54,10 @@ class StoragePanel extends StatelessWidget {
         final recalls = [
           for (final unit in state.sectionUnits)
             if (state.recallsLeft[unit.unitId] case final left?)
-              l10n.storageRecall(unit.unitType, formatWait(left)),
+              l10n.storageRecall(
+                unitLabel(l10n, names, unit),
+                formatWait(left),
+              ),
         ];
         final notice = state.notice;
         return Column(
@@ -77,6 +82,7 @@ class StoragePanel extends StatelessWidget {
             for (final unit in stored)
               _StoredRow(
                 unit: unit,
+                label: unitLabel(l10n, names, unit),
                 ap: state.ap[unit.unitId],
                 cost: state.deployCosts[unit.unitId],
                 check: state.deployChecks[unit.unitId] ?? _notYet,
@@ -118,6 +124,7 @@ const _notYet = PreCheckRefused(PreCheckRefusal.notStored);
 class _StoredRow extends StatelessWidget {
   const new({
     required this.unit,
+    required this.label,
     required this.ap,
     required this.cost,
     required this.check,
@@ -127,6 +134,7 @@ class _StoredRow extends StatelessWidget {
   });
 
   final UnitView unit;
+  final String label;
   final double? ap;
   final double? cost;
   final PreChecked check;
@@ -153,7 +161,7 @@ class _StoredRow extends StatelessWidget {
                 onPressed: onSelect,
                 child: Text(
                   l10n.storageUnit(
-                    unit.unitType,
+                    label,
                     unit.hp.toStringAsFixed(0),
                     unit.maxHp.toStringAsFixed(0),
                     ap?.toStringAsFixed(1) ?? '–',
@@ -165,7 +173,7 @@ class _StoredRow extends StatelessWidget {
               ),
             ),
             Semantics(
-              label: l10n.storageDeployUnit(unit.unitType),
+              label: l10n.storageDeployUnit(label),
               button: true,
               enabled: enabled,
               excludeSemantics: true,

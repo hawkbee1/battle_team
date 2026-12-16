@@ -639,6 +639,7 @@ class BattleCubit extends Cubit<BattleState> {
         : AimHint(
             costAp: prepared.costAp,
             distanceM: prepared.distanceM,
+            targetId: prepared.targetId,
             targetType: state.targetTypeOf(prepared.targetId),
             refusal: prepared.refusal,
           );

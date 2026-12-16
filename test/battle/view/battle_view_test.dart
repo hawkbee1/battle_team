@@ -21,6 +21,7 @@ import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/key_bindings.dart';
 import 'package:battle_team/settings/view/settings_page.dart';
@@ -31,6 +32,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart' show drawnUnitName;
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vector_math/vector_math.dart' show Vector3, degrees2Radians;
@@ -42,6 +44,7 @@ import '../../helpers/fake_world.dart';
 import '../../helpers/fog.dart';
 import '../../helpers/log_capture.dart';
 import '../../helpers/mocks.dart';
+import '../../helpers/names.dart';
 import '../../helpers/real_cubit.dart';
 import '../../helpers/settings.dart';
 import '../../helpers/shop_cubit.dart';
@@ -209,12 +212,20 @@ void main() {
       BattleEntryCubit? entry,
       BattleLogRepository? logs,
       BattleRepository? repository,
+      NamesCubit? names,
     }) async {
       await tester.pumpWidget(
         BlocProvider<SettingsCubit>.value(
           value: settings,
-          child: RepositoryProvider<BattleLogRepository>.value(
-            value: logs ?? MockBattleLogRepository(),
+          child: MultiRepositoryProvider(
+            providers: [
+              RepositoryProvider<BattleLogRepository>.value(
+                value: logs ?? MockBattleLogRepository(),
+              ),
+              RepositoryProvider<NamesRepository>.value(
+                value: namesRepository(),
+              ),
+            ],
             child: RepositoryProvider<BattleRepository>.value(
               value: repository ?? MockBattleRepository(),
               child: MaterialApp(
@@ -228,6 +239,9 @@ void main() {
                     BlocProvider<FogCubit>.value(value: fog),
                     BlocProvider<AlertsCubit>.value(value: alerts),
                     BlocProvider<BattleCubit>.value(value: cubit),
+                    BlocProvider<NamesCubit>.value(
+                      value: names ?? namesCubit(),
+                    ),
                     BlocProvider<BattleClockCubit>.value(
                       value: clockAt(const Duration(hours: 1)),
                     ),
@@ -238,16 +252,19 @@ void main() {
                     if (entry != null)
                       BlocProvider<BattleEntryCubit>.value(value: entry),
                   ],
-                  child: BattleView(
-                    battleName: 'saint_lo_1km',
-                    map: map,
-                    bodies: unitBodies ?? bodies,
-                    world: world,
-                    sceneBuilder: (context, world, camera, onTick) {
-                      tick = onTick;
-                      sceneCamera = camera;
-                      return const SizedBox.expand();
-                    },
+                  // In a Scaffold, as `BattlePage` puts it.
+                  child: Scaffold(
+                    body: BattleView(
+                      battleName: 'saint_lo_1km',
+                      map: map,
+                      bodies: unitBodies ?? bodies,
+                      world: world,
+                      sceneBuilder: (context, world, camera, onTick) {
+                        tick = onTick;
+                        sceneCamera = camera;
+                        return const SizedBox.expand();
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -395,6 +412,23 @@ void main() {
       expect(find.text('Camille (you)'), findsOneWidget);
       expect(find.textContaining('What your section has seen'), findsOneWidget);
       expect(find.text('a-1'), findsNothing);
+    });
+
+    testWidgets('UNIT-45 a name not given says why, once', (tester) async {
+      final names = MockNamesCubit();
+      whenListen(
+        names,
+        Stream.fromIterable(const [
+          NamesState(failure: NamesFailureReason.badName),
+          NamesState(failure: NamesFailureReason.badName),
+        ]),
+        initialState: const NamesState(),
+      );
+
+      await pump(tester, names: names);
+      await tester.pump();
+
+      expect(find.text('This name cannot be used'), findsOneWidget);
     });
 
     testWidgets('M7.12 Switch battle goes back to the list of battles', (
@@ -579,7 +613,10 @@ void main() {
         when(() => cubit.state).thenReturn(_fromAbove);
         await pumpPhone(tester);
 
-        expect(find.text('Commander'), findsOneWidget);
+        expect(
+          find.text('${drawnUnitName('c-1')} (Commander)'),
+          findsOneWidget,
+        );
         expect(find.text('HP 200 / 200'), findsOneWidget);
         expect(find.text('Position 1000 m, 1000 m'), findsOneWidget);
         expect(find.text('Morale 100 / 100'), findsOneWidget);
@@ -1253,7 +1290,7 @@ void main() {
       expect(find.text('commander · HP 200/200 · AP 30.0'), findsOneWidget);
       // The stored soldier is in the Storage tab; the enemy is not the
       // section's.
-      expect(find.textContaining('soldier · HP'), findsNothing);
+      expect(find.textContaining('(Soldier) · HP'), findsNothing);
       // Deploying is in the storage tab (M7.6).
       expect(find.text('Deploy'), findsNothing);
       // Each unit on the field can be centred on and stored.
@@ -1332,7 +1369,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Storage (1/10)'));
       await tester.pump();
-      await tester.tap(find.textContaining('soldier · HP'));
+      await tester.tap(find.textContaining('(Soldier) · HP'));
       await tester.pump();
 
       verify(() => cubit.select('s-1')).called(1);
@@ -1955,6 +1992,7 @@ void main() {
                 BlocProvider<FogCubit>.value(value: fogOfBattle),
                 BlocProvider<AlertsCubit>.value(value: alerts),
                 BlocProvider<BattleCubit>.value(value: cubit),
+                BlocProvider<NamesCubit>.value(value: namesCubit()),
                 BlocProvider<SettingsCubit>.value(value: realSettings()),
               ],
               child: BattleView(

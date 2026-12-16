@@ -8,6 +8,7 @@ import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/action_icons.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/storage/widgets/storage_confirm_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,7 +75,9 @@ class UnitActionBar extends StatelessWidget {
         ];
         return Semantics(
           container: true,
-          label: l10n.battleActionBar(l10n.unitTypeName(unit.unitType)),
+          label: l10n.battleActionBar(
+            unitLabel(l10n, context.watch<NamesCubit>().state.names, unit),
+          ),
           child: wrap
               ? Wrap(alignment: WrapAlignment.center, children: buttons)
               : Row(mainAxisSize: MainAxisSize.min, children: buttons),

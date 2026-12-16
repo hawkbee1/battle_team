@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
@@ -21,6 +23,7 @@ import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/fog/data/ground_sight_loader.dart';
 import 'package:battle_team/fog/model/fog_tracker.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/shop/cubit/shop_cubit.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -193,6 +196,17 @@ class _BattlePageState extends State<BattlePage> {
                 create: (_) =>
                     ShopCubit(repository: repository, preCheck: data.preCheck)
                       ..start(),
+              ),
+              BlocProvider(
+                lazy: false,
+                create: (context) {
+                  final cubit = NamesCubit(
+                    repository: context.read<NamesRepository>(),
+                    battleId: repository.battleId,
+                  );
+                  unawaited(cubit.load());
+                  return cubit;
+                },
               ),
               BlocProvider(
                 create: (_) => BattleCubit(

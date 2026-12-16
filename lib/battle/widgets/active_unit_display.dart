@@ -3,13 +3,15 @@ import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/widgets/unit_meter.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template active_unit_display}
 /// What a phone shows of the player and of the selected unit, in the top left
 /// corner, and can fold: the battle and the team, the player and the section,
-/// the guild when the player has one, then the selected unit with its place
+/// the guild when the player has one, then the selected unit by its name
+/// and type (decisions 260, 261, each with a rename button) with its place
 /// on the map (or whether it is stored, carried or a prisoner), its HP, its AP
 /// and its morale. Folded, it keeps the first line and the unit's type.
 ///
@@ -56,6 +58,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = context.watch<BattleCubit>().state;
+    final names = context.watch<NamesCubit>().state.names;
     final unit = state.selected;
     final team = state.team;
     final section = state.sectionId;
@@ -69,7 +72,8 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
     );
     final unitName = unit == null
         ? l10n.activeUnitNone
-        : l10n.unitTypeName(unit.unitType);
+        : unitLabel(l10n, names, unit);
+    final sectionName = section == null ? null : names.sectionName(section);
     return widget.panel(
       Column(
         mainAxisSize: MainAxisSize.min,
@@ -99,10 +103,20 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
           ),
           if (!_open) Text(unitName),
           if (_open) ...[
-            if (player != null && section != null)
-              Text(l10n.activeUnitPlayerSection(player, section))
-            else if (section != null)
-              Text(section),
+            if (section != null && sectionName != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      player == null
+                          ? sectionName
+                          : l10n.activeUnitPlayerSection(player, sectionName),
+                    ),
+                  ),
+                  RenameButton(sectionId: section, current: sectionName),
+                ],
+              ),
             if (guild != null) Text(l10n.activeUnitGuild(guild)),
             const SizedBox(height: 6),
             Row(
@@ -113,6 +127,12 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
+                if (unit != null && section != null)
+                  RenameButton(
+                    sectionId: section,
+                    unitId: unit.unitId,
+                    current: names.unitName(section, unit.unitId),
+                  ),
                 if (_centreAt(unit) case final at?)
                   IconButton(
                     tooltip: l10n.unitsCentreOn(unitName),

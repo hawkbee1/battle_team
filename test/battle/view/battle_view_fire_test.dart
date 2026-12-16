@@ -13,12 +13,14 @@ import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
@@ -26,6 +28,7 @@ import '../../helpers/clock.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/fake_world.dart';
 import '../../helpers/move_previewer.dart';
+import '../../helpers/names.dart';
 import '../../helpers/real_cubit.dart';
 import '../../helpers/settings.dart';
 
@@ -138,6 +141,7 @@ void main() {
               BlocProvider<FogCubit>.value(value: fog),
               BlocProvider<AlertsCubit>.value(value: alerts),
               BlocProvider<BattleCubit>.value(value: cubit),
+              BlocProvider<NamesCubit>.value(value: namesCubit()),
               clockOver(repositoryOf(cubit)),
               BlocProvider<SettingsCubit>.value(value: realSettings()),
             ],
@@ -195,7 +199,12 @@ void main() {
 
       await press(tester, 'Fire');
       expect(cubit.state.aiming, UnitAction.fire);
-      expect(find.textContaining('Fire with Soldier: choose a unit'), findsOne);
+      expect(
+        find.textContaining(
+          'Fire with ${drawnUnitName('u-1')} (Soldier): choose a unit',
+        ),
+        findsOne,
+      );
       await tester.tapAt(onScreen(tester, 'r-near'));
       await settle(tester);
 
@@ -203,7 +212,10 @@ void main() {
       expect(cubit.state.targetId, 'r-near');
       expect(world.target, 'r-near');
       expect(world.selected, 'u-1');
-      expect(find.text('Fire at Soldier'), findsOneWidget);
+      expect(
+        find.text('Fire at ${drawnUnitName('r-near')} (Soldier)'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Distance 20 m'), findsOneWidget);
       expect(find.textContaining('Cost 2 AP (30 now)'), findsOneWidget);
       expect(host.orders, isEmpty);
@@ -383,7 +395,9 @@ void main() {
       await press(tester, 'Pound');
       expect(cubit.state.aiming, UnitAction.pound);
       expect(
-        find.textContaining('Pound with Mortar: choose a place'),
+        find.textContaining(
+          'Pound with ${drawnUnitName('g-1')} (Mortar): choose a place',
+        ),
         findsOneWidget,
       );
 

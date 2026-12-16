@@ -6,6 +6,7 @@ import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/player_settings_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,6 +30,7 @@ class App extends StatelessWidget {
     required this.battleLocator,
     required this.battleRepositoryFactory,
     required this.battleLogRepository,
+    required this.namesRepository,
     required this.settingsRepository,
     super.key,
   });
@@ -46,6 +48,7 @@ class App extends StatelessWidget {
       projectId: _appwriteProjectId,
     ),
     battleLogRepository: AppwriteBattleLogRepository(apiClient: apiClient),
+    namesRepository: AppwriteNamesRepository(apiClient: apiClient),
     settingsRepository: PlayerSettingsRepository(SharedPreferencesAsync()),
   );
 
@@ -69,6 +72,7 @@ class App extends StatelessWidget {
           projectId: _appwriteProjectId,
         ),
         battleLogRepository: AppwriteBattleLogRepository(apiClient: apiClient),
+        namesRepository: AppwriteNamesRepository(apiClient: apiClient),
         settingsRepository: PlayerSettingsRepository(SharedPreferencesAsync()),
       );
 
@@ -87,6 +91,9 @@ class App extends StatelessWidget {
   /// The players' battle logs of the ended battles (M7.18).
   final BattleLogRepository battleLogRepository;
 
+  /// The names of the battles' sections and units (decisions 260, 261).
+  final NamesRepository namesRepository;
+
   /// Keeps the player's settings on the device: sound and keys.
   final PlayerSettingsRepository settingsRepository;
 
@@ -101,6 +108,7 @@ class App extends StatelessWidget {
         RepositoryProvider<BattleLogRepository>.value(
           value: battleLogRepository,
         ),
+        RepositoryProvider<NamesRepository>.value(value: namesRepository),
       ],
       child: MultiBlocProvider(
         providers: [

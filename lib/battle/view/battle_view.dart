@@ -36,6 +36,7 @@ import 'package:battle_team/battle/world/top_down_camera.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/key_bindings.dart';
 import 'package:battle_team/settings/data/player_settings.dart';
@@ -857,6 +858,17 @@ class _BattleViewState extends State<BattleView> {
         // frame (M7 Issue 9).
         BlocListener<FogCubit, FogState>(
           listener: (context, state) => widget.world.showFog(state.model),
+        ),
+        // A name not read or not given (decisions 260, 261).
+        BlocListener<NamesCubit, NamesState>(
+          listenWhen: (before, after) =>
+              after.failure != null && before != after,
+          listener: (context, state) => ScaffoldMessenger.of(context)
+              .showSnackBar(
+                SnackBar(
+                  content: Text(context.l10n.namesFailed(state.failure!.name)),
+                ),
+              ),
         ),
       ],
       child: Focus(

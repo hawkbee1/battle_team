@@ -304,5 +304,13 @@
   "storageConfirmRecall": "Rappeler {type} ?",
   "storageConfirmRecallBody": "L’unité sera en réserve dans {time}. Rien n’arrête un rappel une fois lancé, et l’unité peut encore mourir en route.",
   "storageConfirmDeploy": "Déployer {type} ?",
-  "storageConfirmDeployBody": "L’unité sort à côté du portail."
+  "storageConfirmDeployBody": "L’unité sort à côté du portail.",
+  "unitNamed": "{name} ({type})",
+  "namesRenameUnit": "Renommer {name}",
+  "namesRenameSection": "Renommer votre section",
+  "namesField": "Nom",
+  "namesRandom": "Nom au hasard",
+  "namesCancel": "Annuler",
+  "namesSave": "Enregistrer",
+  "namesFailed": "{reason, select, unreachable{Les noms sont injoignables : pas de connexion} badName{Ce nom ne peut pas être utilisé} other{Les noms n’ont pas pu être lus ou enregistrés}}"
 }

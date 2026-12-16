@@ -4,12 +4,14 @@ import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:battle_team/storage/widgets/storage_confirm_dialog.dart';
 import 'package:battle_team/storage/widgets/storage_panel.dart';
 import 'package:battle_team/storage/widgets/store_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -23,6 +25,9 @@ const _hq = HqView(
   hp: 1000,
   maxHp: 1000,
 );
+
+/// A soldier [id] by its drawn name and its type (decision 260).
+String _named(String id) => '${drawnUnitName(id)} (Soldier)';
 
 UnitView _stored(String id, {double ap = 30, double apMax = 30}) => UnitView(
   unitId: id,
@@ -118,8 +123,11 @@ void main() {
           home: Scaffold(
             body: withClock(
               repository,
-              child: BlocProvider<StorageCubit>.value(
-                value: cubit,
+              child: MultiBlocProvider(
+                providers: [
+                  BlocProvider<StorageCubit>.value(value: cubit),
+                  BlocProvider<NamesCubit>.value(value: namesCubit()),
+                ],
                 child: SingleChildScrollView(child: child),
               ),
             ),
@@ -156,10 +164,10 @@ void main() {
           'bold', (tester) async {
         await pump(tester, panel(), snapshot: _snapshot([_stored('s-1')]));
 
-        await tester.tap(find.textContaining('soldier · HP'));
+        await tester.tap(find.textContaining('(Soldier) · HP'));
 
         expect(selected, ['s-1']);
-        Text label() => tester.widget(find.textContaining('soldier · HP'));
+        Text label() => tester.widget(find.textContaining('(Soldier) · HP'));
         expect(label().style?.fontWeight, FontWeight.normal);
 
         await pump(
@@ -178,7 +186,10 @@ void main() {
 
         expect(find.textContaining('Portal: the HQ'), findsOneWidget);
         expect(find.text('Deploying costs 10 AP'), findsOneWidget);
-        expect(find.text('soldier · HP 80/100 · AP 30.0'), findsOneWidget);
+        expect(
+          find.text('${_named('s-1')} · HP 80/100 · AP 30.0'),
+          findsOneWidget,
+        );
         expect(find.text('No unit in storage'), findsNothing);
 
         await tapAndConfirm(tester, 'Deploy');
@@ -211,7 +222,7 @@ void main() {
           snapshot: _snapshot([_stored('s-1'), other, redSoldier]),
         );
 
-        expect(find.textContaining('soldier · HP'), findsOneWidget);
+        expect(find.textContaining('(Soldier) · HP'), findsOneWidget);
         expect(find.textContaining('mortar'), findsNothing);
         expect(find.text('Deploy'), findsOneWidget);
       });
@@ -408,7 +419,7 @@ void main() {
         );
 
         expect(find.text('Recalls in progress'), findsOneWidget);
-        expect(find.text('soldier: stored in 3.0 h'), findsOneWidget);
+        expect(find.text('${_named('u-1')}: stored in 3.0 h'), findsOneWidget);
       });
 
       testWidgets('HQ-37 lists the prisoners the section holds', (
@@ -466,11 +477,14 @@ void main() {
           tester.getSemantics(find.text('Prisoners (1)')),
           matchesSemantics(label: 'Prisoners (1)', isHeader: true),
         );
-        expect(find.bySemanticsLabel('Deploy soldier'), findsOneWidget);
         expect(
-          tester.getSemantics(find.bySemanticsLabel('Deploy soldier')),
+          find.bySemanticsLabel('Deploy ${_named('s-1')}'),
+          findsOneWidget,
+        );
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Deploy ${_named('s-1')}')),
           matchesSemantics(
-            label: 'Deploy soldier',
+            label: 'Deploy ${_named('s-1')}',
             isButton: true,
             isEnabled: true,
             hasEnabledState: true,
@@ -639,7 +653,7 @@ void main() {
         await tester.tap(find.text('Store now'));
         await openDialog(tester);
 
-        expect(inDialog('Store Soldier?'), findsOneWidget);
+        expect(inDialog('Store ${_named('u-1')}?'), findsOneWidget);
         expect(
           inDialog('It is stored at once, next to the portal.'),
           findsOneWidget,
@@ -666,7 +680,7 @@ void main() {
         await tester.tap(find.text('Recall (6.0 h)'));
         await openDialog(tester);
 
-        expect(inDialog('Recall Soldier?'), findsOneWidget);
+        expect(inDialog('Recall ${_named('u-1')}?'), findsOneWidget);
         expect(
           inDialog(
             'It is stored in 6.0 h. Nothing stops a recall once started, '
@@ -687,7 +701,7 @@ void main() {
         await tester.tap(find.text('Deploy'));
         await openDialog(tester);
 
-        expect(inDialog('Deploy Soldier?'), findsOneWidget);
+        expect(inDialog('Deploy ${_named('s-1')}?'), findsOneWidget);
         expect(inDialog('It comes out next to the portal.'), findsOneWidget);
         expect(inDialog('Deploying costs 10 AP'), findsOneWidget);
         expect(confirmButton(tester).onPressed, isNotNull);
@@ -729,12 +743,12 @@ void main() {
         );
         await tester.tap(find.text('Recall (6.0 h)'));
         await openDialog(tester);
-        expect(inDialog('Recall Soldier?'), findsOneWidget);
+        expect(inDialog('Recall ${_named('u-1')}?'), findsOneWidget);
 
         snapshots.add(_snapshot([unit], recalls: {'u-1': Duration(hours: 4)}));
         await settle(tester);
 
-        expect(inDialog('Store Soldier?'), findsOneWidget);
+        expect(inDialog('Store ${_named('u-1')}?'), findsOneWidget);
         expect(confirmButton(tester).onPressed, isNull);
       });
 
@@ -768,7 +782,10 @@ void main() {
         await tester.tap(find.text('Mettre en réserve'));
         await openDialog(tester);
 
-        expect(inDialog('Mettre Soldat en réserve ?'), findsOneWidget);
+        expect(
+          inDialog('Mettre ${drawnUnitName('u-1')} (Soldat) en réserve ?'),
+          findsOneWidget,
+        );
         expect(inDialog('Confirmer'), findsOneWidget);
         expect(inDialog('Annuler'), findsOneWidget);
       });
@@ -799,8 +816,11 @@ void main() {
         ),
       );
       await tester.pumpApp(
-        BlocProvider<StorageCubit>.value(
-          value: cubit,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<StorageCubit>.value(value: cubit),
+            BlocProvider<NamesCubit>.value(value: namesCubit()),
+          ],
           child: Scaffold(
             body: SingleChildScrollView(
               child: StoragePanel(selectedId: null, onSelect: (_) {}),

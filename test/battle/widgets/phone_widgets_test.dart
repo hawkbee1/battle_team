@@ -6,8 +6,10 @@ import 'package:battle_team/battle/widgets/active_unit_display.dart';
 import 'package:battle_team/battle/widgets/phone_button.dart';
 import 'package:battle_team/battle/widgets/phone_order_status.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_host.dart';
@@ -43,6 +45,7 @@ void main() {
       String? select,
       Locale? locale,
       bool started = true,
+      BattleNames names = const BattleNames(),
     }) async {
       host = FakeHost(view: _view());
       cubit = realCubit(host, previewer: testMovePreviewer());
@@ -62,8 +65,11 @@ void main() {
           home: Scaffold(
             body: withClock(
               repositoryOf(cubit),
-              child: BlocProvider<BattleCubit>.value(
-                value: cubit,
+              child: MultiBlocProvider(
+                providers: [
+                  BlocProvider<BattleCubit>.value(value: cubit),
+                  BlocProvider<NamesCubit>.value(value: namesCubit(names)),
+                ],
                 child: Align(alignment: Alignment.topLeft, child: child),
               ),
             ),
@@ -95,7 +101,7 @@ void main() {
         expect(find.text('saint_lo_1km - blue'), findsOneWidget);
         expect(find.textContaining('Toto - '), findsOneWidget);
         expect(find.text('Guild: The Owls'), findsOneWidget);
-        expect(find.text('Soldier'), findsOneWidget);
+        expect(find.text('${drawnUnitName('u-1')} (Soldier)'), findsOneWidget);
         expect(find.text('Position 505 m, 60 m'), findsOneWidget);
         expect(find.text('HP 100 / 100'), findsOneWidget);
         expect(find.text('AP 30 / 30'), findsOneWidget);
@@ -110,6 +116,34 @@ void main() {
         expect(find.textContaining('Guild'), findsNothing);
         expect(find.textContaining('Toto'), findsNothing);
         expect(find.textContaining(' - '), findsOneWidget);
+      });
+
+      testWidgets('UNIT-46 names the section by its drawn name', (
+        tester,
+      ) async {
+        await pump(tester, display(), select: 'u-1');
+
+        expect(
+          find.text('Toto - ${drawnSectionName('s-blue')}'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('UNIT-45, UNIT-46 shows the names the player gave, each '
+          'with its rename button', (tester) async {
+        await pump(
+          tester,
+          display(),
+          select: 'u-1',
+          names: const BattleNames({
+            's-blue': SectionNames(name: 'Blue One', units: {'u-1': 'Big Joe'}),
+          }),
+        );
+
+        expect(find.text('Toto - Blue One'), findsOneWidget);
+        expect(find.text('Big Joe (Soldier)'), findsOneWidget);
+        expect(find.byTooltip('Rename your section'), findsOneWidget);
+        expect(find.byTooltip('Rename Big Joe'), findsOneWidget);
       });
 
       testWidgets('says no unit is selected, and shows no bar', (tester) async {
@@ -133,7 +167,7 @@ void main() {
       ) async {
         await pump(tester, display(), select: 's-1');
 
-        expect(find.text('Scout'), findsOneWidget);
+        expect(find.text('${drawnUnitName('s-1')} (Scout)'), findsOneWidget);
         expect(find.text('Stored'), findsOneWidget);
         expect(find.textContaining('Position'), findsNothing);
       });
@@ -144,7 +178,9 @@ void main() {
         final centred = <Position>[];
         await pump(tester, display(onCentre: centred.add), select: 'u-1');
 
-        await tester.tap(find.byTooltip('Centre on Soldier'));
+        await tester.tap(
+          find.byTooltip('Centre on ${drawnUnitName('u-1')} (Soldier)'),
+        );
 
         expect(centred, hasLength(1));
         expect(centred.single.x, 505);
@@ -171,7 +207,7 @@ void main() {
         await tester.tap(find.text('saint_lo_1km - blue'));
         await tester.pump();
         expect(find.text('saint_lo_1km - blue'), findsOneWidget);
-        expect(find.text('Soldier'), findsOneWidget);
+        expect(find.text('${drawnUnitName('u-1')} (Soldier)'), findsOneWidget);
         expect(find.text('HP 100 / 100'), findsNothing);
         expect(find.textContaining('Guild'), findsNothing);
 

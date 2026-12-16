@@ -1,7 +1,9 @@
 import 'package:battle_stats/battle_stats.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<LogLineTexts> _texts(String language) async {
@@ -59,7 +61,7 @@ void main() {
       expect(texts.section(const LogLine(at: Duration.zero)), '');
     });
 
-    test('M7.18 names a unit by its type and ID', () async {
+    test('UNIT-45 names a unit by its drawn name and its type', () async {
       final texts = await _texts('fr');
 
       expect(
@@ -70,13 +72,37 @@ void main() {
             unitType: 'mortar',
           ),
         ),
-        'Mortier mortar-1',
+        equals('${drawnUnitName('mortar-1')} (Mortier)'),
       );
       expect(
         texts.unit(const LogLine(at: Duration.zero, unitId: 'x-1')),
-        'x-1',
+        equals(drawnUnitName('x-1')),
       );
-      expect(texts.unit(const LogLine(at: Duration.zero)), '');
+      expect(texts.unit(const LogLine(at: Duration.zero)), isEmpty);
+    });
+
+    test('UNIT-45 names a unit by the name its player gave it', () async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final texts = LogLineTexts(
+        l10n,
+        locale: 'en',
+        ownSectionId: 's-1',
+        names: const BattleNames({
+          's-2': SectionNames(units: {'mortar-1': 'Big Joe'}),
+        }),
+      );
+
+      expect(
+        texts.unit(
+          const LogLine(
+            at: Duration.zero,
+            sectionId: 's-2',
+            unitId: 'mortar-1',
+            unitType: 'mortar',
+          ),
+        ),
+        equals('Big Joe (Mortar)'),
+      );
     });
 
     test(

@@ -6,6 +6,7 @@ import 'package:battle_team/app/app.dart';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/player_settings.dart';
 import 'package:battle_team/settings/data/player_settings_repository.dart';
@@ -58,6 +59,7 @@ void main() {
           projectId: 'hawkbee',
         ),
         battleLogRepository: AppwriteBattleLogRepository(apiClient: apiClient),
+        namesRepository: AppwriteNamesRepository(apiClient: apiClient),
         settingsRepository: PlayerSettingsRepository(emptyPreferences()),
       );
     }

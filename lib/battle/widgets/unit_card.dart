@@ -6,11 +6,13 @@ import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
 import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template unit_card}
-/// The short card of the selected own unit (M7 Issue 17): its type, its hit
+/// The short card of the selected own unit (M7 Issue 17): its name, which
+/// the player renames there (decision 260), its type, its hit
 /// points and its AP as bars, its weapon with its rounds (`WeaponPanel`), the
 /// orders of it that wait for its weapon and until when (`UnitPrivate.waiting`,
 /// Q-CBT-41: no order waits for AP, decision 245), and the host's answer to its
@@ -28,6 +30,10 @@ class UnitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = context.watch<BattleCubit>().state;
+    final name = context.watch<NamesCubit>().state.names.unitName(
+      unit.sectionId,
+      unit.unitId,
+    );
     final ap = state.ap[unit.unitId];
     final max = unit.private?.ap.max;
     final notice = state.notice;
@@ -40,10 +46,20 @@ class UnitCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.unitTypeName(unit.unitType),
-          style: Theme.of(context).textTheme.titleMedium,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(name, style: Theme.of(context).textTheme.titleMedium),
+            ),
+            RenameButton(
+              sectionId: unit.sectionId,
+              unitId: unit.unitId,
+              current: name,
+            ),
+          ],
         ),
+        Text(l10n.unitTypeName(unit.unitType)),
         UnitMeter(
           label: l10n.unitCardHp(
             unit.hp.toStringAsFixed(0),
@@ -80,6 +96,7 @@ class _Waiting extends StatelessWidget {
     if (waiting.isEmpty) return const SizedBox.shrink();
     final l10n = context.l10n;
     final state = context.read<BattleCubit>().state;
+    final names = context.watch<NamesCubit>().state.names;
     return BlocBuilder<BattleClockCubit, Duration?>(
       builder: (context, time) => Padding(
         padding: const EdgeInsets.only(top: 8),
@@ -93,7 +110,7 @@ class _Waiting extends StatelessWidget {
             for (final order in waiting)
               Row(
                 children: [
-                  Expanded(child: Text(_name(l10n, order.order, state))),
+                  Expanded(child: Text(_name(l10n, order.order, state, names))),
                   Text(
                     l10n.unitCardWaitingIn(
                       formatWait(remainingOf(order.until, time)),
@@ -112,16 +129,27 @@ class _Waiting extends StatelessWidget {
     );
   }
 
-  /// The waiting order: what it does, and to which type when the section
-  /// sees the target.
+  /// The waiting order: what it does, and to which unit, by its name and
+  /// type, when the section sees the target.
   static String _name(
     AppLocalizations l10n,
     UnitOrder order,
     BattleState state,
+    BattleNames names,
   ) => switch (order) {
-    Fire(:final targetId) => switch (state.targetTypeOf(targetId)) {
-      final type? => l10n.orderPreviewTitle('fire', l10n.unitTypeName(type)),
-      null => l10n.battleActionName('fire'),
+    Fire(:final targetId) => switch ((
+      state.units[targetId],
+      state.targetTypeOf(targetId),
+    )) {
+      (final target?, _) => l10n.orderPreviewTitle(
+        'fire',
+        unitLabel(l10n, names, target),
+      ),
+      (null, final type?) => l10n.orderPreviewTitle(
+        'fire',
+        l10n.unitTypeName(type),
+      ),
+      _ => l10n.battleActionName('fire'),
     },
     FireAtPosition() => l10n.battleActionName('pound'),
     _ => l10n.battleOrderName('other'),

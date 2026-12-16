@@ -4,6 +4,7 @@ import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
 import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/clock.dart';
 import '../../helpers/fake_host.dart';
+import '../../helpers/names.dart';
 
 class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit;
 
@@ -79,6 +81,7 @@ void main() {
               body: MultiBlocProvider(
                 providers: [
                   BlocProvider<BattleCubit>.value(value: cubit),
+                  BlocProvider<NamesCubit>.value(value: namesCubit()),
                   BlocProvider<BattleClockCubit>.value(value: clockAt(_now)),
                 ],
                 child: WeaponPanel(unit: unit ?? blueRifleman),

@@ -10,6 +10,7 @@ import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/key_bindings.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
@@ -17,6 +18,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
@@ -91,6 +93,7 @@ void main() {
               BlocProvider<FogCubit>.value(value: fog),
               BlocProvider<AlertsCubit>.value(value: alerts),
               BlocProvider<BattleCubit>.value(value: cubit),
+              BlocProvider<NamesCubit>.value(value: namesCubit()),
               clockOver(repositoryOf(cubit)),
               BlocProvider<SettingsCubit>.value(value: settings),
             ],
@@ -140,7 +143,10 @@ void main() {
 
       await rightClick(tester, ground);
 
-      expect(find.text('Mortar · AP 30'), findsOneWidget);
+      expect(
+        find.text('${drawnUnitName('g-1')} (Mortar) · AP 30'),
+        findsOneWidget,
+      );
       expect(find.text('Go here'), findsOneWidget);
       expect(find.text('Pound here'), findsOneWidget);
       // Both have a cost; the mortar has a capture it cannot do here.
@@ -324,7 +330,12 @@ void main() {
 
         await gesture.moveTo(onScreen(tester, 'r-near'));
         await tester.pump();
-        expect(find.text('Soldier · Distance 20 m · 2 AP'), findsOneWidget);
+        expect(
+          find.text(
+            '${drawnUnitName('r-near')} (Soldier) · Distance 20 m · 2 AP',
+          ),
+          findsOneWidget,
+        );
 
         // Over the ground there is nothing to fire at.
         await gesture.moveTo(ground);
@@ -462,7 +473,12 @@ void main() {
 
       await tester.tap(find.byTooltip('Move'));
       await settle(tester);
-      expect(find.text('Move with Soldier: choose a place'), findsOneWidget);
+      expect(
+        find.text(
+          'Move with ${drawnUnitName('u-1')} (Soldier): choose a place',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Escape to cancel'), findsOneWidget);
 
       await settle(tester);
@@ -562,6 +578,7 @@ void main() {
               BlocProvider<FogCubit>.value(value: fog),
               BlocProvider<AlertsCubit>.value(value: alerts),
               BlocProvider<BattleCubit>.value(value: cubit),
+              BlocProvider<NamesCubit>.value(value: namesCubit()),
               clockOver(repositoryOf(cubit)),
               BlocProvider<SettingsCubit>.value(value: realSettings()),
             ],

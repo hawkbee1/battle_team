@@ -1,6 +1,10 @@
+import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template aim_hint_label}
@@ -20,12 +24,19 @@ class AimHintLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final target = context.select<BattleCubit, UnitView?>(
+      (cubit) => cubit.state.units[hint.targetId],
+    );
+    final names = context.watch<NamesCubit>().state.names;
     final distance = hint.distanceM;
     final cost = hint.costAp;
     final type = hint.targetType;
     final refusal = hint.refusal;
     final text = [
-      if (type != null) l10n.unitTypeName(type),
+      if (target != null)
+        unitLabel(l10n, names, target)
+      else if (type != null)
+        l10n.unitTypeName(type),
       if (distance != null)
         l10n.orderPreviewDistance(distance.round().toString()),
       if (cost != null)

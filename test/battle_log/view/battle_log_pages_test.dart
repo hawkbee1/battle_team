@@ -1,12 +1,15 @@
 import 'package:battle_stats/battle_stats.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/mocks.dart';
+import '../../helpers/names.dart';
 
 /// Blue's log of a battle: its mortar hit by a shooter it never saw, and a
 /// red soldier it saw move.
@@ -62,8 +65,11 @@ void main() {
     addTearDown(tester.view.reset);
     // Above the app, as `App` provides it: the pages pushed reach it.
     await tester.pumpWidget(
-      RepositoryProvider<BattleLogRepository>.value(
-        value: repository,
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<BattleLogRepository>.value(value: repository),
+          RepositoryProvider<NamesRepository>.value(value: namesRepository()),
+        ],
         child: MaterialApp(
           locale: locale,
           localizationsDelegates: appLocalizationsDelegates,
@@ -80,7 +86,10 @@ void main() {
         'screen: date and time, section, unit, action, result', (tester) async {
       when(() => repository.read('b-1')).thenAnswer((_) async => _log);
 
-      await pump(tester, BattleLogPage(read: () => repository.read('b-1')));
+      await pump(
+        tester,
+        BattleLogPage(battleId: 'b-1', read: () => repository.read('b-1')),
+      );
 
       for (final column in [
         'Date and time',
@@ -94,14 +103,20 @@ void main() {
       expect(find.text('Camille (you)'), findsNWidgets(2));
       expect(find.text('Lou'), findsOneWidget);
       expect(find.text('Move to 10, 20'), findsOneWidget);
-      expect(find.text('Soldier soldier-2'), findsOneWidget);
+      expect(
+        find.text('${drawnUnitName('soldier-2')} (Soldier)'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('decision 237 a hit by an unseen shooter shows the hit and '
         'nothing of the shooter', (tester) async {
       when(() => repository.read('b-1')).thenAnswer((_) async => _log);
 
-      await pump(tester, BattleLogPage(read: () => repository.read('b-1')));
+      await pump(
+        tester,
+        BattleLogPage(battleId: 'b-1', read: () => repository.read('b-1')),
+      );
 
       expect(
         find.text('Hit by an unseen shooter: −30 HP, damaged'),
@@ -123,7 +138,7 @@ void main() {
 
       await pump(
         tester,
-        BattleLogPage(read: () => repository.read('b-1')),
+        BattleLogPage(battleId: 'b-1', read: () => repository.read('b-1')),
         size: const Size(400, 800),
         locale: const Locale('fr'),
       );
@@ -131,7 +146,10 @@ void main() {
       expect(find.text('Journal de bataille'), findsOneWidget);
       expect(find.text('Date et heure'), findsNothing);
       expect(find.byType(ListTile), findsNWidgets(3));
-      expect(find.text('0:00:40 — Lou · Soldat soldier-2'), findsOneWidget);
+      expect(
+        find.text('0:00:40 — Lou · ${drawnUnitName('soldier-2')} (Soldat)'),
+        findsOneWidget,
+      );
       expect(find.text('En route, arrive à 0:01:00'), findsOneWidget);
       expect(
         find.text('Aller à 10, 20\nEn route, arrive à 0:02:00'),
@@ -141,7 +159,10 @@ void main() {
 
     testWidgets('M7.19 filters the lines by the words typed', (tester) async {
       when(() => repository.read('b-1')).thenAnswer((_) async => _log);
-      await pump(tester, BattleLogPage(read: () => repository.read('b-1')));
+      await pump(
+        tester,
+        BattleLogPage(battleId: 'b-1', read: () => repository.read('b-1')),
+      );
 
       await tester.enterText(find.byType(TextField), 'lou');
       await tester.pumpAndSettle();
@@ -157,7 +178,10 @@ void main() {
     testWidgets('M7.19 orders the lines by a column header, then the other '
         'way round', (tester) async {
       when(() => repository.read('b-1')).thenAnswer((_) async => _log);
-      await pump(tester, BattleLogPage(read: () => repository.read('b-1')));
+      await pump(
+        tester,
+        BattleLogPage(battleId: 'b-1', read: () => repository.read('b-1')),
+      );
       const unseen = 'Hit by an unseen shooter: −30 HP, damaged';
       double top(String text) => tester.getTopLeft(find.text(text).first).dy;
 
@@ -181,7 +205,7 @@ void main() {
       when(() => repository.read('b-1')).thenAnswer((_) async => _log);
       await pump(
         tester,
-        BattleLogPage(read: () => repository.read('b-1')),
+        BattleLogPage(battleId: 'b-1', read: () => repository.read('b-1')),
         size: const Size(400, 800),
         locale: const Locale('fr'),
       );
@@ -212,7 +236,10 @@ void main() {
         return _log;
       }
 
-      await pump(tester, BattleLogPage(read: read, live: true));
+      await pump(
+        tester,
+        BattleLogPage(battleId: 'b-1', read: read, live: true),
+      );
       expect(find.textContaining('What your section has seen'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'lou');
       await tester.pumpAndSettle();
@@ -229,7 +256,10 @@ void main() {
         'again', (tester) async {
       when(() => repository.read('b-1')).thenAnswer((_) async => _log);
 
-      await pump(tester, BattleLogPage(read: () => repository.read('b-1')));
+      await pump(
+        tester,
+        BattleLogPage(battleId: 'b-1', read: () => repository.read('b-1')),
+      );
 
       expect(find.textContaining('What your section has seen'), findsNothing);
       expect(find.byTooltip('Read the log again'), findsNothing);
@@ -239,7 +269,10 @@ void main() {
       when(() => repository.read('b-1'))
           .thenAnswer((_) async => (sectionId: 's-1', lines: <LogLine>[]));
 
-      await pump(tester, BattleLogPage(read: () => repository.read('b-1')));
+      await pump(
+        tester,
+        BattleLogPage(battleId: 'b-1', read: () => repository.read('b-1')),
+      );
 
       expect(find.text('Nothing in this log.'), findsOneWidget);
     });
@@ -250,7 +283,10 @@ void main() {
       when(() => repository.read('b-1'))
           .thenThrow(const BattleLogFailure(BattleLogFailureReason.notReady));
 
-      await pump(tester, BattleLogPage(read: () => repository.read('b-1')));
+      await pump(
+        tester,
+        BattleLogPage(battleId: 'b-1', read: () => repository.read('b-1')),
+      );
       expect(
         find.text(
           'The log of this battle is not ready yet. Try again in a moment.',

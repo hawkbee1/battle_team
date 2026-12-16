@@ -8,6 +8,7 @@ import 'package:battle_team/battle_log/model/log_line_texts.dart';
 import 'package:battle_team/battle_log/model/log_selection.dart';
 import 'package:battle_team/battle_log/widgets/log_line_view.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,14 +17,23 @@ import 'package:material_ui/material_ui.dart';
 /// 249), one line per row with its date and time, section (the player's
 /// name, never the account: UNIT-32), unit, action and result. Reached
 /// from the list of ended battles and from the battle screen once the battle
-/// has ended. Needs a `BattleLogRepository` above it.
+/// has ended. Needs a `BattleLogRepository` and a `NamesRepository` above
+/// it: a unit is named by the name its player gave it (decision 260).
 ///
 /// The player filters the lines by words typed in a field and orders them by
 /// any column, ascending or descending (M7.19).
 /// {@endtemplate}
 class BattleLogPage extends StatelessWidget {
   /// {@macro battle_log_page}
-  const new({required this.read, this.live = false, super.key});
+  const new({
+    required this.battleId,
+    required this.read,
+    this.live = false,
+    super.key,
+  });
+
+  /// The battle whose log it is.
+  final String battleId;
 
   /// Reads the log, again each time the player asks.
   final Future<SectionLog> Function() read;
@@ -36,22 +46,40 @@ class BattleLogPage extends StatelessWidget {
   static Route<void> route(String battleId) => MaterialPageRoute(
     builder: (context) {
       final repository = context.read<BattleLogRepository>();
-      return BattleLogPage(read: () => repository.read(battleId));
+      return BattleLogPage(
+        battleId: battleId,
+        read: () => repository.read(battleId),
+      );
     },
   );
 
   /// The route to the log of [log]'s section so far, during its battle.
   static Route<void> liveRoute(LiveBattleLog log) => MaterialPageRoute(
-    builder: (context) => BattleLogPage(read: log.read, live: true),
+    builder: (context) =>
+        BattleLogPage(battleId: log.battleId, read: log.read, live: true),
   );
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (context) {
-      final cubit = BattleLogCubit(read: read);
-      unawaited(cubit.load());
-      return cubit;
-    },
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (context) {
+          final cubit = BattleLogCubit(read: read);
+          unawaited(cubit.load());
+          return cubit;
+        },
+      ),
+      BlocProvider(
+        create: (context) {
+          final cubit = NamesCubit(
+            repository: context.read<NamesRepository>(),
+            battleId: battleId,
+          );
+          unawaited(cubit.load());
+          return cubit;
+        },
+      ),
+    ],
     child: BattleLogView(live: live),
   );
 }
@@ -116,6 +144,7 @@ class _Lines extends StatelessWidget {
       l10n,
       locale: Localizations.localeOf(context).toLanguageTag(),
       ownSectionId: loaded.log.sectionId,
+      names: context.watch<NamesCubit>().state.names,
     );
     final shown = LogSelection(
       texts: texts,

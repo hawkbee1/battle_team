@@ -5,6 +5,7 @@ import 'package:battle_team/battle/sounds/battle_audio.dart';
 import 'package:battle_team/battle/sounds/sound_cue.dart';
 import 'package:battle_team/battle/sounds/sound_listener.dart';
 import 'package:battle_team/battle/world/battle_world.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/widgets.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/names.dart';
 import '../../helpers/settings.dart';
 
 class _MockWorld extends Mock implements BattleWorld;
@@ -53,6 +55,7 @@ void main() {
     Widget app(BattleWorld world) => MultiBlocProvider(
       providers: [
         BlocProvider<BattleCubit>.value(value: cubit),
+        BlocProvider<NamesCubit>.value(value: namesCubit()),
         BlocProvider<SettingsCubit>.value(value: settings),
       ],
       child: SoundListener(

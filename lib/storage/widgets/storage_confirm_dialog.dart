@@ -4,6 +4,7 @@ import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,11 +28,16 @@ Future<void> confirmStorageOrder(
   required UnitView unit,
 }) async {
   final cubit = context.read<StorageCubit>();
+  final label = unitLabel(
+    context.l10n,
+    context.read<NamesCubit>().state.names,
+    unit,
+  );
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (_) => BlocProvider.value(
       value: cubit,
-      child: StorageConfirmDialog(order: order, unit: unit),
+      child: StorageConfirmDialog(order: order, unit: unit, label: label),
     ),
   );
   if (confirmed != true || cubit.isClosed) return;
@@ -54,7 +60,12 @@ Future<void> confirmStorageOrder(
 /// {@endtemplate}
 class StorageConfirmDialog extends StatelessWidget {
   /// {@macro storage_confirm_dialog}
-  const new({required this.order, required this.unit, super.key});
+  const new({
+    required this.order,
+    required this.unit,
+    required this.label,
+    super.key,
+  });
 
   /// The order to confirm.
   final StorageOrder order;
@@ -62,33 +73,35 @@ class StorageConfirmDialog extends StatelessWidget {
   /// The unit it is for, one of the section's.
   final UnitView unit;
 
+  /// The unit in words: its name and its type (decision 260).
+  final String label;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final type = l10n.unitTypeName(unit.unitType);
     return BlocBuilder<StorageCubit, StorageState>(
       builder: (context, state) {
         final (title, lines, allowed) = switch (order) {
           StorageOrder.store => switch (state.storePlans[unit.unitId] ??
               _storeNotYet) {
             StoredNow() => (
-              l10n.storageConfirmStore(type),
+              l10n.storageConfirmStore(label),
               [l10n.storageConfirmStoreBody],
               true,
             ),
             RecalledAfter(:final takes) => (
-              l10n.storageConfirmRecall(type),
+              l10n.storageConfirmRecall(label),
               [l10n.storageConfirmRecallBody(formatWait(takes))],
               true,
             ),
             StoreNotPossible(:final reason) => (
-              l10n.storageConfirmStore(type),
+              l10n.storageConfirmStore(label),
               [l10n.battleRefusal(reason.code)],
               false,
             ),
           },
           StorageOrder.deploy => (
-            l10n.storageConfirmDeploy(type),
+            l10n.storageConfirmDeploy(label),
             [
               l10n.storageConfirmDeployBody,
               ?switch (state.deployCosts[unit.unitId]) {
