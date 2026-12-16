@@ -38,6 +38,7 @@ import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/key_bindings.dart';
+import 'package:battle_team/settings/data/player_settings.dart';
 import 'package:battle_team/settings/view/settings_page.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -147,7 +148,11 @@ class _BattleViewState extends State<BattleView> {
     final surface = widget.world.surface;
     final centre = Vector3(surface.widthM / 2, 0, surface.depthM / 2);
     centre.y = surface.heightAt(centre.x, centre.z);
-    _topDown = TopDownCamera(target: centre, distance: 700);
+    _topDown = TopDownCamera(
+      target: centre,
+      distance: 700,
+      pitch: context.read<SettingsCubit>().state.topDownAngle * degrees2Radians,
+    );
     widget.world.useCamera(_topDown);
     final cubit = context.read<BattleCubit>();
     widget.world.showFog(context.read<FogCubit>().state.model);
@@ -839,6 +844,14 @@ class _BattleViewState extends State<BattleView> {
             _show(state, centreOnUnits: true);
             _syncCamera(state);
           },
+        ),
+        // The settings screen opens over this view: the angle shows at once.
+        BlocListener<SettingsCubit, PlayerSettings>(
+          listenWhen: (before, after) =>
+              before.topDownAngle != after.topDownAngle,
+          listener: (context, settings) => _do(
+            () => _topDown.pitch = settings.topDownAngle * degrees2Radians,
+          ),
         ),
         // The ground is shaded when what the section sees changes, not every
         // frame (M7 Issue 9).

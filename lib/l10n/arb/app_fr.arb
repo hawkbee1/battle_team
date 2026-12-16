@@ -155,6 +155,27 @@
   "@settingsAmbienceHint": {
     "description": "Ce que commande l’interrupteur de la musique d’ambiance"
   },
+  "settingsCamera": "Caméra",
+  "@settingsCamera": {
+    "description": "Titre des options de la caméra de la vue d’ensemble"
+  },
+  "settingsTopDownAngle": "Angle de la vue d’ensemble",
+  "@settingsTopDownAngle": {
+    "description": "Curseur : de combien la vue d’ensemble regarde la carte sous l’horizon"
+  },
+  "settingsTopDownAngleHint": "Bas regarde le long du sol, haut regarde droit vers le bas",
+  "@settingsTopDownAngleHint": {
+    "description": "Ce que commande le curseur de l’angle de la vue d’ensemble"
+  },
+  "settingsAngleValue": "{degrees}°",
+  "@settingsAngleValue": {
+    "description": "Un angle en degrés entiers",
+    "placeholders": {
+      "degrees": {
+        "type": "int"
+      }
+    }
+  },
   "settingsCommands": "Commandes",
   "@settingsCommands": {
     "description": "Titre des commandes du clavier"

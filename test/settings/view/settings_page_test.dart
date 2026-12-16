@@ -94,6 +94,22 @@ void main() {
       );
     });
 
+    testWidgets('shows the overview angle in degrees and changes it', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      expect(find.text('Overview angle'), findsOneWidget);
+      expect(find.text('55°'), findsOneWidget);
+
+      // The slider's ends are 15° and 85°: a drag to the left end gives 15°.
+      await tester.drag(find.byType(Slider), const Offset(-2000, 0));
+      await tester.pump();
+
+      expect(cubit.state.topDownAngle, 15);
+      expect(find.text('15°'), findsOneWidget);
+    });
+
     testWidgets('changes a command by choosing it and pressing a key', (
       tester,
     ) async {

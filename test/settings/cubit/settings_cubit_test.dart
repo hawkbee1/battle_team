@@ -53,6 +53,22 @@ void main() {
     );
 
     blocTest<SettingsCubit, PlayerSettings>(
+      'sets the overview angle, keeps it between the limits and keeps it',
+      build: () => SettingsCubit(repository: repository),
+      act: (cubit) async {
+        await cubit.setTopDownAngle(30);
+        await cubit.setTopDownAngle(0);
+        await cubit.setTopDownAngle(90);
+      },
+      expect: () => [
+        const PlayerSettings(topDownAngle: 30),
+        const PlayerSettings(topDownAngle: 15),
+        const PlayerSettings(topDownAngle: 85),
+      ],
+      verify: (_) async => expect((await repository.load()).topDownAngle, 85),
+    );
+
+    blocTest<SettingsCubit, PlayerSettings>(
       'puts a command on a key, swapping with the command that had it, and '
       'gives the default keys back',
       build: () => SettingsCubit(repository: repository),

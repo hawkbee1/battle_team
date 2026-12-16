@@ -15,10 +15,11 @@ String keyLabel(LogicalKeyboardKey key) {
 
 /// {@template settings_page}
 /// The settings screen: the sound effects and the ambience music, each on or
-/// off, and the key of each command of the battle view. A command is changed
-/// by choosing it and pressing the new key; a key another command uses is
-/// swapped with it (`KeyBindings`). Each change shows at once and is kept on
-/// the device (`SettingsCubit`, above the navigator).
+/// off, the angle of the overview in degrees, and the key of each command of
+/// the battle view. A command is changed by choosing it and pressing the new
+/// key; a key another command uses is swapped with it (`KeyBindings`). Each
+/// change shows at once and is kept on the device (`SettingsCubit`, above the
+/// navigator).
 /// {@endtemplate}
 class SettingsPage extends StatelessWidget {
   /// {@macro settings_page}
@@ -50,6 +51,28 @@ class SettingsPage extends StatelessWidget {
               subtitle: Text(l10n.settingsAmbienceHint),
               value: settings.ambience,
               onChanged: (on) => cubit.setAmbience(on: on),
+            ),
+            const Divider(),
+            _Heading(l10n.settingsCamera),
+            ListTile(
+              title: Text(l10n.settingsTopDownAngle),
+              subtitle: Text(l10n.settingsTopDownAngleHint),
+              trailing: Text(
+                l10n.settingsAngleValue(settings.topDownAngle.round()),
+              ),
+            ),
+            Slider(
+              value: settings.topDownAngle,
+              min: PlayerSettings.minTopDownAngle,
+              max: PlayerSettings.maxTopDownAngle,
+              divisions:
+                  (PlayerSettings.maxTopDownAngle -
+                          PlayerSettings.minTopDownAngle)
+                      .round(),
+              label: l10n.settingsAngleValue(settings.topDownAngle.round()),
+              semanticFormatterCallback: (degrees) =>
+                  l10n.settingsAngleValue(degrees.round()),
+              onChanged: cubit.setTopDownAngle,
             ),
             const Divider(),
             _Heading(l10n.settingsCommands),

@@ -7,7 +7,8 @@ import 'package:logging/logging.dart';
 
 /// {@template settings_cubit}
 /// The player's [PlayerSettings] for the whole app: the battle view reads its
-/// keys, the sound reads its two switches, the settings page changes them.
+/// keys and top-down angle, the sound reads its two switches, the settings
+/// page changes them.
 /// Each change shows at once and is kept on the device after; a device that
 /// cannot keep it (no storage) still plays with the change until the app
 /// closes. It logs on `battle_team.SettingsCubit`, never a key.
@@ -38,6 +39,18 @@ class SettingsCubit extends Cubit<PlayerSettings> {
   /// Turns the ambience music on or off.
   Future<void> setAmbience({required bool on}) =>
       _change(state.copyWith(ambience: on));
+
+  /// Looks at the map from [degrees] below the horizon in the overview, kept
+  /// between `PlayerSettings.minTopDownAngle` and
+  /// `PlayerSettings.maxTopDownAngle`.
+  Future<void> setTopDownAngle(double degrees) => _change(
+    state.copyWith(
+      topDownAngle: degrees.clamp(
+        PlayerSettings.minTopDownAngle,
+        PlayerSettings.maxTopDownAngle,
+      ),
+    ),
+  );
 
   /// Puts [command] on [key]; the command that had [key] takes the key this
   /// one had.

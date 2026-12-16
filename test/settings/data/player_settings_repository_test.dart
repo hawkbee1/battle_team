@@ -26,6 +26,7 @@ void main() {
         expect(settings.soundEffects, isTrue);
         expect(settings.ambience, isTrue);
         expect(settings.keys, KeyBindings.defaults);
+        expect(settings.topDownAngle, 55);
       },
     );
 
@@ -33,6 +34,7 @@ void main() {
       final chosen = PlayerSettings(
         soundEffects: false,
         ambience: false,
+        topDownAngle: 70,
         keys: KeyBindings.defaults.rebind(
           BattleCommand.turnLeft,
           LogicalKeyboardKey.keyA,
@@ -55,6 +57,16 @@ void main() {
         settings.keys.keyOf(BattleCommand.turnLeft),
         LogicalKeyboardKey.keyQ,
       );
+    });
+
+    test('takes the default angle when it is outside the range', () async {
+      for (final angle in [0.0, 90.0, double.nan]) {
+        await preferences.setDouble('top_down_angle', angle);
+
+        final settings = await repository.load();
+
+        expect(settings.topDownAngle, 55, reason: '$angle');
+      }
     });
 
     test('takes the default keys when two commands share one', () async {

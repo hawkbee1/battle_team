@@ -33,7 +33,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vector_math/vector_math.dart' show Vector3;
+import 'package:vector_math/vector_math.dart' show Vector3, degrees2Radians;
 
 import '../../helpers/clock.dart';
 import '../../helpers/dialogs.dart';
@@ -451,6 +451,27 @@ void main() {
       expect(header.right, lessThanOrEqualTo(size.width - 56));
       // The phone's buttons are not there.
       expect(find.byTooltip('Actions'), findsNothing);
+    });
+
+    group('with the overview angle the player chose', () {
+      TopDownCamera above() => world.cameras.first as TopDownCamera;
+
+      testWidgets('starts at that angle', (tester) async {
+        await settings.setTopDownAngle(70);
+        await pump(tester);
+
+        expect(above().pitch, closeTo(70 * degrees2Radians, 1e-9));
+      });
+
+      testWidgets('follows a change made while it is open', (tester) async {
+        await pump(tester);
+        expect(above().pitch, closeTo(55 * degrees2Radians, 1e-9));
+
+        await settings.setTopDownAngle(30);
+        await tester.pump();
+
+        expect(above().pitch, closeTo(30 * degrees2Radians, 1e-9));
+      });
     });
 
     group('with the keys the player chose', () {

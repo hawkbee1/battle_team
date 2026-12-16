@@ -809,6 +809,27 @@
   "@settingsAmbienceHint": {
     "description": "What the ambience music switch controls"
   },
+  "settingsCamera": "Camera",
+  "@settingsCamera": {
+    "description": "Heading of the overview camera options on the settings screen"
+  },
+  "settingsTopDownAngle": "Overview angle",
+  "@settingsTopDownAngle": {
+    "description": "Slider: how far below the horizon the overview looks at the map"
+  },
+  "settingsTopDownAngleHint": "Low looks along the ground, high looks straight down",
+  "@settingsTopDownAngleHint": {
+    "description": "What the overview angle slider controls"
+  },
+  "settingsAngleValue": "{degrees}°",
+  "@settingsAngleValue": {
+    "description": "An angle in whole degrees",
+    "placeholders": {
+      "degrees": {
+        "type": "int"
+      }
+    }
+  },
   "settingsCommands": "Commands",
   "@settingsCommands": {
     "description": "Heading of the keyboard commands on the settings screen"
