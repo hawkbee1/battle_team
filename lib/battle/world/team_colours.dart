@@ -29,11 +29,18 @@ const otherTeamColor = 0xFF9E9E9E;
 /// model has no texture and takes its team's colour whole.
 const nearTintMix = 0.75;
 
-/// The place of [team] among the teams, 0 for the first, from the number its
-/// id ends with (`team-3` is the third); null when the id has no such number
-/// or the palette has no place for it.
+/// The teams named by colour rather than by number, as the playtest and the
+/// AI wars name them, and their place: `blue` first and `red` second, so a
+/// two-team battle is blue against yellow like any other (a red team would
+/// vanish on the ground for a colour-blind player).
+const namedTeams = <String, int>{'blue': 0, 'red': 1};
+
+/// The place of [team] among the teams, 0 for the first: from the number its
+/// id ends with (`team-3` is the third), or its name (`namedTeams`); null
+/// when the id has neither or the palette has no place for it.
 int? teamIndex(String? team) {
   if (team == null) return null;
+  if (namedTeams[team] case final index?) return index;
   final number = int.tryParse(RegExp(r'\d+$').stringMatch(team) ?? '');
   if (number == null || number < 1 || number > teamPalette.length) return null;
   return number - 1;

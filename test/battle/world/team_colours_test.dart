@@ -23,8 +23,13 @@ void main() {
       expect(teamIndex('team-12'), isNull);
     });
 
+    test('places the teams named blue and red first and second', () {
+      expect(teamIndex('blue'), 0);
+      expect(teamIndex('red'), 1);
+    });
+
     test('has none for an id without a number, or for no team', () {
-      expect(teamIndex('blue'), isNull);
+      expect(teamIndex('green'), isNull);
       expect(teamIndex('team-2-section'), isNull);
       expect(teamIndex(null), isNull);
     });
@@ -47,8 +52,13 @@ void main() {
       expect(teamColor(null), Vector4(1, 1, 1, 1));
     });
 
+    test('is blue against yellow for the teams named blue and red', () {
+      expect(teamColor('blue'), teamColor('team-1'));
+      expect(teamColor('red'), teamColor('team-2'));
+    });
+
     test('is a grey for a team the palette has no place for', () {
-      expect(teamColor('blue'), srgbToLinear(otherTeamColor));
+      expect(teamColor('green'), srgbToLinear(otherTeamColor));
       expect(teamColor('team-6'), srgbToLinear(otherTeamColor));
     });
 

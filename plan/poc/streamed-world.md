@@ -128,7 +128,7 @@ Checked by the owner (2026-11-13): 1,000 walking units draw, top-down and in fir
 Check left: the soldier's size and pose next to a tree and a tank, in first person.
 
 ### 5. Team colours: written, waiting for the Check
-Each team has one colour, which tints its units, HQ and relics. Five teams (MAP-04). `team_colours.dart` holds the logic (tested); `unit_instances.dart` and `scene_battle_world.dart` draw. A team's place is the number its id ends with (`team-3` is the third, as the backend names them); an id with no place gets a grey.
+Each team has one colour, which tints its units, HQ and relics. Five teams (MAP-04). `team_colours.dart` holds the logic (tested); `unit_instances.dart` and `scene_battle_world.dart` draw. A team's place is the number its id ends with (`team-3` is the third, as the backend names them), or its name: `blue` first and `red` second, as the playtest and the AI wars name them; an id with no place gets a grey.
 
 Palette (Okabe–Ito), in team order:
 

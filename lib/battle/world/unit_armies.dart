@@ -23,16 +23,12 @@ const armyUnitTypes = <Army, Set<String>>{
 };
 
 /// The army of [team]: the worms for the first team and the spiders for the
-/// second, by their place among the teams (`teamIndex`) or by the names the
-/// playtest gives them, `blue` and `red`; null for the other teams.
-Army? armyOf(String? team) => switch (team) {
-  'blue' => .worms,
-  'red' => .spiders,
-  _ => switch (teamIndex(team)) {
-    0 => .worms,
-    1 => .spiders,
-    _ => null,
-  },
+/// second, by their place among the teams (`teamIndex`, which places `blue`
+/// first and `red` second); null for the other teams.
+Army? armyOf(String? team) => switch (teamIndex(team)) {
+  0 => .worms,
+  1 => .spiders,
+  _ => null,
 };
 
 /// The model of its army that a unit of [team] and of [unitType] is drawn
