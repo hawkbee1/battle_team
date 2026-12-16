@@ -297,17 +297,17 @@ class SceneBattleWorld implements BattleWorld {
     // amber, where a pound lands in red.
     final centre = aim.center;
     if (aim.rangeM case final range?) {
-      _ring(centre, range, _lineMaterial(Vector4(0.5, 0.7, 1, 0.8)), 1.2);
+      _ring(centre, range, _lineMaterial(Vector4(0.5, 0.7, 1, 0.8)), 0.5);
     }
     if (aim.reachM case final reach?) {
-      _ring(centre, reach, _lineMaterial(Vector4(1, 1, 1, 0.8)), 1.2);
+      _ring(centre, reach, _lineMaterial(Vector4(1, 1, 1, 0.8)), 0.5);
     }
     final targetMaterial = _lineMaterial(Vector4(0.96, 0.76, 0.27, 0.95));
     for (final target in aim.targets) {
       final ring = Node(
         mesh: Mesh(
           // Just outside the target mark, which then shows inside it.
-          RingGeometry(innerRadius: 4.4, outerRadius: 5.2),
+          RingGeometry(innerRadius: 4.4, outerRadius: 4.9),
           targetMaterial,
         ),
       );
@@ -320,7 +320,7 @@ class SceneBattleWorld implements BattleWorld {
         impact,
         aim.impactRadiusM!,
         _lineMaterial(Vector4(1, 0.35, 0.25, 0.9)),
-        0.8,
+        0.5,
       );
     }
   }
@@ -568,7 +568,7 @@ class SceneBattleWorld implements BattleWorld {
   /// A ring around a unit's disc, for the selected unit and for the target.
   static Node _mark(Vector4 color) => Node(
     mesh: Mesh(
-      RingGeometry(innerRadius: 3.3, outerRadius: 4.2),
+      RingGeometry(innerRadius: 3.3, outerRadius: 3.8),
       UnlitMaterial()
         ..baseColorFactor = color
         ..doubleSided = true,
@@ -594,7 +594,7 @@ class SceneBattleWorld implements BattleWorld {
     ..add(
       Node(
         mesh: Mesh(
-          RingGeometry(innerRadius: 10, outerRadius: 12, segments: 48),
+          RingGeometry(innerRadius: 10, outerRadius: 10.5, segments: 48),
           UnlitMaterial()
             ..baseColorFactor = color
             ..doubleSided = true,
