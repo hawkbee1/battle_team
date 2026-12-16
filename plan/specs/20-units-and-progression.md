@@ -102,6 +102,10 @@ XP belongs to the unit and persists across the battles of a **war**. A section (
 - **UNIT-31** At the start of each battle every unit gets **full AP and HP** and its **morale back to base**, and starts **in storage**, the guild camp included (decision 212).
 - **UNIT-32** At the end of the war everything is lost. The game keeps **logs, statistics and medals** for consultation (decisions 49g, 49h); cosmetics are kept (49i).
 
+## 7c. Names
+- **UNIT-45** **Unit name** (decision 260): every unit has a name, drawn at random when it joins its section. The section's player can change it at any time, during or between battles; the unit keeps it from battle to battle. Every player sees the name of a unit he sees, the enemy's included.
+- **UNIT-46** **Section name** (decision 261): every section has a name, drawn at random when it is made. Its player can change it at any time. Every player sees it, the enemy included.
+
 ## 8. Specific unit roles
 - **UNIT-33** **Engineer**: builds and repairs bridges, reinforced bridges, ladders, walls, roads, traps. He also repairs every friendly unit except the HQ (decision 139). Earns money for the section by constructing.
 - **UNIT-34** **Scout**: shares positions of spotted enemies. Info flows through radios in range to all sections (awareness only: units aim at what they see themselves). Special action **observe**: **+30 m vision range for 30 minutes**, before the weather and terrain factors, 10 AP; the scout cannot move while observing. (Decisions 91, 119, 184)

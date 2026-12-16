@@ -352,6 +352,30 @@ Acceptance criteria:
 - The commander is drawn 1.5 times as big as a soldier, near and far, and his hit volume is 0.9 × 0.9 × 2.7 m on the host and in the app.
 - The kit's licence and source are recorded beside the other models.
 
+## Issue 27: Unit and section names
+Rules: UNIT-45, UNIT-46; decisions 260 and 261 (designer, 2026-12-16), Q-UNIT-34, Q-SOC-21; decision 237.
+Packages: `battle_team` (plan, app), `hawkbee_schema`, `battle_backend`, hawkbee `backend/` (a new function).
+Depends on: none (no wire change: the names never go through the host).
+
+- Designer, 2026-12-16: *each unit has a random name that the owner can change; each section has a name that the owner can change.*
+- The names live in the section's row, beside what it keeps, not in the battle: the host and the protocol do not change, and no host is rebuilt.
+  - `bt_sections` gains `name` (the section's, null for the drawn one) and `unit_names` (unit ID → name, only the names the player gave). The rename outlives the battle and the unit's IDs, which a section keeps from battle to battle (UNIT-30).
+  - The drawn name is a pure function of the ID: a stable hash of it picks from fixed lists (a person's name for a unit, a call sign for a section). Every device draws the same name, with no column to fill and no migration for the rows already there.
+- Every writer of a section row (`Wars.join`, `Wars.end`, `Guilds`, `BattleHosts`) writes it whole (`upsertRow`), so `SectionRow` carries both columns and every function that writes one is redeployed in this session: an old function would wipe the names at the next join or carry-over. Check on the local Appwrite whether an upsert keeps a column it is not given.
+- A new function `bt_names` renames: the section's player only (the caller's account is the section's), a unit ID of at most 64 characters (a commander's is 42) (the backend does not see the units bought in a running battle, `unit-<n>` on the host; names are kept per section and read only for that section's units, so a name given to another ID is never shown), a name of at most 24 characters once trimmed, with no control character; an empty name gives back the drawn one. Refusals as the other functions give them (`Refused`).
+- The app:
+  - reads the names of the battle's sections, both teams (the running battle's `teams`), when the battle opens and after its own renames;
+  - shows a unit's name above its type wherever it shows a unit, an enemy's included (only units the section sees reach the screen, decision 237), and the section's name where the battle screen shows the player's section (Q-SOC-21);
+  - lets the player rename his own units and his section from there, in a dialog. Another player's names, a teammate's or an enemy's, are read only.
+- Assumed: Q-UNIT-34.
+
+Acceptance criteria:
+- A new section and each of its units show a drawn name at once, the same on two devices; the names of the open test war (`tw-mxqbzrfw`) show without any change to its rows.
+- The player renames a unit and his section; the new names show at once, stay after the app restarts, and stay in the war's next battle.
+- A teammate and an enemy see the new names when they open the battle; an enemy sees a unit's name only while he sees the unit.
+- `bt_names` refuses another player's section, a name of 25 characters once trimmed, a control character, and a unit ID over 64 characters; an empty name gives back the drawn one.
+- English and French.
+
 ---
 
-Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
+Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
