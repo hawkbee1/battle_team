@@ -377,20 +377,20 @@ Acceptance criteria:
 - English and French.
 
 ## Issue 29: The HQ in the selected-unit panel and the action bar; its sight
-Rules: HQ-09, HQ-10, HQ-14, HQ-50, HQ-51, HQ-52; decisions 177, 237, 248, 262, 263 (designer, 2026-12-17), Q-HQ-17, Q-HQ-18; MAP-49.
+Rules: HQ-09, HQ-10, HQ-14, HQ-50, HQ-51, HQ-52; decisions 177, 237, 248, 262, 263, 264 (designer, 2026-12-17), Q-HQ-17; MAP-49.
 Packages: `battle_team` (plan, data, app), `battle_rules`, `battle_host`, `battle_client`, hawkbee `backend/` (vendored copies).
 Depends on: M7.28 (the HQ's orders `MoveHq`, `HqHeal`, `TransferHq`).
 
 - Designer, 2026-12-17: *the section which controls the HQ selects it like a unit. The actions the player can perform are in the section's action menu, and the active-unit panel shows the HQ's info. The HQ has sight 30.*
 - M7.28 put the HQ's buttons on its row of the Units tab. This issue replaces them with the unit's way: selecting the HQ (a tap on it in the world, or its row in the side panel) makes it the selection; the selected-unit panel shows it (HP, AP, its manager's section) and the action bar holds Move, Heal and Hand over, which go through the unit → action → place flow (M7.17): Move then a place previews the path and its cost (decision 177, `hq.ap_per_m` on the `push` profile) and the confirm sends `MoveHq` with that path; Heal then a unit of the team in range; Hand over opens the sections' list.
 - A player who does not manage the HQ selects his own HQ too and sees its card, with no action; an enemy HQ is never selected (it stays a target, decision 247).
-- The HQ sees `hq.sight_m` around it for the manager's section (Q-HQ-18): the host's fog counts it as an observer of that section, and the app's ground fog lights the ground it sees.
+- The HQ sees `hq.sight_m` around it for every section of its team (decision 264): the host's fog counts it as an observer of the team, and each section's ground fog lights the ground it sees.
 
 Acceptance criteria:
 - The manager taps his HQ in the world or its row and the selected-unit panel shows the HQ with its HP, AP and manager; its action bar offers Move, Heal and Hand over, each with its icon, its cost and the pre-check's reason when it is off; the HQ row of the Units tab has no buttons left.
 - Move previews the path and its AP cost, refused beyond the HQ's AP; Heal arms a tap on a unit of the team in `hq.heal_range_m`; Hand over lists the team's sections as M7.28 does.
 - Another player of the team sees the HQ's card and no action; a transfer moves the actions to the new manager at once on both phones.
-- The manager's section sees an enemy unit 30 m from the HQ with no unit of its own near it, and its ground fog lights that ground; after a transfer, the new manager's section sees it and the old one no longer does (decision 237).
+- Every section of the team sees an enemy unit 30 m from the HQ with no unit of its own near it, whoever manages the HQ, and its ground fog lights that ground; the enemy team does not (decision 237).
 - English and French; labelled for screen readers.
 
 ---
