@@ -188,7 +188,11 @@ class _BattlePageState extends State<BattlePage> {
                 lazy: false,
                 create: (_) => FogCubit(
                   repository: repository,
-                  tracker: FogTracker(sight: data.sight, bodies: data.bodies),
+                  tracker: FogTracker(
+                    sight: data.sight,
+                    bodies: data.bodies,
+                    hq: data.preCheck.hq,
+                  ),
                 )..start(),
               ),
               BlocProvider(

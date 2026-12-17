@@ -18,5 +18,6 @@ OrderPreCheck testPreCheck() {
     ),
     storage: settings.storage,
     capture: settings.capture,
+    hq: settings.hq,
   );
 }

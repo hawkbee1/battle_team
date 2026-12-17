@@ -47,8 +47,9 @@ void main() {
       Locale? locale,
       bool started = true,
       BattleNames names = const BattleNames(),
+      String? manager,
     }) async {
-      host = FakeHost(view: _view());
+      host = FakeHost(view: _view(), manager: manager);
       cubit = realCubit(host, previewer: testMovePreviewer());
       addTearDown(cubit.close);
       if (started) {
@@ -202,6 +203,38 @@ void main() {
         expect(find.byIcon(Icons.my_location), findsNothing);
       });
 
+      testWidgets("HQ-09 decision 263 shows the team's HQ when it is the "
+          'selection, and centres on it', (tester) async {
+        final centred = <Position>[];
+        await pump(tester, display(onCentre: centred.add), select: 'hq-blue');
+
+        expect(find.text(tester.l10n.unitTypeName('hq')), findsOneWidget);
+        expect(find.text(tester.l10n.hqCardOtherManages), findsOneWidget);
+        expect(find.text('HP 1000 / 1000'), findsOneWidget);
+
+        await tester.tap(find.byTooltip(tester.l10n.unitsCentreOn('HQ')));
+        expect(centred.single.x, 505);
+        expect(centred.single.y, 55);
+      });
+
+      testWidgets("HQ-50 its manager reads the answer to the HQ's heal", (
+        tester,
+      ) async {
+        await pump(tester, display(), select: 'hq-blue', manager: 'bt-blue');
+        expect(find.text(tester.l10n.hqCardYouManage), findsOneWidget);
+
+        await cubit.chooseAction(UnitAction.heal);
+        await cubit.aimAt(const AimPoint(unitId: 'u-1'));
+        await cubit.confirm();
+        await tester.runAsync(() => pumpEventQueue(times: 500));
+        await tester.pump();
+
+        expect(
+          find.textContaining('HQ heal', findRichText: true),
+          findsOneWidget,
+        );
+      });
+
       testWidgets('folds to its first line and the unit, and unfolds', (
         tester,
       ) async {
@@ -242,6 +275,15 @@ void main() {
         await pump(tester, status(), select: 'g-1');
 
         expect(find.byType(Text), findsNothing);
+      });
+
+      testWidgets("HQ-50 shows the HQ's heal to confirm", (tester) async {
+        await pump(tester, status(), select: 'hq-blue', manager: 'bt-blue');
+        await cubit.chooseAction(UnitAction.heal);
+        await cubit.aimAt(const AimPoint(unitId: 'u-1'));
+        await tester.pump();
+
+        expect(find.widgetWithText(FilledButton, 'Confirm'), findsOneWidget);
       });
 
       testWidgets('shows the order to confirm', (tester) async {

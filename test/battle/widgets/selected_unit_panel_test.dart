@@ -632,7 +632,7 @@ void main() {
             BlocProvider<BattleCubit>.value(value: cubit),
             BlocProvider<NamesCubit>.value(value: namesCubit()),
           ],
-          child: Scaffold(body: OrderPreview(unit: capturer)),
+          child: Scaffold(body: OrderPreview(id: capturer.unitId)),
         ),
       );
 

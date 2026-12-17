@@ -745,7 +745,9 @@ void main() {
         await openDialog(tester);
         expect(inDialog('Recall ${_named('u-1')}?'), findsOneWidget);
 
-        snapshots.add(_snapshot([unit], recalls: {'u-1': Duration(hours: 4)}));
+        snapshots.add(
+          _snapshot([unit], recalls: const {'u-1': Duration(hours: 4)}),
+        );
         await settle(tester);
 
         expect(inDialog('Store ${_named('u-1')}?'), findsOneWidget);

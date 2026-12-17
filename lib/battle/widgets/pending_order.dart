@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/widgets/move_panel.dart';
 import 'package:battle_team/battle/widgets/order_preview.dart';
@@ -17,20 +16,20 @@ import 'package:material_ui/material_ui.dart';
 /// {@endtemplate}
 class PendingOrder extends StatelessWidget {
   /// {@macro pending_order}
-  const new({required this.unit, super.key});
+  const new({required this.id, super.key});
 
-  /// The selected unit, one of the section's.
-  final UnitView unit;
+  /// The selection: one of the section's units, or the team's HQ.
+  final String id;
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BattleCubit>().state;
     final move = switch (state.pendingMove) {
-      final pending? when pending.unitId == unit.unitId => pending,
+      final pending? when pending.unitId == id => pending,
       _ => null,
     };
     final arrival = switch (state.arrivalNote) {
-      final note? when note.unitId == unit.unitId => note,
+      final note? when note.unitId == id => note,
       _ => null,
     };
     return Column(
@@ -41,14 +40,14 @@ class PendingOrder extends StatelessWidget {
           builder: (context, time) => MovePanel(
             pending: move,
             note: arrival,
-            ap: state.ap[unit.unitId],
+            ap: state.apOf(id),
             time: time,
             onConfirm: () =>
                 unawaited(context.read<BattleCubit>().confirmMove()),
             onCancel: () => context.read<BattleCubit>().cancelMove(),
           ),
         ),
-        OrderPreview(unit: unit),
+        OrderPreview(id: id),
       ],
     );
   }

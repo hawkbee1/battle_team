@@ -143,8 +143,6 @@ class BattleState extends Equatable {
     this.targetId,
     this.aiming,
     this.managesHq = false,
-    this.hqMove = false,
-    this.hqHeal = false,
     this.pendingMove,
     this.pendingAction,
     this.arrivalNote,
@@ -156,6 +154,7 @@ class BattleState extends Equatable {
     this.revision = 0,
     this.viewAt,
     this.recalls = const {},
+    this.hqArrivals = const {},
     this.ap = const {},
     this.hqAp,
     this.storePlan,
@@ -191,7 +190,9 @@ class BattleState extends Equatable {
   /// until the host's whole view came.
   final String? weather;
 
-  /// The selected unit, one of the section's.
+  /// The selected unit, one of the section's, or the team's own HQ
+  /// ([ownHqId]), which every player of the team selects like a unit and
+  /// only its manager orders (HQ-09, decision 263).
   final String? selectedId;
 
   /// The unit the selected one would fire at: one the section sees, of
@@ -203,16 +204,9 @@ class BattleState extends Equatable {
   /// tap on the ground then sends no order.
   final UnitAction? aiming;
 
-  /// Whether the player manages the HQ of the team, and so moves it (HQ-05,
-  /// HQ-10).
+  /// Whether the player manages the HQ of the team, and so orders it (HQ-05,
+  /// HQ-09).
   final bool managesHq;
-
-  /// Whether the next tap on the ground moves the HQ there (HQ-10) instead of
-  /// the selected unit.
-  final bool hqMove;
-
-  /// Whether the next tap on a unit has the HQ heal it (HQ-50).
-  final bool hqHeal;
 
   /// The move the player previewed and has not confirmed.
   final PendingMove? pendingMove;
@@ -249,6 +243,10 @@ class BattleState extends Equatable {
   /// The recalls the section's units run: the battle time each is stored, by
   /// unit ID (HQ-32).
   final Map<String, Duration> recalls;
+
+  /// When each HQ the section saw start a move arrives, by team (HQ-10): the
+  /// world draws it gliding there (decision 236).
+  final Map<String, Duration> hqArrivals;
 
   /// The AP of each of the section's units at the battle time now, by unit ID.
   final Map<String, double> ap;
@@ -296,6 +294,24 @@ class BattleState extends Equatable {
 
   /// The HQ of the player's team, once the section sees it.
   HqView? get ownHq => hqs.where((hq) => hq.team == team).firstOrNull;
+
+  /// The ID the team's own HQ is selected and ordered by: its target ID.
+  String? get ownHqId => switch (team) {
+    final team? => hqTargetId(team),
+    null => null,
+  };
+
+  /// The team's own HQ, while it is the selection (HQ-09, decision 263).
+  HqView? get selectedHq =>
+      selectedId != null && selectedId == ownHqId ? ownHq : null;
+
+  /// Where the unit or the HQ [id] stands, while the section sees it.
+  Position? positionOf(String? id) => units[id]?.position ?? hqOf(id)?.position;
+
+  /// The AP of the section's unit or of its team's HQ [id] at the battle
+  /// time now.
+  double? apOf(String? id) =>
+      ap[id] ?? (id != null && id == ownHqId ? hqAp : null);
 
   /// The other sections of the player's team that one of the units the
   /// section sees belongs to, by ID: those the HQ can be handed to (HQ-51).
@@ -374,8 +390,6 @@ class BattleState extends Equatable {
     String? Function()? targetId,
     UnitAction? Function()? aiming,
     bool? managesHq,
-    bool? hqMove,
-    bool? hqHeal,
     PendingMove? Function()? pendingMove,
     PendingAction? Function()? pendingAction,
     ArrivalNote? Function()? arrivalNote,
@@ -387,6 +401,7 @@ class BattleState extends Equatable {
     int? revision,
     Duration? viewAt,
     Map<String, Duration>? recalls,
+    Map<String, Duration>? hqArrivals,
     Map<String, double>? ap,
     double? Function()? hqAp,
     StorePlan? Function()? storePlan,
@@ -410,8 +425,6 @@ class BattleState extends Equatable {
     targetId: targetId == null ? this.targetId : targetId(),
     aiming: aiming == null ? this.aiming : aiming(),
     managesHq: managesHq ?? this.managesHq,
-    hqMove: hqMove ?? this.hqMove,
-    hqHeal: hqHeal ?? this.hqHeal,
     pendingMove: pendingMove == null ? this.pendingMove : pendingMove(),
     pendingAction: pendingAction == null ? this.pendingAction : pendingAction(),
     arrivalNote: arrivalNote == null ? this.arrivalNote : arrivalNote(),
@@ -423,6 +436,7 @@ class BattleState extends Equatable {
     revision: revision ?? this.revision,
     viewAt: viewAt ?? this.viewAt,
     recalls: recalls ?? this.recalls,
+    hqArrivals: hqArrivals ?? this.hqArrivals,
     ap: ap ?? this.ap,
     hqAp: hqAp == null ? this.hqAp : hqAp(),
     storePlan: storePlan == null ? this.storePlan : storePlan(),
@@ -449,8 +463,6 @@ class BattleState extends Equatable {
     targetId,
     aiming,
     managesHq,
-    hqMove,
-    hqHeal,
     pendingMove,
     pendingAction,
     arrivalNote,
@@ -462,6 +474,7 @@ class BattleState extends Equatable {
     revision,
     viewAt,
     recalls,
+    hqArrivals,
     ap,
     hqAp,
     storePlan,

@@ -1,4 +1,3 @@
-import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/relic_pots.dart';
@@ -22,22 +21,22 @@ import 'package:material_ui/material_ui.dart';
 /// {@endtemplate}
 class OrderPreview extends StatelessWidget {
   /// {@macro order_preview}
-  const new({required this.unit, super.key});
+  const new({required this.id, super.key});
 
-  /// The selected unit, one of the section's.
-  final UnitView unit;
+  /// The selection: one of the section's units, or the team's HQ.
+  final String id;
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<BattleCubit, BattleState>(
       builder: (context, state) {
         final pending = state.pendingAction;
-        if (pending == null || pending.unitId != unit.unitId) {
+        if (pending == null || pending.unitId != id) {
           return const SizedBox.shrink();
         }
         final l10n = context.l10n;
         final names = context.watch<NamesCubit>().state.names;
-        final ap = state.ap[unit.unitId];
+        final ap = state.apOf(id);
         final pot = state.pots[pending.targetId];
         final target = switch (pending.action) {
           UnitAction.capture || UnitAction.push => pending.targetId ?? '',
@@ -123,7 +122,9 @@ class AimBanner extends StatelessWidget {
     builder: (context, state) {
       final action = state.aiming;
       final unit = state.selected;
-      if (action == null || unit == null) return const SizedBox.shrink();
+      if (action == null || (unit == null && state.selectedHq == null)) {
+        return const SizedBox.shrink();
+      }
       final l10n = context.l10n;
       final names = context.watch<NamesCubit>().state.names;
       return Semantics(
@@ -142,7 +143,9 @@ class AimBanner extends StatelessWidget {
                   _ => 'other',
                 },
                 l10n.battleActionName(action.name),
-                unitLabel(l10n, names, unit),
+                unit == null
+                    ? l10n.unitTypeName('hq')
+                    : unitLabel(l10n, names, unit),
               ),
             ),
             Text(

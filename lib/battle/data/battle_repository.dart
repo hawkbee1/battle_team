@@ -107,6 +107,7 @@ class BattleRepository {
       relics: view.relics.values.toList(),
       section: view.section,
       recalls: Map.of(view.recalls),
+      hqArrivals: Map.of(view.hqArrivals),
       roster: view.roster,
       team: seat?.team,
       sectionId: seat?.sectionId,

@@ -20,10 +20,12 @@ abstract interface class BattleWorld {
   Map<String, Vector3> get drawn;
 
   /// Shows what the section sees, with the [selected] unit and the [target]
-  /// it would fire at marked.
+  /// it would fire at marked. An HQ that moved glides to where it is by the
+  /// time [hqArrivals] gives for its team (decision 236), as a unit does.
   void show({
     required Iterable<UnitView> units,
     required Iterable<HqView> hqs,
+    required Map<String, Duration> hqArrivals,
     required Iterable<RelicView> relics,
     required String? selected,
     required String? target,

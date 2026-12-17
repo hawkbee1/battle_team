@@ -184,6 +184,7 @@ class _BattleViewState extends State<BattleView> {
     widget.world.show(
       units: state.units.values,
       hqs: state.hqs,
+      hqArrivals: state.hqArrivals,
       relics: state.relics,
       selected: state.selectedId,
       target: state.target?.unitId,
@@ -414,16 +415,9 @@ class _BattleViewState extends State<BattleView> {
     final hit = _pick(at);
     final unit = state.units[hit.unitId];
     final ground = hit.ground;
-    if (ground != null && state.hqMove) {
-      unawaited(cubit.moveHqTo(positionOf(ground)));
-      return;
-    }
-    if (unit != null && state.hqHeal) {
-      unawaited(cubit.healWithHq(unit.unitId));
-      return;
-    }
     final action = state.aiming;
-    if (action != null && state.selected != null) {
+    if (action != null &&
+        (state.selected != null || state.selectedHq != null)) {
       switch (action.aim) {
         case ActionAim.place when ground != null:
           final there = AimPoint(place: positionOf(ground));
@@ -455,8 +449,14 @@ class _BattleViewState extends State<BattleView> {
           break;
       }
     }
-    if (unit != null && unit.sectionId == state.sectionId) {
-      cubit.select(unit.unitId == state.selectedId ? null : unit.unitId);
+    final selectable = switch ((unit, hit.hqTeam)) {
+      (final unit?, _) when unit.sectionId == state.sectionId => unit.unitId,
+      // The team's own HQ is selected like a unit (HQ-09, decision 263).
+      (null, final team?) when team == state.team => state.ownHqId,
+      _ => null,
+    };
+    if (selectable != null) {
+      cubit.select(selectable == state.selectedId ? null : selectable);
     }
   }
 
@@ -782,28 +782,29 @@ class _BattleViewState extends State<BattleView> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _panel(
                     BlocBuilder<BattleCubit, BattleState>(
-                      builder: (context, state) => switch (state.selected) {
-                        final unit? => Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            UnitActionBar(
-                              unit: unit,
-                              aim: aim,
-                              wrap: true,
-                              onChosen: _closeSheet,
+                      builder: (context, state) =>
+                          switch ((state.selected, state.selectedHq)) {
+                            (null, null) => Text(l10n.battleActionsNoUnit),
+                            (final unit, _) => Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                UnitActionBar(
+                                  unit: unit,
+                                  aim: aim,
+                                  wrap: true,
+                                  onChosen: _closeSheet,
+                                ),
+                                Text(
+                                  l10n.battlePhoneHint,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              l10n.battlePhoneHint,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.white70,
-                              ),
-                            ),
-                          ],
-                        ),
-                        null => Text(l10n.battleActionsNoUnit),
-                      },
+                          },
                     ),
                   ),
                 ),

@@ -79,6 +79,40 @@ void main() {
       expect(cubit.state.revision, 1);
     });
 
+    test("HQ-52 Q-HQ-18 the team's HQ lights the ground while the section "
+        'manages it, and no other HQ does', () {
+      BattleSnapshot withHqs({required bool manages}) => BattleSnapshot(
+        units: const {},
+        hqs: [
+          HqView(
+            team: 'blue',
+            position: Position.metres(105, 55, 0),
+            hp: 1000,
+            maxHp: 1000,
+          ),
+          HqView(
+            team: 'red',
+            position: Position.metres(205, 155, 0),
+            hp: 1000,
+            maxHp: 1000,
+          ),
+        ],
+        relics: const [],
+        team: 'blue',
+        sectionId: 's-blue',
+        weather: 'clear',
+        managesHq: manages,
+      );
+
+      snapshots.add(withHqs(manages: false));
+      expect(cubit.state.model.isLit(10, 5), isFalse);
+
+      snapshots.add(withHqs(manages: true));
+      expect(cubit.state.model.isLit(10, 5), isTrue);
+      expect(cubit.state.model.isLit(13, 5), isTrue);
+      expect(cubit.state.model.isLit(20, 15), isFalse);
+    });
+
     test('M7.9 says nothing while the ground in sight stays the same (frame '
         'budget, stack decision 4)', () async {
       final states = <FogState>[];

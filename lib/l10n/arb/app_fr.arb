@@ -207,17 +207,14 @@
     "description": "Rend à chaque commande sa touche par défaut"
   },
   "sideUnitsCount": "Unités ({active}/{max})",
+  "hqCardYouManage": "Vous gérez le QG",
+  "hqCardOtherManages": "Un autre joueur de votre équipe gère le QG",
   "unitsHq": "QG · PV {hp}/{max} · PA {ap}",
   "unitsCentreOnHq": "Centrer sur le QG",
-  "unitsMoveHq": "Déplacer le QG",
-  "unitsMoveHqHelp": "Touchez le sol pour y déplacer le QG · appuyez à nouveau sur le bouton ou Échap pour annuler",
   "sideUnits": "Unités",
   "@sideUnits": {
     "description": "Onglet du panneau latéral : les unités de la section sur le terrain"
   },
-  "unitsHealHq": "Soigner avec le QG",
-  "unitsHealHqHelp": "Touchez une unité pour que le QG la soigne · appuyez à nouveau sur le bouton ou Échap pour annuler",
-  "unitsTransferHq": "Confier le QG",
   "transferHqTitle": "Confier le QG à une section",
   "transferHqNone": "Aucune autre section de votre équipe en vue",
   "unitsEmpty": "Aucune unité sur le terrain",
@@ -231,7 +228,7 @@
       "type": {}
     }
   },
-  "battleActionName": "{action, select, move{Se déplacer} fire{Tirer} pound{Pilonner} reload{Recharger} capture{Capturer} push{Pousser} build{Construire} repair{Réparer} heal{Soigner} observe{Observer} view{Vue de l’unité} store{Mettre en réserve} other{{action}}}",
+  "battleActionName": "{action, select, move{Se déplacer} fire{Tirer} pound{Pilonner} reload{Recharger} capture{Capturer} push{Pousser} build{Construire} repair{Réparer} heal{Soigner} observe{Observer} view{Vue de l’unité} store{Mettre en réserve} transfer{Confier le QG} other{{action}}}",
   "battleActionOff": "{action} : {reason}",
   "battleActionBar": "Actions de {unit}",
   "battleAim": "{kind, select, place{{action} avec {unit} : choisissez l’endroit} unit{{action} avec {unit} : choisissez une unité} relic{{action} avec {unit} : choisissez une relique} other{{action} avec {unit}}}",

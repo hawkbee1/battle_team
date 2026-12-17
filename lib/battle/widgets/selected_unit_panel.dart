@@ -1,5 +1,6 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/widgets/hq_card.dart';
 import 'package:battle_team/battle/widgets/order_notice_text.dart';
 import 'package:battle_team/battle/widgets/pending_order.dart';
 import 'package:battle_team/battle/widgets/unit_action_bar.dart';
@@ -14,8 +15,10 @@ import 'package:material_ui/material_ui.dart';
 /// the weapon), the bar of its own actions as icons, and, above them, the
 /// preview to confirm of the move or the order the player prepared. (A phone
 /// shows them apart: `ActiveUnitDisplay`, the action menu, `PendingOrder`.)
-/// With no unit selected it holds only the host's answer to the last
-/// order that was not a unit's (the HQ's move).
+/// The team's HQ, selected like a unit (HQ-09, decision 263), shows the
+/// same way: its card (`HqCard`), and, for its manager, its bar and its
+/// preview. With nothing selected it holds only the host's answer to the
+/// last order.
 ///
 /// [panel] puts a child in the view's panel look; [aim] is the direction the
 /// eyes look along, from first person. Holds no rule: the cubits and
@@ -37,16 +40,17 @@ class SelectedUnitPanel extends StatelessWidget {
     final l10n = context.l10n;
     final state = context.watch<BattleCubit>().state;
     final unit = state.selected;
+    final hq = state.selectedHq;
     final notice = state.notice;
-    if (unit == null) {
-      // The answer to an order that was not a unit's: the HQ's move.
+    final id = state.selectedId;
+    if ((unit == null && hq == null) || id == null) {
       return notice == null
           ? const SizedBox.shrink()
           : panel(Text(orderNoticeText(l10n, notice)));
     }
-    final preview = PendingOrder(unit: unit);
+    final preview = PendingOrder(id: id);
     final showsPreview = state.hasPendingOrder;
-    final card = UnitCard(unit: unit);
+    final card = unit == null ? HqCard(hq: hq!) : UnitCard(unit: unit);
     final bar = UnitActionBar(unit: unit, aim: aim);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -69,7 +73,7 @@ class SelectedUnitPanel extends StatelessWidget {
               child: panel(card),
             ),
             const SizedBox(width: 8),
-            panel(bar),
+            if (unit != null || state.actionBar.isNotEmpty) panel(bar),
           ],
         ),
       ],

@@ -17,4 +17,5 @@ IconData actionIcon(UnitAction action) => switch (action) {
   UnitAction.observe => Icons.radar,
   UnitAction.view => Icons.visibility,
   UnitAction.store => Icons.inventory_2,
+  UnitAction.transfer => Icons.swap_horiz,
 };

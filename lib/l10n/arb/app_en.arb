@@ -876,6 +876,14 @@
       }
     }
   },
+  "hqCardYouManage": "You manage the HQ",
+  "@hqCardYouManage": {
+    "description": "On the HQ card: the player manages the HQ and orders it (HQ-09)"
+  },
+  "hqCardOtherManages": "Another player of your team manages the HQ",
+  "@hqCardOtherManages": {
+    "description": "On the HQ card: another player manages the HQ, or nobody yet"
+  },
   "unitsHq": "HQ · HP {hp}/{max} · AP {ap}",
   "@unitsHq": {
     "description": "The HQ of the player's team in the Units tab: hit points and AP",
@@ -888,26 +896,6 @@
   "unitsCentreOnHq": "Centre on the HQ",
   "@unitsCentreOnHq": {
     "description": "Tooltip of the button that centres the view on the HQ"
-  },
-  "unitsMoveHq": "Move the HQ",
-  "@unitsMoveHq": {
-    "description": "Button of the HQ manager that arms the next tap on the ground to move the HQ there"
-  },
-  "unitsMoveHqHelp": "Touch the ground to move the HQ there · press the button again or Esc to cancel",
-  "@unitsMoveHqHelp": {
-    "description": "Shown while the next tap on the ground moves the HQ"
-  },
-  "unitsHealHq": "Heal with the HQ",
-  "@unitsHealHq": {
-    "description": "Button of the HQ manager that arms the next tap on a unit to have the HQ heal it"
-  },
-  "unitsHealHqHelp": "Touch a unit to have the HQ heal it · press the button again or Esc to cancel",
-  "@unitsHealHqHelp": {
-    "description": "Shown while the next tap on a unit has the HQ heal it"
-  },
-  "unitsTransferHq": "Hand over the HQ",
-  "@unitsTransferHq": {
-    "description": "Button of the HQ manager that opens the choice of the section the HQ is handed to"
   },
   "transferHqTitle": "Hand the HQ to a section",
   "@transferHqTitle": {
@@ -928,7 +916,7 @@
       "type": {}
     }
   },
-  "battleActionName": "{action, select, move{Move} fire{Fire} pound{Pound} reload{Reload} capture{Capture} push{Push} build{Build} repair{Repair} heal{Heal} observe{Observe} view{Unit view} store{Store} other{{action}}}",
+  "battleActionName": "{action, select, move{Move} fire{Fire} pound{Pound} reload{Reload} capture{Capture} push{Push} build{Build} repair{Repair} heal{Heal} observe{Observe} view{Unit view} store{Store} transfer{Hand over} other{{action}}}",
   "@battleActionName": {
     "description": "An action of a unit's bar: its name, the tooltip and the accessibility label of its icon (M7 Issue 17)",
     "placeholders": {

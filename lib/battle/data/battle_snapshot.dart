@@ -18,6 +18,7 @@ class BattleSnapshot extends Equatable {
     required this.relics,
     this.section,
     this.recalls = const {},
+    this.hqArrivals = const {},
     this.roster,
     this.team,
     this.sectionId,
@@ -61,9 +62,12 @@ class BattleSnapshot extends Equatable {
   /// COMBAT-27).
   final Roster? roster;
 
-  /// Whether the player manages the HQ of the team, and so moves it (HQ-05,
-  /// HQ-10).
+  /// Whether the player manages the HQ of the team, and so orders it (HQ-05,
+  /// HQ-09).
   final bool managesHq;
+
+  /// When each HQ the section saw start a move arrives, by team (HQ-10).
+  final Map<String, Duration> hqArrivals;
 
   /// The player's team, once signed in.
   final String? team;
@@ -82,6 +86,7 @@ class BattleSnapshot extends Equatable {
     relics,
     section,
     recalls,
+    hqArrivals,
     roster,
     team,
     sectionId,

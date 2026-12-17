@@ -1,5 +1,6 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/widgets/hq_card.dart';
 import 'package:battle_team/battle/widgets/unit_meter.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -13,7 +14,9 @@ import 'package:material_ui/material_ui.dart';
 /// the guild when the player has one, then the selected unit by its name
 /// and type (decisions 260, 261, each with a rename button) with its place
 /// on the map (or whether it is stored, carried or a prisoner), its HP, its AP
-/// and its morale. Folded, it keeps the first line and the unit's type.
+/// and its morale, or the team's HQ when it is the selection (`HqCard`,
+/// HQ-09, decision 263). Folded, it keeps the first line and the unit's
+/// type.
 ///
 /// Holds no rule: it shows what the section's view says, and only of the
 /// section's own unit (decision 237). [panel] puts a child in the view's panel
@@ -60,6 +63,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
     final state = context.watch<BattleCubit>().state;
     final names = context.watch<NamesCubit>().state.names;
     final unit = state.selected;
+    final hq = state.selectedHq;
     final team = state.team;
     final section = state.sectionId;
     final player = widget.playerName;
@@ -70,9 +74,11 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
           : l10n.activeUnitBattleTeam(widget.battleName, team),
       style: const TextStyle(fontWeight: FontWeight.bold),
     );
-    final unitName = unit == null
-        ? l10n.activeUnitNone
-        : unitLabel(l10n, names, unit);
+    final unitName = switch ((unit, hq)) {
+      (final unit?, _) => unitLabel(l10n, names, unit),
+      (null, _?) => l10n.unitTypeName('hq'),
+      (null, null) => l10n.activeUnitNone,
+    };
     return widget.panel(
       Column(
         mainAxisSize: MainAxisSize.min,
@@ -138,7 +144,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
                     unitId: unit.unitId,
                     current: names.unitName(section, unit.unitId),
                   ),
-                if (_centreAt(unit) case final at?)
+                if (_centreAt(unit) ?? _centreAtHq(hq) case final at?)
                   IconButton(
                     tooltip: l10n.unitsCentreOn(unitName),
                     icon: const Icon(Icons.my_location, size: 20),
@@ -149,6 +155,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
               ],
             ),
             if (unit != null) ..._unit(l10n, state, unit),
+            if (hq != null) HqCard(hq: hq, titled: false),
           ],
         ],
       ),
@@ -162,6 +169,10 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
     final place = unit.private?.place;
     return place == null || place == UnitPlace.deployed ? unit.position : null;
   }
+
+  /// Where the centre button looks for the selected HQ.
+  Position? _centreAtHq(HqView? hq) =>
+      widget.onCentre == null ? null : hq?.position;
 
   void _toggle() => setState(() => _open = !_open);
 

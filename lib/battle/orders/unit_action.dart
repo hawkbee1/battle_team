@@ -20,8 +20,9 @@ enum ActionAim {
 }
 
 /// {@template unit_action}
-/// What the player can order the selected own unit to do: the actions of the
-/// bar of its card (M7 Issue 17, the unit, then the action, then the place).
+/// What the player can order the selected own unit, or the team's HQ, to do:
+/// the actions of the bar of its card (M7 Issue 17, the unit, then the
+/// action, then the place).
 /// Pure Dart: its icon is the view's (`actionIcon`), its name the
 /// localization's (`battleActionName`), and whether the unit can do it now is
 /// the pre-check's (`ActionBar`).
@@ -66,7 +67,11 @@ enum UnitAction {
   view(ActionAim.atOnce),
 
   /// Stores the unit, or recalls it (HQ-31, HQ-32).
-  store(ActionAim.atOnce);
+  store(ActionAim.atOnce),
+
+  /// Hands the HQ to another section of the team (HQ-51): the HQ's bar only,
+  /// and the section is picked in a dialog.
+  transfer(ActionAim.atOnce);
 
   new(this.aim);
 

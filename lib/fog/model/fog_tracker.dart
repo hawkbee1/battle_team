@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_pathfinding/battle_pathfinding.dart' show CellRef;
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_rules/battle_rules.dart' show HqSettings;
 import 'package:battle_team/battle/data/unit_bodies.dart';
 import 'package:battle_team/fog/model/fog_model.dart';
 import 'package:logging/logging.dart';
@@ -45,13 +46,16 @@ enum _Layer {
 /// cross, of the units within reach of it; a message of the host that
 /// changes none of them costs next to nothing.
 ///
+/// The team's HQ lights the ground too while the section manages it: from
+/// the top of its hit volume, `hq.sight_m` far ([hq]; HQ-52, Q-HQ-18).
+///
 /// Nothing of any other unit feeds it (decision 237): a unit without private
 /// state, a hit the section did not see, an enemy that left sight are not its
 /// inputs, so they leave no mark. The grid is view state; it logs nothing.
 /// {@endtemplate}
 final class FogTracker {
   /// {@macro fog_tracker}
-  new({required GroundSight sight, required this.bodies})
+  new({required GroundSight sight, required this.bodies, required this.hq})
     : _base = sight,
       _sight = sight,
       _model = FogModel.dark(
@@ -63,6 +67,12 @@ final class FogTracker {
 
   /// The unit types' bodies, which their eyes are placed by.
   final UnitBodies bodies;
+
+  /// The HQ's numbers: its sight and the height of its eyes (HQ-52).
+  final HqSettings hq;
+
+  // The key of the HQ's sight among the units' (no unit ID is empty).
+  static const _hqKey = '';
 
   static final _log = Logger('battle_team.FogTracker');
 
@@ -85,7 +95,8 @@ final class FogTracker {
   /// What the section knows of the ground now.
   FogModel get model => _model;
 
-  /// Brings the model to the section's [units] in [weather] with the delta
+  /// Brings the model to the section's [units] and its team's [managedHq],
+  /// given only while the section manages it, in [weather] with the delta
   /// layer [world] (at [worldVersion]); gives the new model when the ground
   /// in sight changed, null otherwise. Before the host's whole view there is
   /// no weather and nothing to compute.
@@ -94,6 +105,7 @@ final class FogTracker {
     required String? weather,
     required List<BattleEvent> world,
     required int worldVersion,
+    HqView? managedHq,
   }) {
     if (weather == null) return null;
     final layer = worldVersion == _worldVersion ? _Layer.same : _follow(world);
@@ -101,11 +113,14 @@ final class FogTracker {
     // The cells whose count of sights started or stopped at 0.
     final touched = <int>[];
     final present = <String>{};
-    for (final unit in units) {
-      final sight = _sightOf(unit, weather);
+    final sights = [
+      for (final unit in units) (unit.unitId, _sightOf(unit, weather)),
+      if (managedHq != null) (_hqKey, _hqSightOf(managedHq, weather)),
+    ];
+    for (final (id, sight) in sights) {
       if (sight == null) continue;
-      present.add(unit.unitId);
-      final cached = _cache[unit.unitId];
+      present.add(id);
+      final cached = _cache[id];
       final List<int> seen;
       if (cached == null || cached.$1 != sight || layer == _Layer.replayed) {
         seen = _seen(sight);
@@ -117,7 +132,7 @@ final class FogTracker {
       }
       if (cached != null) _count(cached.$2, -1, touched);
       _count(seen, 1, touched);
-      _cache[unit.unitId] = (sight, seen);
+      _cache[id] = (sight, seen);
     }
     _cache.removeWhere((id, cached) {
       if (present.contains(id)) return false;
@@ -192,6 +207,21 @@ final class FogTracker {
       _sightsOn[cell] = was + by;
       if (was == 0 || was + by == 0) touched.add(cell);
     }
+  }
+
+  /// The sight of the team's HQ [view], which the section manages (HQ-52).
+  _Sight? _hqSightOf(HqView view, String weather) {
+    final cell = _sight.cellAt(view.position);
+    if (cell == null) return null;
+    return (
+      x: cell.x,
+      y: cell.y,
+      surface: cell.surface,
+      flying: false,
+      eyesM: hq.hitBox.height,
+      rangeM: hq.sightM,
+      weather: weather,
+    );
   }
 
   /// The sight of [unit] if it is one of the section's own on the field: only

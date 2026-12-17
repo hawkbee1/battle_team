@@ -22,6 +22,7 @@ void main() {
         expect(check.storage.recallS, 21600);
         expect(check.storage.deployAp, 10);
         expect(check.storage.deployBlockRadiusM, 20);
+        expect(check.hq.sightM, 30);
         expect(check, isA<OrderPreCheck>());
       },
     );

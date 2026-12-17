@@ -85,6 +85,7 @@ class SceneBattleWorld implements BattleWorld {
 
   final _units = <String, _Unit>{};
   final _hqs = <String, (Node, String?)>{};
+  final _hqGlides = <String, Glide>{};
   final _relics = <String, (Node, String?)>{};
   final _shots = LiveShots();
   final _shotNodes = <LiveShot, _ShotNode>{};
@@ -160,6 +161,7 @@ class SceneBattleWorld implements BattleWorld {
   void show({
     required Iterable<UnitView> units,
     required Iterable<HqView> hqs,
+    required Map<String, Duration> hqArrivals,
     required Iterable<RelicView> relics,
     required String? selected,
     required String? target,
@@ -215,6 +217,19 @@ class SceneBattleWorld implements BattleWorld {
     _place(_hqs, {
       for (final hq in hqs) hq.team: (hq.position, hq.team),
     }, (team) => _hq(teamColor(team)));
+    // The host puts a moving HQ where it goes at once (decision 236): it is
+    // drawn gliding there by its arrival, straight, as a unit is.
+    _hqGlides.removeWhere((team, _) => !_hqs.containsKey(team));
+    for (final hq in hqs) {
+      final to = _onGround(hq.position);
+      final glide = _hqGlides[hq.team] ??= Glide(to);
+      if (glide.to == to) continue;
+      final until = hqArrivals[hq.team];
+      final seconds = until != null && battleTime != null
+          ? math.max(0, (until - battleTime).inMilliseconds / 1000)
+          : 0.5;
+      glide.retarget([to, to], now: _clock, seconds: seconds.toDouble());
+    }
     _place(_relics, {
       for (final relic in relics) relic.relicId: (relic.position, relic.owner),
     }, (owner) => _pillar(teamColor(owner)));
@@ -428,6 +443,9 @@ class SceneBattleWorld implements BattleWorld {
         // The body the eye is inside would fill the view: it is not drawn.
         insideEye: id == _insideUnit,
       );
+    }
+    for (final MapEntry(key: team, value: glide) in _hqGlides.entries) {
+      _hqs[team]!.$1.localTransform = Matrix4.translation(glide.at(_clock));
     }
     _placeMark(_selectedMark, _selected);
     _placeMark(_targetMark, _target);

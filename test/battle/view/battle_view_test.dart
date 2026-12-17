@@ -75,7 +75,12 @@ class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit {
           for (final unit in given.sectionUnits) unit.unitId: ap,
       },
       hqAp: () => given.ownHq?.ap == null ? null : ap,
-      actionBar: given.selected == null ? const [] : slots,
+      // The HQ's bar is the state's own.
+      actionBar: given.selectedHq != null
+          ? given.actionBar
+          : given.selected == null
+          ? const []
+          : slots,
       storePlan: () => storePlan,
     );
   }
@@ -197,8 +202,6 @@ void main() {
       when(() => cubit.moveSelectedTo(any())).thenAnswer((_) async {});
       when(() => cubit.previewMoveTo(any())).thenAnswer((_) async {});
       when(() => cubit.confirmMove()).thenAnswer((_) async {});
-      when(() => cubit.moveHqTo(any())).thenAnswer((_) async {});
-      when(() => cubit.healWithHq(any())).thenAnswer((_) async {});
       when(() => cubit.transferHq(any())).thenAnswer((_) async {});
       // The weapon panel of M7.5 asks the cubit what the buttons may do; these
       // tests are about the view, so nothing may fire.
@@ -1078,8 +1081,8 @@ void main() {
         await tester.tap(find.byTooltip('Centre on the HQ'));
         await tester.pump();
 
-        // Centring on the HQ selects no unit.
-        verifyNever(() => cubit.select(any()));
+        // Centring on the HQ selects it, as a unit's button does.
+        verify(() => cubit.select('hq-blue')).called(1);
       });
 
       testWidgets('HQ-10 shows the AP of an HQ it has none of as a dash', (
@@ -1102,57 +1105,7 @@ void main() {
         expect(find.text('HQ · HP 900/1000 · AP –'), findsOneWidget);
       });
 
-      testWidgets('HQ-10 only the manager has the button that moves it', (
-        tester,
-      ) async {
-        when(() => cubit.state).thenReturn(withHq);
-        await pump(tester);
-        expect(find.text('Move the HQ'), findsNothing);
-
-        await show(tester, withHq.copyWith(managesHq: true));
-        expect(find.text('Move the HQ'), findsOneWidget);
-
-        await tester.tap(find.text('Move the HQ'));
-        verify(() => cubit.toggleHqMove()).called(1);
-      });
-
-      testWidgets('HQ-10 says what the next tap does while the move is '
-          'armed, and the tap sends it', (tester) async {
-        when(() => cubit.state)
-            .thenReturn(withHq.copyWith(managesHq: true, hqMove: true));
-        await pump(tester);
-        expect(
-          find.textContaining('Touch the ground to move the HQ'),
-          findsOne,
-        );
-
-        await tester.tapAt(const Offset(300, 500));
-
-        final to =
-            verify(() => cubit.moveHqTo(captureAny())).captured.single
-                as Position;
-        expect(to.y, greaterThan(blueCommander.position!.y));
-        verifyNever(() => cubit.previewMoveTo(any()));
-      });
-
-      testWidgets('HQ-10 Escape gives up the move of the HQ before it clears '
-          'the selection', (tester) async {
-        when(() => cubit.state).thenReturn(
-          withHq.copyWith(
-            managesHq: true,
-            hqMove: true,
-            selectedId: () => 'c-1',
-          ),
-        );
-        await pump(tester);
-
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-
-        // The cubit gives up what is under way, one step at a time.
-        verify(cubit.escape).called(1);
-        verifyNever(() => cubit.select(any()));
-      });
-      group('HQ-50 HQ-51 the HQ manager heals and hands over', () {
+      group('HQ-09 decision 263 selected like a unit', () {
         const ally = UnitView(
           unitId: 'a-1',
           unitType: 'soldier',
@@ -1162,95 +1115,159 @@ void main() {
           maxHp: 100,
           position: Position(50500, 6000, 3000),
         );
-        final managed = withHq.copyWith(managesHq: true);
+        final selected = withHq.copyWith(selectedId: () => 'hq-blue');
+        final managed = selected.copyWith(
+          managesHq: true,
+          actionBar: const [
+            ActionSlot(UnitAction.move),
+            ActionSlot(UnitAction.heal),
+            ActionSlot(UnitAction.transfer),
+          ],
+        );
 
-        testWidgets('the buttons that heal and hand over are the '
-            "manager's only", (tester) async {
+        /// Where the HQ [at] shows, with the camera the view starts with.
+        Offset hqOnScreen(WidgetTester tester, Position at) {
+          final camera = TopDownCamera(
+            target: world.drawn['c-1']!,
+            distance: 120,
+          );
+          final base = worldOf(at)
+            ..y = world.surface.heightAt(worldOf(at).x, worldOf(at).z);
+          return camera
+              .view(tester.getSize(find.byType(BattleView)))
+              .project(base + Vector3(0, 5, 0))!;
+        }
+
+        testWidgets('a tap on its row selects it', (tester) async {
           when(() => cubit.state).thenReturn(withHq);
           await pump(tester);
 
-          expect(find.text(tester.l10n.unitsHealHq), findsNothing);
-          expect(find.text(tester.l10n.unitsTransferHq), findsNothing);
+          await tester.tap(find.text('HQ · HP 900/1000 · AP 30.0'));
 
-          await show(tester, managed);
-
-          expect(find.text(tester.l10n.unitsHealHq), findsOneWidget);
-          expect(find.text(tester.l10n.unitsTransferHq), findsOneWidget);
+          verify(() => cubit.select('hq-blue')).called(1);
         });
 
-        testWidgets('the Heal button arms the heal', (tester) async {
+        testWidgets('a tap on the own HQ in the world selects it; decision '
+            '237 an enemy HQ is not selected', (tester) async {
+          const away = Position(50500, 9500, 3000);
+          const enemyAt = Position(46500, 5500, 3000);
+          when(() => cubit.state).thenReturn(
+            _playing.copyWith(
+              hqs: [
+                const HqView(
+                  team: 'blue',
+                  position: away,
+                  hp: 900,
+                  maxHp: 1000,
+                ),
+                const HqView(
+                  team: 'red',
+                  position: enemyAt,
+                  hp: 900,
+                  maxHp: 1000,
+                ),
+              ],
+            ),
+          );
+          await pump(tester);
+
+          await tester.tapAt(hqOnScreen(tester, away));
+          verify(() => cubit.select('hq-blue')).called(1);
+
+          await tester.tapAt(hqOnScreen(tester, enemyAt));
+          verifyNever(() => cubit.select('hq-red'));
+        });
+
+        testWidgets('its manager sees its card and its bar; the bar chooses '
+            'the action', (tester) async {
           when(() => cubit.state).thenReturn(managed);
           await pump(tester);
 
-          await tester.tap(find.text(tester.l10n.unitsHealHq));
+          expect(find.text(tester.l10n.hqCardYouManage), findsOneWidget);
+          expect(find.text('HP 900 / 1000'), findsOneWidget);
+          expect(
+            find.byTooltip(tester.l10n.battleActionName('transfer')),
+            findsOneWidget,
+          );
 
-          verify(() => cubit.toggleHqHeal()).called(1);
+          await tester.tap(
+            find.byTooltip(tester.l10n.battleActionName('move')),
+          );
+          verify(() => cubit.chooseAction(UnitAction.move)).called(1);
         });
 
-        testWidgets('says what the next tap does while the heal is armed', (
+        testWidgets('another player of the team sees its card and no bar', (
           tester,
         ) async {
-          when(() => cubit.state).thenReturn(managed.copyWith(hqHeal: true));
+          when(() => cubit.state).thenReturn(selected);
           await pump(tester);
 
-          expect(find.text(tester.l10n.unitsHealHqHelp), findsOneWidget);
+          expect(find.text(tester.l10n.hqCardOtherManages), findsOneWidget);
+          expect(
+            find.byTooltip(tester.l10n.battleActionName('move')),
+            findsNothing,
+          );
         });
 
-        testWidgets('a tap on a unit while it is armed has the HQ heal it', (
+        testWidgets('HQ-50 aiming Heal, a tap on a unit aims at it', (
           tester,
         ) async {
-          when(() => cubit.state).thenReturn(managed.copyWith(hqHeal: true));
+          when(() => cubit.state)
+              .thenReturn(managed.copyWith(aiming: () => UnitAction.heal));
           await pump(tester);
 
           await tester.tapAt(onScreen(tester, 'c-1'));
 
-          verify(() => cubit.healWithHq('c-1')).called(1);
+          final point =
+              verify(() => cubit.aimAt(captureAny())).captured.single
+                  as AimPoint;
+          expect(point.unitId, 'c-1');
           verifyNever(() => cubit.select(any()));
         });
 
-        testWidgets('a tap on an enemy while it is armed goes to the host '
-            'too, which refuses it', (tester) async {
-          when(() => cubit.state).thenReturn(managed.copyWith(hqHeal: true));
+        testWidgets('HQ-10 aiming Move, a tap on the ground aims at the '
+            'place', (tester) async {
+          when(() => cubit.state)
+              .thenReturn(managed.copyWith(aiming: () => UnitAction.move));
           await pump(tester);
 
-          await tester.tapAt(onScreen(tester, 'r-1'));
+          await tester.tapAt(const Offset(300, 200));
 
-          verify(() => cubit.healWithHq('r-1')).called(1);
+          final point =
+              verify(() => cubit.aimAt(captureAny())).captured.single
+                  as AimPoint;
+          expect(point.place, isNotNull);
+          verifyNever(() => cubit.previewMoveTo(any()));
         });
 
-        testWidgets('a tap on the ground while it is armed sends nothing', (
-          tester,
-        ) async {
-          when(() => cubit.state).thenReturn(managed.copyWith(hqHeal: true));
-          await pump(tester);
-
-          await tester.tapAt(const Offset(300, 500));
-
-          verifyNever(() => cubit.healWithHq(any()));
-          verifyNever(() => cubit.moveHqTo(any()));
-        });
-
-        testWidgets('the Hand over button hands the HQ to the section the '
-            'manager picks, shown by its name', (tester) async {
+        testWidgets('HQ-51 Hand over hands the HQ to the section the manager '
+            'picks, shown by its name', (tester) async {
           when(() => cubit.state).thenReturn(
             managed.copyWith(units: {..._playing.units, 'a-1': ally}),
           );
           when(() => cubit.isClosed).thenReturn(false);
           await pump(tester);
 
-          await tester.tap(find.text(tester.l10n.unitsTransferHq));
+          await tester.tap(
+            find.byTooltip(tester.l10n.battleActionName('transfer')),
+          );
           await tester.pumpAndSettle();
           await tester.tap(find.text(drawnSectionName('s-ally')));
           await tester.pumpAndSettle();
 
           verify(() => cubit.transferHq('s-ally')).called(1);
+          verifyNever(() => cubit.chooseAction(any()));
         });
 
-        testWidgets('closing the dialog hands over nothing', (tester) async {
+        testWidgets('HQ-51 closing the dialog hands over nothing', (
+          tester,
+        ) async {
           when(() => cubit.state).thenReturn(managed);
           await pump(tester);
 
-          await tester.tap(find.text(tester.l10n.unitsTransferHq));
+          await tester.tap(
+            find.byTooltip(tester.l10n.battleActionName('transfer')),
+          );
           await tester.pumpAndSettle();
           await tester.tapAt(Offset.zero);
           await tester.pumpAndSettle();
@@ -1258,15 +1275,17 @@ void main() {
           verifyNever(() => cubit.transferHq(any()));
         });
 
-        testWidgets('a battle that closed while the dialog was open hands '
-            'over nothing', (tester) async {
+        testWidgets('HQ-51 a battle that closed while the dialog was open '
+            'hands over nothing', (tester) async {
           when(() => cubit.state).thenReturn(
             managed.copyWith(units: {..._playing.units, 'a-1': ally}),
           );
           when(() => cubit.isClosed).thenReturn(true);
           await pump(tester);
 
-          await tester.tap(find.text(tester.l10n.unitsTransferHq));
+          await tester.tap(
+            find.byTooltip(tester.l10n.battleActionName('transfer')),
+          );
           await tester.pumpAndSettle();
           await tester.tap(find.text(drawnSectionName('s-ally')));
           await tester.pumpAndSettle();

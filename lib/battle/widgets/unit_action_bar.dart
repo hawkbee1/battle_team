@@ -6,6 +6,7 @@ import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/orders/action_bar.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/action_icons.dart';
+import 'package:battle_team/battle/widgets/transfer_hq_dialog.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
@@ -14,32 +15,29 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template unit_action_bar}
-/// The bar of the selected own unit's actions (M7 Issue 17): its own actions
-/// only (`ActionBar`), each one icon with its name as a tooltip and as an
-/// accessibility label. An action the unit's AP or state cannot pay for is
-/// off, greyed, and its tooltip and label say why (decision 245, the host's
-/// own refusal codes). The one being aimed is pressed. Every icon is a
-/// button: reachable by keyboard and by screen reader.
+/// The bar of the selected own unit's actions (M7 Issue 17), or of the team's
+/// HQ when it is the selection ([unit] null; HQ-09, decision 263, its
+/// manager's only): its own actions only (`ActionBar`), each one icon with
+/// its name as a tooltip and as an accessibility label. An action the AP or
+/// the state cannot pay for is off, greyed, and its tooltip and label say why
+/// (decision 245, the host's own refusal codes). The one being aimed is
+/// pressed. Every icon is a button: reachable by keyboard and by screen
+/// reader.
 ///
 /// From a unit's eyes ([aim] is given) Fire shoots along the reticle
 /// (COMBAT-14); otherwise choosing an action puts the map in its aiming mode
 /// (`BattleCubit.chooseAction`). Storing is `StorageCubit`'s, once confirmed
-/// (`confirmStorageOrder`). Holds no rule:
-/// the cubits and `battle_client` answer. [wrap] lays the icons out in rows,
-/// for a phone's menu, which [onChosen] closes.
+/// (`confirmStorageOrder`); handing the HQ over picks a section first
+/// (`transferHq`). Holds no rule: the cubits and `battle_client` answer.
+/// [wrap] lays the icons out in rows, for a phone's menu, which [onChosen]
+/// closes.
 /// {@endtemplate}
 class UnitActionBar extends StatelessWidget {
   /// {@macro unit_action_bar}
-  const new({
-    required this.unit,
-    this.aim,
-    this.wrap = false,
-    this.onChosen,
-    super.key,
-  });
+  const new({this.unit, this.aim, this.wrap = false, this.onChosen, super.key});
 
-  /// The selected unit, one of the section's.
-  final UnitView unit;
+  /// The selected unit, one of the section's; null for the team's HQ.
+  final UnitView? unit;
 
   /// The direction the eyes look along, from first person; null from above.
   final Direction Function()? aim;
@@ -75,9 +73,14 @@ class UnitActionBar extends StatelessWidget {
         ];
         return Semantics(
           container: true,
-          label: l10n.battleActionBar(
-            unitLabel(l10n, context.watch<NamesCubit>().state.names, unit),
-          ),
+          label: l10n.battleActionBar(switch (unit) {
+            final unit? => unitLabel(
+              l10n,
+              context.watch<NamesCubit>().state.names,
+              unit,
+            ),
+            null => l10n.unitTypeName('hq'),
+          }),
           child: wrap
               ? Wrap(alignment: WrapAlignment.center, children: buttons)
               : Row(mainAxisSize: MainAxisSize.min, children: buttons),
@@ -90,8 +93,10 @@ class UnitActionBar extends StatelessWidget {
     switch (action) {
       case UnitAction.store:
         unawaited(
-          confirmStorageOrder(context, order: StorageOrder.store, unit: unit),
+          confirmStorageOrder(context, order: StorageOrder.store, unit: unit!),
         );
+      case UnitAction.transfer:
+        unawaited(transferHq(context));
       case UnitAction.fire when aim != null:
         unawaited(context.read<BattleCubit>().fireAimed(aim!()));
       case _:

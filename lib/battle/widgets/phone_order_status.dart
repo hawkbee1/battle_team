@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 /// {@template phone_order_status}
 /// What a phone shows of the orders next to the action button, only while
 /// there is something: the move or the order to confirm (`PendingOrder`), and
-/// the host's answer to the last order of the selected unit (or, with no
-/// unit selected, to the last that was not a unit's, the HQ's move). Nothing
+/// the host's answer to the last order of the selection, a unit or the
+/// team's HQ (or, with nothing selected, to the last order). Nothing
 /// otherwise. [panel] puts a child in the view's panel look.
 /// {@endtemplate}
 class PhoneOrderStatus extends StatelessWidget {
@@ -22,17 +22,19 @@ class PhoneOrderStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BattleCubit>().state;
-    final unit = state.selected;
+    final id = state.selected?.unitId ?? state.selectedHq?.team;
+    final selected = id == null ? null : state.selectedId;
     final notice = state.notice;
     final answered =
-        notice != null && (unit == null || notice.unitId == unit.unitId);
+        notice != null && (selected == null || notice.unitId == selected);
     if (!answered && !state.hasPendingOrder) return const SizedBox.shrink();
     return panel(
       Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (unit != null && state.hasPendingOrder) PendingOrder(unit: unit),
+          if (selected != null && state.hasPendingOrder)
+            PendingOrder(id: selected),
           if (answered) Text(orderNoticeText(context.l10n, notice)),
         ],
       ),
