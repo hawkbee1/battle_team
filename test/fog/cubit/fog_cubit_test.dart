@@ -79,8 +79,8 @@ void main() {
       expect(cubit.state.revision, 1);
     });
 
-    test("HQ-52 Q-HQ-18 the team's HQ lights the ground while the section "
-        'manages it, and no other HQ does', () {
+    test("HQ-52 decision 264 the team's HQ lights the ground whoever manages "
+        'it, and no other HQ does', () {
       BattleSnapshot withHqs({required bool manages}) => BattleSnapshot(
         units: const {},
         hqs: [
@@ -104,13 +104,12 @@ void main() {
         managesHq: manages,
       );
 
-      snapshots.add(withHqs(manages: false));
-      expect(cubit.state.model.isLit(10, 5), isFalse);
-
-      snapshots.add(withHqs(manages: true));
-      expect(cubit.state.model.isLit(10, 5), isTrue);
-      expect(cubit.state.model.isLit(13, 5), isTrue);
-      expect(cubit.state.model.isLit(20, 15), isFalse);
+      for (final manages in [false, true]) {
+        snapshots.add(withHqs(manages: manages));
+        expect(cubit.state.model.isLit(10, 5), isTrue);
+        expect(cubit.state.model.isLit(13, 5), isTrue);
+        expect(cubit.state.model.isLit(20, 15), isFalse);
+      }
     });
 
     test('M7.9 says nothing while the ground in sight stays the same (frame '

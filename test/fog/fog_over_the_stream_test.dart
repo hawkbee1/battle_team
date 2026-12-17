@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_rules/battle_rules.dart' as rules;
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/fog/model/fog_model.dart';
@@ -13,10 +15,9 @@ import '../helpers/real_cubit.dart';
 
 const _cell = 10.0;
 
-/// Whether the cell ([x], [y]) is within [metres] of [unit]: the centres of
+/// Whether the cell ([x], [y]) is within [metres] of [from]: the centres of
 /// the two cells.
-bool _within(UnitView unit, int x, int y, double metres) {
-  final from = unit.position!;
+bool _within(Position from, int x, int y, double metres) {
   final dx = (x + 0.5) * _cell - ((from.x / _cell).floor() + 0.5) * _cell;
   final dy = (y + 0.5) * _cell - ((from.y / _cell).floor() + 0.5) * _cell;
   return math.sqrt(dx * dx + dy * dy) <= metres;
@@ -45,6 +46,9 @@ Future<({BattleCubit battle, FogCubit fog, Map<String, int> held})> _play(
   final battle = realCubit(host);
   final fog = realFogCubit(battle, tracker: tracker);
   final held = {'snapshots': 0, 'others': 0, 'lit': 0, 'outside': 0};
+  final hqSightM = rules.BattleSettings.parse(
+    File('plan/data/battle.yaml').readAsStringSync(),
+  ).hq.sightM;
   final spy = repositoryOf(battle).snapshots.listen((snapshot) {
     final model = fog.state.model;
     final weather = snapshot.weather;
@@ -71,16 +75,27 @@ Future<({BattleCubit battle, FogCubit fog, Map<String, int> held})> _play(
         held['lit'] = held['lit']! + 1;
         expect(
           own.any(
-            (unit) => _within(
-              unit,
-              x,
-              y,
-              unit.private!.sightRangeM * terrain.weather[weather]! +
-                  (tracker != null || unit.flying ? bonus : 0),
-            ),
-          ),
+                (unit) => _within(
+                  unit.position!,
+                  x,
+                  y,
+                  unit.private!.sightRangeM * terrain.weather[weather]! +
+                      (tracker != null || unit.flying ? bonus : 0),
+                ),
+              ) ||
+              // The team's HQ lights ground too (HQ-52, decision 264).
+              snapshot.hqs.any(
+                (hq) =>
+                    hq.team == snapshot.team &&
+                    _within(
+                      hq.position,
+                      x,
+                      y,
+                      hqSightM * terrain.weather[weather]! + bonus,
+                    ),
+              ),
           isTrue,
-          reason: 'a cell lit away from every own unit',
+          reason: 'a cell lit away from every own unit and the HQ',
         );
       }
     }

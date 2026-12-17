@@ -46,8 +46,8 @@ enum _Layer {
 /// cross, of the units within reach of it; a message of the host that
 /// changes none of them costs next to nothing.
 ///
-/// The team's HQ lights the ground too while the section manages it: from
-/// the top of its hit volume, `hq.sight_m` far ([hq]; HQ-52, Q-HQ-18).
+/// The team's HQ lights the ground too, whoever manages it: from the top of
+/// its hit volume, `hq.sight_m` far ([hq]; HQ-52, decision 264).
 ///
 /// Nothing of any other unit feeds it (decision 237): a unit without private
 /// state, a hit the section did not see, an enemy that left sight are not its
@@ -95,17 +95,16 @@ final class FogTracker {
   /// What the section knows of the ground now.
   FogModel get model => _model;
 
-  /// Brings the model to the section's [units] and its team's [managedHq],
-  /// given only while the section manages it, in [weather] with the delta
-  /// layer [world] (at [worldVersion]); gives the new model when the ground
-  /// in sight changed, null otherwise. Before the host's whole view there is
-  /// no weather and nothing to compute.
+  /// Brings the model to the section's [units] and its team's [teamHq] in
+  /// [weather] with the delta layer [world] (at [worldVersion]); gives the
+  /// new model when the ground in sight changed, null otherwise. Before the
+  /// host's whole view there is no weather and nothing to compute.
   FogModel? update({
     required Iterable<UnitView> units,
     required String? weather,
     required List<BattleEvent> world,
     required int worldVersion,
-    HqView? managedHq,
+    HqView? teamHq,
   }) {
     if (weather == null) return null;
     final layer = worldVersion == _worldVersion ? _Layer.same : _follow(world);
@@ -115,7 +114,7 @@ final class FogTracker {
     final present = <String>{};
     final sights = [
       for (final unit in units) (unit.unitId, _sightOf(unit, weather)),
-      if (managedHq != null) (_hqKey, _hqSightOf(managedHq, weather)),
+      if (teamHq != null) (_hqKey, _hqSightOf(teamHq, weather)),
     ];
     for (final (id, sight) in sights) {
       if (sight == null) continue;
@@ -209,7 +208,7 @@ final class FogTracker {
     }
   }
 
-  /// The sight of the team's HQ [view], which the section manages (HQ-52).
+  /// The sight of the team's HQ [view] (HQ-52, decision 264).
   _Sight? _hqSightOf(HqView view, String weather) {
     final cell = _sight.cellAt(view.position);
     if (cell == null) return null;

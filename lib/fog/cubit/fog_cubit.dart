@@ -17,7 +17,7 @@ part 'fog_state.dart';
 ///
 /// A cubit of its own, on the same [repository] as the `BattleCubit`: the two
 /// read the same snapshots and share nothing else. It reads the section's own
-/// units, its team's HQ while it manages it (HQ-52), the weather and the
+/// units, its team's HQ (HQ-52, decision 264), the weather and the
 /// delta layer, which every section knows (MAP-49), and computes no rule
 /// (decision 3): the host decides what a unit sees, this only shows it.
 ///
@@ -52,9 +52,7 @@ class FogCubit extends Cubit<FogState> {
       weather: snapshot.weather,
       world: snapshot.world,
       worldVersion: snapshot.worldVersion,
-      managedHq: snapshot.managesHq
-          ? snapshot.hqs.where((hq) => hq.team == snapshot.team).firstOrNull
-          : null,
+      teamHq: snapshot.hqs.where((hq) => hq.team == snapshot.team).firstOrNull,
     );
     if (model != null) {
       emit(FogState(model: model, revision: state.revision + 1));

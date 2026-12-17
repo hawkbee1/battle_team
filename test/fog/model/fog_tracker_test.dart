@@ -96,7 +96,7 @@ void main() {
       expect(tracker.model, same(fog));
     });
 
-    group('HQ-52 Q-HQ-18 the HQ the section manages', () {
+    group("HQ-52 decision 264 the team's HQ", () {
       HqView hq({double x = 5}) => HqView(
         team: 'blue',
         position: Position.metres(x, 5, 0),
@@ -105,7 +105,7 @@ void main() {
       );
 
       test('lights the cells within hq.sight_m, and nothing once it is '
-          'no longer given', () {
+          'gone', () {
         final tracker = testTracker(sight: testSight(map: _row('gggggggggg')));
 
         final fog = tracker.update(
@@ -113,7 +113,7 @@ void main() {
           weather: 'clear',
           world: const [],
           worldVersion: 0,
-          managedHq: hq(),
+          teamHq: hq(),
         )!;
         expect(_litColumns(fog), {0, 1, 2, 3});
 
@@ -131,7 +131,7 @@ void main() {
             weather: 'clear',
             world: const [],
             worldVersion: 0,
-            managedHq: hq(x: -500),
+            teamHq: hq(x: -500),
           ),
           isNull,
         );
