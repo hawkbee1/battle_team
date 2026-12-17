@@ -141,6 +141,18 @@ void main() {
         );
         expect(
           en.action(
+            const LogLine(at: Duration.zero, action: LogAction('hq_heal')),
+          ),
+          'Heal with the HQ',
+        );
+        expect(
+          fr.action(
+            const LogLine(at: Duration.zero, action: LogAction('transfer_hq')),
+          ),
+          'Confier le QG à une section',
+        );
+        expect(
+          en.action(
             const LogLine(at: Duration.zero, action: LogAction('new_order')),
           ),
           'new_order',

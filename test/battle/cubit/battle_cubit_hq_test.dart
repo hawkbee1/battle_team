@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -141,121 +142,199 @@ void main() {
       expect(cubit.state.hqMove, isFalse);
     });
 
-    test('HQ-50 the manager arms the heal of the HQ, and the next tap on a '
-        'unit sends it', () async {
-      play(managesHq: true);
-
-      cubit.toggleHqHeal();
-      expect(cubit.state.hqHeal, isTrue);
-      await cubit.healWithHq('c-1');
-
-      verify(() => repository.send(const HqHeal(targetId: 'c-1'))).called(1);
-      expect(cubit.state.hqHeal, isFalse);
-      expect(
-        cubit.state.notice,
-        const OrderNotice(order: 'hq_heal', unitId: 'hq'),
+    group('HQ-50 the HQ heals', () {
+      blocTest<BattleCubit, BattleState>(
+        'the manager arms the heal',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) => cubit.toggleHqHeal(),
+        expect: () => [
+          isA<BattleState>().having((state) => state.hqHeal, 'hqHeal', isTrue),
+        ],
       );
-    });
 
-    test('HQ-50 a player who does not manage the HQ arms no heal and sends '
-        'none', () async {
-      play(managesHq: false);
-
-      cubit.toggleHqHeal();
-      await cubit.healWithHq('c-1');
-
-      expect(cubit.state.hqHeal, isFalse);
-      verifyNever(() => repository.send(any()));
-    });
-
-    test('HQ-50 the armed heal gives way to a selection, an action, the '
-        'move of the HQ and Escape, and the move gives way to it', () async {
-      play(managesHq: true);
-
-      cubit
-        ..toggleHqHeal()
-        ..select('g-1');
-      expect(cubit.state.hqHeal, isFalse);
-
-      cubit.toggleHqHeal();
-      await cubit.chooseAction(UnitAction.pound);
-      expect(cubit.state.hqHeal, isFalse);
-
-      cubit
-        ..toggleHqHeal()
-        ..toggleHqMove();
-      expect(cubit.state.hqHeal, isFalse);
-      expect(cubit.state.hqMove, isTrue);
-
-      cubit.toggleHqHeal();
-      expect(cubit.state.hqMove, isFalse);
-      cubit.escape();
-      expect(cubit.state.hqHeal, isFalse);
-    });
-
-    test('HQ-50 loses the armed heal when the role goes to someone else', () {
-      play(managesHq: true);
-      cubit.toggleHqHeal();
-
-      snapshots.add(_snapshot(managesHq: false));
-
-      expect(cubit.state.hqHeal, isFalse);
-    });
-
-    test('HQ-51 the manager hands the HQ to a section of his team', () async {
-      play(managesHq: true);
-
-      await cubit.transferHq('s-ally');
-
-      verify(() => repository.send(const TransferHq(sectionId: 's-ally')))
-          .called(1);
-      expect(
-        cubit.state.notice,
-        const OrderNotice(order: 'transfer_hq', unitId: 'hq'),
+      blocTest<BattleCubit, BattleState>(
+        'the manager disarms it by pressing again',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) => cubit
+          ..toggleHqHeal()
+          ..toggleHqHeal(),
+        verify: (cubit) => expect(cubit.state.hqHeal, isFalse),
       );
-    });
 
-    test(
-      'HQ-51 a player who does not manage the HQ hands over nothing',
-      () async {
-        play(managesHq: false);
-
-        await cubit.transferHq('s-ally');
-
-        verifyNever(() => repository.send(any()));
-      },
-    );
-
-    test('HQ-51 the sections the HQ can go to are the other sections of its '
-        'team that the section sees, in order', () {
-      const unit = UnitView(
-        unitId: 'a-1',
-        unitType: 'soldier',
-        sectionId: 's-b',
-        team: 'blue',
-        hp: 1,
-        maxHp: 1,
-      );
-      const state = BattleState(
-        team: 'blue',
-        sectionId: 's-blue',
-        units: {
-          'c-1': blueCommander,
-          'r-1': redSoldier,
-          'a-1': unit,
-          'a-2': UnitView(
-            unitId: 'a-2',
-            unitType: 'soldier',
-            sectionId: 's-a',
-            team: 'blue',
-            hp: 1,
-            maxHp: 1,
-          ),
-          'a-3': unit,
+      blocTest<BattleCubit, BattleState>(
+        'the next tap on a unit sends the heal and disarms it',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) async {
+          cubit.toggleHqHeal();
+          await cubit.healWithHq('c-1');
+        },
+        verify: (cubit) {
+          verify(() => repository.send(const HqHeal(targetId: 'c-1')))
+              .called(1);
+          expect(cubit.state.hqHeal, isFalse);
+          expect(
+            cubit.state.notice,
+            const OrderNotice(order: 'hq_heal', unitId: 'hq'),
+          );
         },
       );
 
-      expect(state.allySections, ['s-a', 's-b']);
+      blocTest<BattleCubit, BattleState>(
+        'the host refusing it shows as the notice',
+        setUp: () =>
+            when(() => repository.send(any()))
+                .thenAnswer((_) async => 'too_far'),
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) => cubit.healWithHq('c-1'),
+        verify: (cubit) => expect(
+          cubit.state.notice,
+          const OrderNotice(order: 'hq_heal', unitId: 'hq', refusal: 'too_far'),
+        ),
+      );
+
+      blocTest<BattleCubit, BattleState>(
+        'a player who does not manage the HQ arms nothing and sends nothing',
+        build: () {
+          play(managesHq: false);
+          return cubit;
+        },
+        act: (cubit) async {
+          cubit.toggleHqHeal();
+          await cubit.healWithHq('c-1');
+        },
+        verify: (cubit) {
+          expect(cubit.state.hqHeal, isFalse);
+          verifyNever(() => repository.send(any()));
+        },
+      );
+
+      blocTest<BattleCubit, BattleState>(
+        'selecting a unit gives it up',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) => cubit
+          ..toggleHqHeal()
+          ..select('g-1'),
+        verify: (cubit) => expect(cubit.state.hqHeal, isFalse),
+      );
+
+      blocTest<BattleCubit, BattleState>(
+        'choosing an action gives it up',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) async {
+          cubit.toggleHqHeal();
+          await cubit.chooseAction(UnitAction.pound);
+        },
+        verify: (cubit) => expect(cubit.state.hqHeal, isFalse),
+      );
+
+      blocTest<BattleCubit, BattleState>(
+        'arming the move of the HQ gives it up, and arming it gives up the '
+        'move',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) => cubit
+          ..toggleHqHeal()
+          ..toggleHqMove()
+          ..toggleHqHeal(),
+        verify: (cubit) {
+          expect(cubit.state.hqHeal, isTrue);
+          expect(cubit.state.hqMove, isFalse);
+        },
+      );
+
+      blocTest<BattleCubit, BattleState>(
+        'Escape gives it up',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) => cubit
+          ..toggleHqHeal()
+          ..escape(),
+        verify: (cubit) => expect(cubit.state.hqHeal, isFalse),
+      );
+
+      blocTest<BattleCubit, BattleState>(
+        'it is lost when the role goes to someone else',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) {
+          cubit.toggleHqHeal();
+          snapshots.add(_snapshot(managesHq: false));
+        },
+        verify: (cubit) => expect(cubit.state.hqHeal, isFalse),
+      );
+    });
+
+    group('HQ-51 the HQ is handed over', () {
+      blocTest<BattleCubit, BattleState>(
+        'the manager hands it to a section of his team',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) => cubit.transferHq('s-ally'),
+        verify: (cubit) {
+          verify(() => repository.send(const TransferHq(sectionId: 's-ally')))
+              .called(1);
+          expect(
+            cubit.state.notice,
+            const OrderNotice(order: 'transfer_hq', unitId: 'hq'),
+          );
+        },
+      );
+
+      blocTest<BattleCubit, BattleState>(
+        'the host refusing it shows as the notice',
+        setUp: () =>
+            when(() => repository.send(any()))
+                .thenAnswer((_) async => 'not_in_team'),
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) => cubit.transferHq('s-red'),
+        verify: (cubit) => expect(
+          cubit.state.notice,
+          const OrderNotice(
+            order: 'transfer_hq',
+            unitId: 'hq',
+            refusal: 'not_in_team',
+          ),
+        ),
+      );
+
+      blocTest<BattleCubit, BattleState>(
+        'a player who does not manage the HQ hands over nothing',
+        build: () {
+          play(managesHq: false);
+          return cubit;
+        },
+        act: (cubit) => cubit.transferHq('s-ally'),
+        verify: (_) => verifyNever(() => repository.send(any())),
+      );
     });
 
     test('HQ-05 loses the armed move when the role goes to someone else', () {

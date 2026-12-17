@@ -37,7 +37,7 @@ capture:
   contribution_ap: 5
   radius_m: 30               # same radius to capture and to block
 
-# HQ (decisions 109, 177): moves on its own on the manager's order, paying from its own AP.
+# HQ (decisions 109, 177, 262): moves on its own and heals on the manager's order, paying from its own AP.
 hq:
   hp: 200                   # armor type: hq (decision 114)
   ap_max: 30                 # recovers at ap.recovery_delay_s

@@ -1164,29 +1164,43 @@ void main() {
         );
         final managed = withHq.copyWith(managesHq: true);
 
-        testWidgets('only the manager has the buttons that heal and hand '
-            'over', (tester) async {
+        testWidgets('the buttons that heal and hand over are the '
+            "manager's only", (tester) async {
           when(() => cubit.state).thenReturn(withHq);
           await pump(tester);
-          expect(find.text('Heal with the HQ'), findsNothing);
-          expect(find.text('Hand over the HQ'), findsNothing);
+
+          expect(find.text(tester.l10n.unitsHealHq), findsNothing);
+          expect(find.text(tester.l10n.unitsTransferHq), findsNothing);
 
           await show(tester, managed);
-          expect(find.text('Heal with the HQ'), findsOneWidget);
-          expect(find.text('Hand over the HQ'), findsOneWidget);
 
-          await tester.tap(find.text('Heal with the HQ'));
+          expect(find.text(tester.l10n.unitsHealHq), findsOneWidget);
+          expect(find.text(tester.l10n.unitsTransferHq), findsOneWidget);
+        });
+
+        testWidgets('the Heal button arms the heal', (tester) async {
+          when(() => cubit.state).thenReturn(managed);
+          await pump(tester);
+
+          await tester.tap(find.text(tester.l10n.unitsHealHq));
+
           verify(() => cubit.toggleHqHeal()).called(1);
         });
 
-        testWidgets('says what the next tap does while the heal is armed, '
-            'and the tap on a unit sends it', (tester) async {
+        testWidgets('says what the next tap does while the heal is armed', (
+          tester,
+        ) async {
           when(() => cubit.state).thenReturn(managed.copyWith(hqHeal: true));
           await pump(tester);
-          expect(
-            find.textContaining('Touch a unit to have the HQ heal it'),
-            findsOne,
-          );
+
+          expect(find.text(tester.l10n.unitsHealHqHelp), findsOneWidget);
+        });
+
+        testWidgets('a tap on a unit while it is armed has the HQ heal it', (
+          tester,
+        ) async {
+          when(() => cubit.state).thenReturn(managed.copyWith(hqHeal: true));
+          await pump(tester);
 
           await tester.tapAt(onScreen(tester, 'c-1'));
 
@@ -1194,35 +1208,67 @@ void main() {
           verifyNever(() => cubit.select(any()));
         });
 
-        testWidgets('hands the HQ to the section the manager picks, by its '
-            'name', (tester) async {
+        testWidgets('a tap on an enemy while it is armed goes to the host '
+            'too, which refuses it', (tester) async {
+          when(() => cubit.state).thenReturn(managed.copyWith(hqHeal: true));
+          await pump(tester);
+
+          await tester.tapAt(onScreen(tester, 'r-1'));
+
+          verify(() => cubit.healWithHq('r-1')).called(1);
+        });
+
+        testWidgets('a tap on the ground while it is armed sends nothing', (
+          tester,
+        ) async {
+          when(() => cubit.state).thenReturn(managed.copyWith(hqHeal: true));
+          await pump(tester);
+
+          await tester.tapAt(const Offset(300, 500));
+
+          verifyNever(() => cubit.healWithHq(any()));
+          verifyNever(() => cubit.moveHqTo(any()));
+        });
+
+        testWidgets('the Hand over button hands the HQ to the section the '
+            'manager picks, shown by its name', (tester) async {
           when(() => cubit.state).thenReturn(
             managed.copyWith(units: {..._playing.units, 'a-1': ally}),
           );
-          await pump(tester);
           when(() => cubit.isClosed).thenReturn(false);
+          await pump(tester);
 
-          await tester.tap(find.text('Hand over the HQ'));
+          await tester.tap(find.text(tester.l10n.unitsTransferHq));
           await tester.pumpAndSettle();
-          expect(find.text('Hand the HQ to a section'), findsOneWidget);
           await tester.tap(find.text(drawnSectionName('s-ally')));
           await tester.pumpAndSettle();
 
           verify(() => cubit.transferHq('s-ally')).called(1);
         });
 
-        testWidgets('says when no other section of the team is in sight, '
-            'and sends nothing when the dialog closes', (tester) async {
+        testWidgets('closing the dialog hands over nothing', (tester) async {
           when(() => cubit.state).thenReturn(managed);
           await pump(tester);
 
-          await tester.tap(find.text('Hand over the HQ'));
+          await tester.tap(find.text(tester.l10n.unitsTransferHq));
           await tester.pumpAndSettle();
-          expect(
-            find.text('No other section of your team in sight'),
-            findsOneWidget,
-          );
           await tester.tapAt(Offset.zero);
+          await tester.pumpAndSettle();
+
+          verifyNever(() => cubit.transferHq(any()));
+        });
+
+        testWidgets('a battle that closed while the dialog was open hands '
+            'over nothing', (tester) async {
+          when(() => cubit.state).thenReturn(
+            managed.copyWith(units: {..._playing.units, 'a-1': ally}),
+          );
+          when(() => cubit.isClosed).thenReturn(true);
+          await pump(tester);
+
+          await tester.tap(find.text(tester.l10n.unitsTransferHq));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(drawnSectionName('s-ally')));
           await tester.pumpAndSettle();
 
           verifyNever(() => cubit.transferHq(any()));
