@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_rules/battle_rules.dart' show drawnUnitName;
+import 'package:battle_rules/battle_rules.dart'
+    show drawnSectionName, drawnUnitName;
 import 'package:battle_stats/battle_stats.dart' show LogLine, encodeLogLines;
 import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
 import 'package:battle_team/authentication/authentication.dart';
@@ -197,6 +198,8 @@ void main() {
       when(() => cubit.previewMoveTo(any())).thenAnswer((_) async {});
       when(() => cubit.confirmMove()).thenAnswer((_) async {});
       when(() => cubit.moveHqTo(any())).thenAnswer((_) async {});
+      when(() => cubit.healWithHq(any())).thenAnswer((_) async {});
+      when(() => cubit.transferHq(any())).thenAnswer((_) async {});
       // The weapon panel of M7.5 asks the cubit what the buttons may do; these
       // tests are about the view, so nothing may fire.
       when(() => cubit.shots).thenAnswer((_) => const Stream.empty());
@@ -1148,6 +1151,82 @@ void main() {
         // The cubit gives up what is under way, one step at a time.
         verify(cubit.escape).called(1);
         verifyNever(() => cubit.select(any()));
+      });
+      group('HQ-50 HQ-51 the HQ manager heals and hands over', () {
+        const ally = UnitView(
+          unitId: 'a-1',
+          unitType: 'soldier',
+          sectionId: 's-ally',
+          team: 'blue',
+          hp: 100,
+          maxHp: 100,
+          position: Position(50500, 6000, 3000),
+        );
+        final managed = withHq.copyWith(managesHq: true);
+
+        testWidgets('only the manager has the buttons that heal and hand '
+            'over', (tester) async {
+          when(() => cubit.state).thenReturn(withHq);
+          await pump(tester);
+          expect(find.text('Heal with the HQ'), findsNothing);
+          expect(find.text('Hand over the HQ'), findsNothing);
+
+          await show(tester, managed);
+          expect(find.text('Heal with the HQ'), findsOneWidget);
+          expect(find.text('Hand over the HQ'), findsOneWidget);
+
+          await tester.tap(find.text('Heal with the HQ'));
+          verify(() => cubit.toggleHqHeal()).called(1);
+        });
+
+        testWidgets('says what the next tap does while the heal is armed, '
+            'and the tap on a unit sends it', (tester) async {
+          when(() => cubit.state).thenReturn(managed.copyWith(hqHeal: true));
+          await pump(tester);
+          expect(
+            find.textContaining('Touch a unit to have the HQ heal it'),
+            findsOne,
+          );
+
+          await tester.tapAt(onScreen(tester, 'c-1'));
+
+          verify(() => cubit.healWithHq('c-1')).called(1);
+          verifyNever(() => cubit.select(any()));
+        });
+
+        testWidgets('hands the HQ to the section the manager picks, by its '
+            'name', (tester) async {
+          when(() => cubit.state).thenReturn(
+            managed.copyWith(units: {..._playing.units, 'a-1': ally}),
+          );
+          await pump(tester);
+          when(() => cubit.isClosed).thenReturn(false);
+
+          await tester.tap(find.text('Hand over the HQ'));
+          await tester.pumpAndSettle();
+          expect(find.text('Hand the HQ to a section'), findsOneWidget);
+          await tester.tap(find.text(drawnSectionName('s-ally')));
+          await tester.pumpAndSettle();
+
+          verify(() => cubit.transferHq('s-ally')).called(1);
+        });
+
+        testWidgets('says when no other section of the team is in sight, '
+            'and sends nothing when the dialog closes', (tester) async {
+          when(() => cubit.state).thenReturn(managed);
+          await pump(tester);
+
+          await tester.tap(find.text('Hand over the HQ'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('No other section of your team in sight'),
+            findsOneWidget,
+          );
+          await tester.tapAt(Offset.zero);
+          await tester.pumpAndSettle();
+
+          verifyNever(() => cubit.transferHq(any()));
+        });
       });
     });
 

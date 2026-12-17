@@ -213,7 +213,7 @@
       }
     }
   },
-  "battleRefusal": "{code, select, out_of_range{Out of range} target_not_seen{No target in sight} no_weapon{No weapon} empty_magazine{Magazine empty, reload} not_loaded{Not loaded, reload} not_enough_ap{Not enough AP} not_in_actions{This unit cannot do that} outside_radius{Too far from the relic} already_owned{Your team owns it already} not_indirect{This weapon cannot fire at a position} position_not_seen{That position is not in sight} not_aimed{This weapon is not aimed from first person} cannot_hit_flying{This weapon cannot hit flying targets} not_allowed{This unit cannot use that weapon} not_in_storage{No such weapon in storage} not_at_storage{Not next to the storage place} not_on_field{The unit is not on the field} unknown_target{Unknown target} not_stored{The unit is not in storage} commander_not_deployed{Deploy your commander first} is_prisoner{A prisoner cannot be deployed} section_locked{The section is locked} blocked_by_enemy{An enemy is near the portal} never_stored{This unit is never stored} carries_units{Unload the passengers first} already_recalled{Already recalled} no_room{No room for one more unit} arrival_blocked{An enemy is near the portal} not_enough_money{Not enough money} test_units_off{Test units are not allowed in this battle} unknown_type{Unknown unit type} not_for_sale{Not for sale} no_path{No way leads there} off_map{That is off the map} occupied{The place is taken} build_later{Choosing what to build comes later} no_relic_here{No relic here} target_not_friendly{Only a friend} target_is_friendly{Not at a friend} target_is_hq{Not the HQ} not_owner{Not your team’s relic} enemy_in_radius{An enemy is near the relic} too_few_pushers{Too few pushers} too_far{Too far} unknown_relic{Unknown relic} other{{code}}}",
+  "battleRefusal": "{code, select, out_of_range{Out of range} target_not_seen{No target in sight} no_weapon{No weapon} empty_magazine{Magazine empty, reload} not_loaded{Not loaded, reload} not_enough_ap{Not enough AP} not_in_actions{This unit cannot do that} outside_radius{Too far from the relic} already_owned{Your team owns it already} not_indirect{This weapon cannot fire at a position} position_not_seen{That position is not in sight} not_aimed{This weapon is not aimed from first person} cannot_hit_flying{This weapon cannot hit flying targets} not_allowed{This unit cannot use that weapon} not_in_storage{No such weapon in storage} not_at_storage{Not next to the storage place} not_on_field{The unit is not on the field} unknown_target{Unknown target} not_stored{The unit is not in storage} commander_not_deployed{Deploy your commander first} is_prisoner{A prisoner cannot be deployed} section_locked{The section is locked} blocked_by_enemy{An enemy is near the portal} never_stored{This unit is never stored} carries_units{Unload the passengers first} already_recalled{Already recalled} no_room{No room for one more unit} arrival_blocked{An enemy is near the portal} not_enough_money{Not enough money} test_units_off{Test units are not allowed in this battle} unknown_type{Unknown unit type} not_for_sale{Not for sale} no_path{No way leads there} off_map{That is off the map} occupied{The place is taken} build_later{Choosing what to build comes later} no_relic_here{No relic here} target_not_friendly{Only a friend} target_is_friendly{Not at a friend} target_is_hq{Not the HQ} not_owner{Not your team’s relic} enemy_in_radius{An enemy is near the relic} too_few_pushers{Too few pushers} too_far{Too far} unknown_relic{Unknown relic} not_in_team{Not a section of your team} not_manager{Only the HQ manager can} other{{code}}}",
   "@battleRefusal": {
     "description": "Why an order is refused, as the host or the pre-check says it",
     "placeholders": {
@@ -897,6 +897,26 @@
   "@unitsMoveHqHelp": {
     "description": "Shown while the next tap on the ground moves the HQ"
   },
+  "unitsHealHq": "Heal with the HQ",
+  "@unitsHealHq": {
+    "description": "Button of the HQ manager that arms the next tap on a unit to have the HQ heal it"
+  },
+  "unitsHealHqHelp": "Touch a unit to have the HQ heal it · press the button again or Esc to cancel",
+  "@unitsHealHqHelp": {
+    "description": "Shown while the next tap on a unit has the HQ heal it"
+  },
+  "unitsTransferHq": "Hand over the HQ",
+  "@unitsTransferHq": {
+    "description": "Button of the HQ manager that opens the choice of the section the HQ is handed to"
+  },
+  "transferHqTitle": "Hand the HQ to a section",
+  "@transferHqTitle": {
+    "description": "Title of the dialog that lists the sections of the team the HQ can be handed to"
+  },
+  "transferHqNone": "No other section of your team in sight",
+  "@transferHqNone": {
+    "description": "Shown in that dialog when the player sees no unit of another section of his team"
+  },
   "unitsEmpty": "No unit on the field",
   "@unitsEmpty": {
     "description": "The Units tab when every unit of the section is in storage"
@@ -1247,7 +1267,7 @@
   "@battleLogNoName": {
     "description": "A player with no name"
   },
-  "battleLogOrder": "{kind, select, move{Move to {target}} fire{Fire at {target}} fire_at{Fire at {target}} capture{Capture {target}} push{Push {target}} buy_unit{Buy: {target}} fire_aimed{Aimed fire} reload{Reload} unload_weapon{Unload the weapon} swap_weapon{Swap weapons} pick_up_weapon{Pick up a weapon} land{Land} take_off{Take off} embark{Embark} disembark{Disembark} build{Build} repair{Repair} resume{Resume the work} heal{Heal} observe{Observe} store{Store} recall{Recall} deploy{Deploy} buy_node{Buy a skill} move_hq{Move the HQ} buy_weapon{Buy a weapon} buy_guild_camp{Buy a guild camp} transfer_money{Transfer money} offer_exchange{Offer an exchange} offer_ransom{Offer a ransom} accept_offer{Accept an offer} refuse_offer{Refuse an offer} delegate_hq{Hand over the HQ} enter_battle{Enter the battle} admit_section{Join the battle} other{{kind}}}",
+  "battleLogOrder": "{kind, select, move{Move to {target}} fire{Fire at {target}} fire_at{Fire at {target}} capture{Capture {target}} push{Push {target}} buy_unit{Buy: {target}} fire_aimed{Aimed fire} reload{Reload} unload_weapon{Unload the weapon} swap_weapon{Swap weapons} pick_up_weapon{Pick up a weapon} land{Land} take_off{Take off} embark{Embark} disembark{Disembark} build{Build} repair{Repair} resume{Resume the work} heal{Heal} observe{Observe} store{Store} recall{Recall} deploy{Deploy} buy_node{Buy a skill} move_hq{Move the HQ} buy_weapon{Buy a weapon} buy_guild_camp{Buy a guild camp} transfer_money{Transfer money} offer_exchange{Offer an exchange} offer_ransom{Offer a ransom} accept_offer{Accept an offer} refuse_offer{Refuse an offer} delegate_hq{Hand over the HQ} enter_battle{Enter the battle} admit_section{Join the battle} hq_heal{Heal with the HQ} transfer_hq{Hand the HQ to a section} other{{kind}}}",
   "@battleLogOrder": {
     "description": "What a section ordered; target is a unit, relic, unit type or place (x, y in metres)",
     "placeholders": {

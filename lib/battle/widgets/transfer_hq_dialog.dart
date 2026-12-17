@@ -1,0 +1,32 @@
+import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Asks the HQ manager which of [sections], the other sections of his team he
+/// sees, the HQ is handed to (HQ-51); `null` when he closes the dialog
+/// without choosing. A section shows by its [names] (decision 261).
+Future<String?> pickHqSection(
+  BuildContext context, {
+  required List<String> sections,
+  required BattleNames names,
+}) => showDialog<String>(
+  context: context,
+  builder: (context) {
+    final l10n = context.l10n;
+    return SimpleDialog(
+      title: Text(l10n.transferHqTitle),
+      children: [
+        if (sections.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(l10n.transferHqNone),
+          ),
+        for (final id in sections)
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(context).pop(id),
+            child: Text(names.sectionName(id)),
+          ),
+      ],
+    );
+  },
+);

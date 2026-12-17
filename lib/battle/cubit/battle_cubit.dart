@@ -178,6 +178,7 @@ class BattleCubit extends Cubit<BattleState> {
         targetId: targetGone ? () => null : null,
         // The role went to someone else: no move of the HQ is armed.
         hqMove: next.managesHq ? null : false,
+        hqHeal: next.managesHq ? null : false,
         pendingMove: stale ? () => null : null,
         pendingAction: preparedStale
             ? () => null
@@ -365,6 +366,7 @@ class BattleCubit extends Cubit<BattleState> {
         targetId: () => null,
         aiming: () => null,
         hqMove: false,
+        hqHeal: false,
         pendingMove: () => null,
         pendingAction: () => null,
         arrivalNote: () => null,
@@ -519,6 +521,7 @@ class BattleCubit extends Cubit<BattleState> {
         pendingAction: () => pending,
         targetId: () => null,
         hqMove: false,
+        hqHeal: false,
         arrivalNote: () => null,
       ),
     );
@@ -737,6 +740,8 @@ class BattleCubit extends Cubit<BattleState> {
       _aim(null);
     } else if (state.hqMove) {
       toggleHqMove();
+    } else if (state.hqHeal) {
+      toggleHqHeal();
     } else {
       select(null);
     }
@@ -912,11 +917,42 @@ class BattleCubit extends Cubit<BattleState> {
     emit(
       state.copyWith(
         hqMove: armed,
+        hqHeal: false,
         aiming: () => null,
         pendingMove: () => null,
         pendingAction: () => null,
       ),
     );
+  }
+
+  /// Arms the next tap on a unit to have the HQ heal it, or disarms it
+  /// (HQ-50). Only the manager of the HQ arms it; the host checks it all the
+  /// same.
+  void toggleHqHeal() {
+    final armed = !state.hqHeal;
+    if (armed && !state.managesHq) return;
+    emit(
+      state.copyWith(
+        hqHeal: armed,
+        hqMove: false,
+        aiming: () => null,
+        pendingMove: () => null,
+        pendingAction: () => null,
+      ),
+    );
+  }
+
+  /// Orders the HQ to heal the unit [targetId] (HQ-50).
+  Future<void> healWithHq(String targetId) async {
+    emit(state.copyWith(hqHeal: false));
+    if (!state.managesHq) return;
+    await _order('hq', 'hq_heal', HqHeal(targetId: targetId));
+  }
+
+  /// Hands the HQ to the player of the section [sectionId] (HQ-51).
+  Future<void> transferHq(String sectionId) async {
+    if (!state.managesHq) return;
+    await _order('hq', 'transfer_hq', TransferHq(sectionId: sectionId));
   }
 
   /// Orders the HQ to move to [to] (HQ-10); the host looks for the path.

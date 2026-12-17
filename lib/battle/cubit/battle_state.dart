@@ -144,6 +144,7 @@ class BattleState extends Equatable {
     this.aiming,
     this.managesHq = false,
     this.hqMove = false,
+    this.hqHeal = false,
     this.pendingMove,
     this.pendingAction,
     this.arrivalNote,
@@ -209,6 +210,9 @@ class BattleState extends Equatable {
   /// Whether the next tap on the ground moves the HQ there (HQ-10) instead of
   /// the selected unit.
   final bool hqMove;
+
+  /// Whether the next tap on a unit has the HQ heal it (HQ-50).
+  final bool hqHeal;
 
   /// The move the player previewed and has not confirmed.
   final PendingMove? pendingMove;
@@ -293,6 +297,13 @@ class BattleState extends Equatable {
   /// The HQ of the player's team, once the section sees it.
   HqView? get ownHq => hqs.where((hq) => hq.team == team).firstOrNull;
 
+  /// The other sections of the player's team that one of the units the
+  /// section sees belongs to, by ID: those the HQ can be handed to (HQ-51).
+  List<String> get allySections => ({
+    for (final unit in units.values)
+      if (unit.team == team && unit.sectionId != sectionId) unit.sectionId,
+  }.toList()..sort());
+
   /// The selected unit, while the section sees it.
   UnitView? get selected => units[selectedId];
 
@@ -364,6 +375,7 @@ class BattleState extends Equatable {
     UnitAction? Function()? aiming,
     bool? managesHq,
     bool? hqMove,
+    bool? hqHeal,
     PendingMove? Function()? pendingMove,
     PendingAction? Function()? pendingAction,
     ArrivalNote? Function()? arrivalNote,
@@ -399,6 +411,7 @@ class BattleState extends Equatable {
     aiming: aiming == null ? this.aiming : aiming(),
     managesHq: managesHq ?? this.managesHq,
     hqMove: hqMove ?? this.hqMove,
+    hqHeal: hqHeal ?? this.hqHeal,
     pendingMove: pendingMove == null ? this.pendingMove : pendingMove(),
     pendingAction: pendingAction == null ? this.pendingAction : pendingAction(),
     arrivalNote: arrivalNote == null ? this.arrivalNote : arrivalNote(),
@@ -437,6 +450,7 @@ class BattleState extends Equatable {
     aiming,
     managesHq,
     hqMove,
+    hqHeal,
     pendingMove,
     pendingAction,
     arrivalNote,

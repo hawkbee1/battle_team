@@ -141,6 +141,123 @@ void main() {
       expect(cubit.state.hqMove, isFalse);
     });
 
+    test('HQ-50 the manager arms the heal of the HQ, and the next tap on a '
+        'unit sends it', () async {
+      play(managesHq: true);
+
+      cubit.toggleHqHeal();
+      expect(cubit.state.hqHeal, isTrue);
+      await cubit.healWithHq('c-1');
+
+      verify(() => repository.send(const HqHeal(targetId: 'c-1'))).called(1);
+      expect(cubit.state.hqHeal, isFalse);
+      expect(
+        cubit.state.notice,
+        const OrderNotice(order: 'hq_heal', unitId: 'hq'),
+      );
+    });
+
+    test('HQ-50 a player who does not manage the HQ arms no heal and sends '
+        'none', () async {
+      play(managesHq: false);
+
+      cubit.toggleHqHeal();
+      await cubit.healWithHq('c-1');
+
+      expect(cubit.state.hqHeal, isFalse);
+      verifyNever(() => repository.send(any()));
+    });
+
+    test('HQ-50 the armed heal gives way to a selection, an action, the '
+        'move of the HQ and Escape, and the move gives way to it', () async {
+      play(managesHq: true);
+
+      cubit
+        ..toggleHqHeal()
+        ..select('g-1');
+      expect(cubit.state.hqHeal, isFalse);
+
+      cubit.toggleHqHeal();
+      await cubit.chooseAction(UnitAction.pound);
+      expect(cubit.state.hqHeal, isFalse);
+
+      cubit
+        ..toggleHqHeal()
+        ..toggleHqMove();
+      expect(cubit.state.hqHeal, isFalse);
+      expect(cubit.state.hqMove, isTrue);
+
+      cubit.toggleHqHeal();
+      expect(cubit.state.hqMove, isFalse);
+      cubit.escape();
+      expect(cubit.state.hqHeal, isFalse);
+    });
+
+    test('HQ-50 loses the armed heal when the role goes to someone else', () {
+      play(managesHq: true);
+      cubit.toggleHqHeal();
+
+      snapshots.add(_snapshot(managesHq: false));
+
+      expect(cubit.state.hqHeal, isFalse);
+    });
+
+    test('HQ-51 the manager hands the HQ to a section of his team', () async {
+      play(managesHq: true);
+
+      await cubit.transferHq('s-ally');
+
+      verify(() => repository.send(const TransferHq(sectionId: 's-ally')))
+          .called(1);
+      expect(
+        cubit.state.notice,
+        const OrderNotice(order: 'transfer_hq', unitId: 'hq'),
+      );
+    });
+
+    test(
+      'HQ-51 a player who does not manage the HQ hands over nothing',
+      () async {
+        play(managesHq: false);
+
+        await cubit.transferHq('s-ally');
+
+        verifyNever(() => repository.send(any()));
+      },
+    );
+
+    test('HQ-51 the sections the HQ can go to are the other sections of its '
+        'team that the section sees, in order', () {
+      const unit = UnitView(
+        unitId: 'a-1',
+        unitType: 'soldier',
+        sectionId: 's-b',
+        team: 'blue',
+        hp: 1,
+        maxHp: 1,
+      );
+      const state = BattleState(
+        team: 'blue',
+        sectionId: 's-blue',
+        units: {
+          'c-1': blueCommander,
+          'r-1': redSoldier,
+          'a-1': unit,
+          'a-2': UnitView(
+            unitId: 'a-2',
+            unitType: 'soldier',
+            sectionId: 's-a',
+            team: 'blue',
+            hp: 1,
+            maxHp: 1,
+          ),
+          'a-3': unit,
+        },
+      );
+
+      expect(state.allySections, ['s-a', 's-b']);
+    });
+
     test('HQ-05 loses the armed move when the role goes to someone else', () {
       play(managesHq: true);
       cubit.toggleHqMove();

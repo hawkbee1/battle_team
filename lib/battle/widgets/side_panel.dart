@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/widgets/transfer_hq_dialog.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/names/names.dart';
 import 'package:battle_team/shop/widgets/shop_panel.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:battle_team/storage/widgets/storage_panel.dart';
@@ -194,8 +196,11 @@ class _UnitsTab extends StatelessWidget {
                 ap: state.hqAp,
                 managed: state.managesHq,
                 moving: state.hqMove,
+                healing: state.hqHeal,
                 onCentre: () => onCentreUnit(hq.position),
                 onMove: () => context.read<BattleCubit>().toggleHqMove(),
+                onHeal: () => context.read<BattleCubit>().toggleHqHeal(),
+                onTransfer: () => _transferHq(context, state.allySections),
               ),
             if (active.isEmpty) Text(l10n.unitsEmpty),
             for (final unit in active)
@@ -219,25 +224,44 @@ class _UnitsTab extends StatelessWidget {
   }
 }
 
+/// Asks which section the HQ goes to, then hands it over (HQ-51).
+Future<void> _transferHq(BuildContext context, List<String> sections) async {
+  final cubit = context.read<BattleCubit>();
+  final section = await pickHqSection(
+    context,
+    sections: sections,
+    names: context.read<NamesCubit>().state.names,
+  );
+  if (section == null || cubit.isClosed) return;
+  await cubit.transferHq(section);
+}
+
 /// The HQ of the player's team: its hit points and AP, a button to centre the
-/// view on it and, for the player who manages it, the one that arms the next
-/// tap on the ground to move it there (HQ-10).
+/// view on it and, for the player who manages it, the ones that arm the next
+/// tap on the ground to move it there (HQ-10) and the next tap on a unit to
+/// heal it (HQ-50), and the one that hands it to another section (HQ-51).
 class _HqRow extends StatelessWidget {
   const new({
     required this.hq,
     required this.ap,
     required this.managed,
     required this.moving,
+    required this.healing,
     required this.onCentre,
     required this.onMove,
+    required this.onHeal,
+    required this.onTransfer,
   });
 
   final HqView hq;
   final double? ap;
   final bool managed;
   final bool moving;
+  final bool healing;
   final VoidCallback onCentre;
   final VoidCallback onMove;
+  final VoidCallback onHeal;
+  final VoidCallback onTransfer;
 
   @override
   Widget build(BuildContext context) {
@@ -270,9 +294,25 @@ class _HqRow extends StatelessWidget {
                   ),
                 ),
               ),
+            if (managed)
+              TextButton(
+                onPressed: onHeal,
+                child: Text(
+                  l10n.unitsHealHq,
+                  style: TextStyle(
+                    fontWeight: healing ? FontWeight.bold : FontWeight.normal,
+                  ),
+                ),
+              ),
+            if (managed)
+              TextButton(
+                onPressed: onTransfer,
+                child: Text(l10n.unitsTransferHq),
+              ),
           ],
         ),
         if (moving) Text(l10n.unitsMoveHqHelp),
+        if (healing) Text(l10n.unitsHealHqHelp),
       ],
     );
   }

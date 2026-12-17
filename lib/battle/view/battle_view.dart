@@ -418,6 +418,10 @@ class _BattleViewState extends State<BattleView> {
       unawaited(cubit.moveHqTo(positionOf(ground)));
       return;
     }
+    if (unit != null && state.hqHeal) {
+      unawaited(cubit.healWithHq(unit.unitId));
+      return;
+    }
     final action = state.aiming;
     if (action != null && state.selected != null) {
       switch (action.aim) {
