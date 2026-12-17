@@ -44,6 +44,9 @@ hq:
   ap_per_m: 0.2              # placeholder: flat grass, times the push profile (data/terrain.yaml)
   speed_m_per_h: 5           # placeholder: slower than any unit
   hit_box_m: { width: 10, length: 10, height: 12 }  # the building as drawn (decisions 183, 248)
+  heal: 20                   # placeholder: HP restored to another unit of the team (HQ-50, decision 262)
+  heal_ap: 10                # placeholder: from the HQ's own pool
+  heal_range_m: 20           # placeholder
 
 # Victory (decisions 45, 46c): hold relics_to_hold relics for hold_s, or be the last HQ.
 victory:
