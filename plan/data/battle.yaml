@@ -1,7 +1,7 @@
 # Default battle settings. All numbers are PLACEHOLDERS to be tuned.
 # These are settings of a battle (chosen when an admin creates it); these values are the defaults.
 # `ap.max`, `victory` and `storage` hold battle-wide rule values (decisions 45, 110, 167); they are not declared battle settings.
-version: 11
+version: 12
 
 # Commander death (decisions 80, 125): no respawn delay; the commander resurrects in storage.
 # All units of his section on the field (carried ones included) go instantly to storage.
@@ -36,18 +36,6 @@ capture:
                              # an enemy entering the radius empties it, even with no unit of the team inside (decision 176)
   contribution_ap: 5
   radius_m: 30               # same radius to capture and to block
-
-# HQ (decisions 109, 177, 262): moves on its own and heals on the manager's order, paying from its own AP.
-hq:
-  hp: 200                   # armor type: hq (decision 114)
-  ap_max: 30                 # recovers at ap.recovery_delay_s
-  ap_per_m: 0.2              # placeholder: flat grass, times the push profile (data/terrain.yaml)
-  speed_m_per_h: 5           # placeholder: slower than any unit
-  hit_box_m: { width: 10, length: 10, height: 12 }  # the building as drawn (decisions 183, 248)
-  heal: 20                   # placeholder: HP restored to another unit of the team (HQ-50, decision 262)
-  heal_ap: 10                # placeholder: from the HQ's own pool
-  heal_range_m: 20           # placeholder
-  sight_m: 30                # what the HQ sees around it (HQ-52, decision 263)
 
 # Victory (decisions 45, 46c): hold relics_to_hold relics for hold_s, or be the last HQ.
 victory:

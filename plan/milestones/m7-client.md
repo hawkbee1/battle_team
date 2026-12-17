@@ -393,6 +393,37 @@ Acceptance criteria:
 - Every section of the team sees an enemy unit 30 m from the HQ with no unit of its own near it, whoever manages the HQ, and its ground fog lights that ground; the enemy team does not (decision 237).
 - English and French; labelled for screen readers.
 
+## Issue 30: The HQ is a unit; units are built by composition
+Rules: decision 265 (designer, 2026-12-17), HQ-01 to HQ-52 unchanged, Q-HQ-19, Q-HQ-20; stack decision 7 as amended on 2026-12-17 ("Units: composition, not inheritance").
+Packages: `battle_team` (plan, data, app), `battle_rules`, `battle_protocol`, `battle_host`, `battle_client`, `battle_stats` (if it reads the HQ's events), hawkbee `backend/` (vendored copies).
+Depends on: M7.29.
+
+- Designer, 2026-12-17: *the HQ is a unit and follows the same patterns as the other units; every category of unit has its specifics, and the HQ has its own rules.* The owner saw the HQ's move fail where a unit's works. The HQ ran on a model of its own at every layer (`HqState` in the team, `HqView` and its own lists on the wire, `hqArrivals` in the client, its own drawing and glide in the app, `'hq-'` IDs decoded in 17 places), so each feature of units had to be built again for it, and the copies drifted: no selection ring on the HQ, its move forgotten after a sign-in, a straight glide through obstacles, the target ring left at its goal.
+- The HQ becomes a unit: the unit type `hq` in `data/units.yaml`, a `UnitState` in the host's units, a `UnitView` on the wire, one of the client's and the app's units. Its rules do not change.
+- `UnitType` becomes a set of optional components (movement, weapon slot, heal, build, repair, observe, relay, carry, aura, ownership, shared sight, storage place, life). Rules ask for components, never for a category or a type ID.
+- The HQ's orders become the unit's: `Move` and `Heal` with the HQ's unit ID; the transfer and the delegation stay orders of the team's manager.
+
+Acceptance criteria:
+- No `HqState`, `HqSettings`, `HqView`, `MoveHq`, `HqHeal`, `HqHealed`, `hqs`, `hqsGone` or `hqArrivals` is left. No ID is decoded with `startsWith('hq-')`. No category or type ID is compared outside data loading and validation.
+- Every HQ rule keeps its tests, HQ-01 to HQ-52, and they pass through the unit's code: the move (own AP, `push` profile, a unit in the path ends it, a fall kills where it lands), the heal, the sight for every section of the team, its HP and AP for its team only, the manager, the transfer, the elimination, the storage place.
+- On the phone, the selected HQ shows the selection ring at its size. A moving HQ glides along its path, and the target ring follows it. After a sign-in during its move, the HQ is drawn as a unit is.
+- English and French; labelled for screen readers.
+
+## Issue 31: Firing costs 5 AP, ranges and sight fit the moves, camouflage
+Rules: decisions 266 and 267 (designer, 2026-12-17), Q-CBT-45, Q-UNIT-35; MAP-27, MAP-30 to MAP-34, COMBAT-06, COMBAT-11.
+Packages: `battle_team` (plan, data, app), `battle_rules`, `battle_host`, `battle_client`, hawkbee `backend/` (vendored copies).
+Depends on: M7.30 (camouflage is a component of the unit type it builds).
+
+- Designer, 2026-12-17: *ranges and sight are too high for what moving costs. A basic shot costs 5 AP. A unit that does not want to stay exposed moves toward the enemy's fire, fires 2 or 3 times and retreats, so for 30 AP most goes into moving; basic units such as soldiers do not retreat: one move, the rest firing, with a very short range. Camouflage is a characteristic of a unit, taken off the sight of the enemies, which lets it stay hidden even close.*
+- Data: the rifle's shot and range, the units' sight, a camouflage per unit (values of Q-CBT-45 and Q-UNIT-35).
+- Rules: the effective vision of an observer toward a unit takes off that unit's camouflage: the effective-vision formula (decision 59, `specs/10-map-and-terrain.md`) gains a term. The host's fog and the client's checks use it.
+
+Acceptance criteria:
+- A rifle shot costs 5 AP: a soldier with 30 AP fires 6 times, or moves 10 m and fires 4 times. The rifle does not reach 31 m.
+- A soldier sees 30 m. An enemy soldier with 10 m of camouflage is seen at 20 m, not at 21 m, in clear weather on flat grass. A tank, with no camouflage, is seen at 30 m. A unit is never hidden from its own team, and the ground fog does not change.
+- A balance sheet (a test or a tool) lists, per unit: the metres it covers for 10 AP on flat grass, the shots of 30 AP with its default weapon, its sight, its range and its camouflage. It is checked in, so the designer reads the ratios after each change.
+- English and French where the app shows a value.
+
 ---
 
-Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. 29 runs after M7.28. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
+Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. 29 runs after M7.28. 30 runs after 29, 31 after 30; the hosts and the app are rebuilt after each. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
