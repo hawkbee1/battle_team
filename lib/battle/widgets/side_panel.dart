@@ -188,16 +188,18 @@ class _UnitsTab extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextButton(onPressed: onCentreAll, child: Text(l10n.battleCentre)),
-            if (state.ownHq case final hq?)
+            for (final hq in state.teamUnits)
               _HqRow(
                 hq: hq,
-                ap: state.hqAp,
-                selected: state.selectedHq != null,
-                onSelect: () =>
-                    context.read<BattleCubit>().select(state.ownHqId),
-                onCentre: () {
-                  context.read<BattleCubit>().select(state.ownHqId);
-                  onCentreUnit(hq.position);
+                ap: state.ap[hq.unitId],
+                selected: hq.unitId == state.selectedId,
+                onSelect: () => context.read<BattleCubit>().select(hq.unitId),
+                onCentre: switch (hq.position) {
+                  final at? => () {
+                    context.read<BattleCubit>().select(hq.unitId);
+                    onCentreUnit(at);
+                  },
+                  null => null,
                 },
               ),
             if (active.isEmpty) Text(l10n.unitsEmpty),
@@ -222,7 +224,8 @@ class _UnitsTab extends StatelessWidget {
   }
 }
 
-/// The HQ of the player's team: its hit points and AP. A tap on it selects
+/// A unit the player's team owns, its HQ (decision 265): its hit points and
+/// AP. A tap on it selects
 /// it like a unit (HQ-09, decision 263): its card and, for its manager, its
 /// actions show where a unit's do; a button centres the view on it, and
 /// selects it too.
@@ -235,11 +238,11 @@ class _HqRow extends StatelessWidget {
     required this.onCentre,
   });
 
-  final HqView hq;
+  final UnitView hq;
   final double? ap;
   final bool selected;
   final VoidCallback onSelect;
-  final VoidCallback onCentre;
+  final VoidCallback? onCentre;
 
   @override
   Widget build(BuildContext context) {

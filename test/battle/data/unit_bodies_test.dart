@@ -14,6 +14,15 @@ void main() {
       units = UnitsData.parse(File('plan/data/units.yaml').readAsStringSync());
     });
 
+    test('decision 248 reaches half the diagonal of the footprint: the '
+        "HQ's 10 m square reaches 7.07 m", () {
+      final bodies = UnitBodies.fromUnits(units);
+
+      expect(bodies.reachOf('hq'), closeTo(7.071, 1e-3));
+      expect(bodies.reachOf('soldier'), closeTo(0.424, 1e-3));
+      expect(bodies.reachOf('unknown'), isNull);
+    });
+
     test('decision 235 gives the hit box height of each unit type', () {
       final bodies = UnitBodies.fromUnits(units);
 

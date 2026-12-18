@@ -101,6 +101,26 @@ const storedSoldier = UnitView(
   ),
 );
 
+/// The blue team's HQ, a unit its team owns and no section does (decision
+/// 265): every section of the team is told its own state (decision 264).
+const blueHq = UnitView(
+  unitId: 'hq-blue',
+  unitType: 'hq',
+  team: 'blue',
+  position: Position(50500, 5500, 3000),
+  hp: 200,
+  maxHp: 200,
+  private: UnitPrivate(
+    sightRangeM: 30,
+    place: UnitPlace.deployed,
+    ap: ApView(value: 30, at: Duration(hours: 1), perHour: 0.5, max: 30),
+    morale: 100,
+    rounds: 0,
+    xpEarned: 0,
+    xpUnspent: 0,
+  ),
+);
+
 /// The blue commander in storage: no place on the map.
 const storedCommander = UnitView(
   unitId: 'c-1',
@@ -125,15 +145,7 @@ const blueView = SectionView(
   weather: 'clear',
   at: Duration(hours: 1),
   section: SectionPrivate(money: 0, xp: 0),
-  units: [blueCommander, redSoldier],
-  hqs: [
-    HqView(
-      team: 'blue',
-      position: Position(50500, 5500, 3000),
-      hp: 1000,
-      maxHp: 1000,
-    ),
-  ],
+  units: [blueCommander, redSoldier, blueHq],
   relics: [
     RelicView(relicId: 'relic-1', position: Position(20500, 30500, 3000)),
   ],
@@ -146,15 +158,7 @@ const armedView = SectionView(
   weather: 'clear',
   at: Duration(hours: 1),
   section: SectionPrivate(money: 0, xp: 0, storedWeapons: ['machine_gun']),
-  units: [blueCommander, blueRifleman, blueGun, redSoldier],
-  hqs: [
-    HqView(
-      team: 'blue',
-      position: Position(50500, 5500, 3000),
-      hp: 1000,
-      maxHp: 1000,
-    ),
-  ],
+  units: [blueCommander, blueRifleman, blueGun, redSoldier, blueHq],
   relics: [],
   world: [],
 );
@@ -237,12 +241,17 @@ final class FakeHost implements Transport {
         if (line.isNotEmpty) _codec.decodeHostMessage(_bytesOfHex(line)),
     ];
     final view = messages.first as SectionView;
-    final own = view.units.firstWhere((unit) => unit.private != null);
+    // Its own units have private state, as its team's HQ has, which no
+    // section owns.
+    final own = view.units.firstWhere(
+      (unit) => unit.private != null && unit.sectionId != null,
+    );
+    final sectionId = own.sectionId!;
     return FakeHost(
       view: view,
       updates: messages.skip(1).toList(),
-      accountId: 'bt-${own.sectionId}',
-      sectionId: own.sectionId,
+      accountId: 'bt-$sectionId',
+      sectionId: sectionId,
       team: own.team,
     );
   }

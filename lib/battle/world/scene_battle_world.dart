@@ -84,8 +84,6 @@ class SceneBattleWorld implements BattleWorld {
   late final Scene scene = Scene();
 
   final _units = <String, _Unit>{};
-  final _hqs = <String, (Node, String?)>{};
-  final _hqGlides = <String, Glide>{};
   final _relics = <String, (Node, String?)>{};
   final _shots = LiveShots();
   final _shotNodes = <LiveShot, _ShotNode>{};
@@ -160,8 +158,6 @@ class SceneBattleWorld implements BattleWorld {
   @override
   void show({
     required Iterable<UnitView> units,
-    required Iterable<HqView> hqs,
-    required Map<String, Duration> hqArrivals,
     required Iterable<RelicView> relics,
     required String? selected,
     required String? target,
@@ -179,18 +175,7 @@ class SceneBattleWorld implements BattleWorld {
       to.y = surface.heightAt(to.x, to.z);
       // Only units with a position are spread.
       final position = unit.position!;
-      final drawn = _units[unit.unitId] ??= _Unit(
-        modelOf(
-          unit.team,
-          unit.unitType,
-          onFoot: bodies.isOnFoot(unit.unitType),
-        ),
-        bodies.drawScaleOf(unit.unitType),
-        unit.team,
-        teamColor(unit.team),
-        Glide(to),
-        position,
-      );
+      final drawn = _units[unit.unitId] ??= _unit(unit, to, position);
       if (drawn.glide.to != to) {
         final until = unit.movingUntil;
         final seconds = until != null && battleTime != null
@@ -210,30 +195,40 @@ class SceneBattleWorld implements BattleWorld {
     _target = target;
     for (final id in _units.keys.toList()) {
       if (!spread.containsKey(id)) {
-        _units.remove(id);
+        if (_units.remove(id)!.building case final building?) {
+          scene.remove(building);
+        }
         _instances.remove(id);
       }
-    }
-    _place(_hqs, {
-      for (final hq in hqs) hq.team: (hq.position, hq.team),
-    }, (team) => _hq(teamColor(team)));
-    // The host puts a moving HQ where it goes at once (decision 236): it is
-    // drawn gliding there by its arrival, straight, as a unit is.
-    _hqGlides.removeWhere((team, _) => !_hqs.containsKey(team));
-    for (final hq in hqs) {
-      final to = _onGround(hq.position);
-      final glide = _hqGlides[hq.team] ??= Glide(to);
-      if (glide.to == to) continue;
-      final until = hqArrivals[hq.team];
-      final seconds = until != null && battleTime != null
-          ? math.max(0, (until - battleTime).inMilliseconds / 1000)
-          : 0.5;
-      glide.retarget([to, to], now: _clock, seconds: seconds.toDouble());
     }
     _place(_relics, {
       for (final relic in relics) relic.relicId: (relic.position, relic.owner),
     }, (owner) => _pillar(teamColor(owner)));
     tick(0);
+  }
+
+  /// A unit drawn for [unit], standing at [to], where the host has it at
+  /// [position]: an instance of its model, or, for a building (the HQ), the
+  /// building whole with its team's ring and flag.
+  _Unit _unit(UnitView unit, Vector3 to, Position position) {
+    final model = modelOf(
+      unit.team,
+      unit.unitType,
+      onFoot: bodies.isOnFoot(unit.unitType),
+    );
+    final color = teamColor(unit.team);
+    return _Unit(
+      model,
+      bodies.drawScaleOf(unit.unitType),
+      unit.team,
+      color,
+      Glide(to),
+      position,
+      reachM: bodies.reachOf(unit.unitType) ?? 0,
+      building: model is BuildingModel
+          ? (_building(color)..also(scene.add))
+          : null,
+    );
   }
 
   @override
@@ -322,7 +317,7 @@ class SceneBattleWorld implements BattleWorld {
       final ring = Node(
         mesh: Mesh(
           // Just outside the target mark, which then shows inside it.
-          RingGeometry(innerRadius: 4.4, outerRadius: 4.9),
+          RingGeometry(innerRadius: _targetInnerM, outerRadius: 4.9),
           targetMaterial,
         ),
       );
@@ -429,6 +424,10 @@ class SceneBattleWorld implements BattleWorld {
           ? UnitLevel.far
           : unitLevelAt(at.distanceTo(eye), now: unit.level, nearM: nearM);
       unit.level = level;
+      if (unit.building case final building?) {
+        building.localTransform = Matrix4.translation(at);
+        continue;
+      }
       _instances.place(
         id,
         model: unit.model,
@@ -444,9 +443,6 @@ class SceneBattleWorld implements BattleWorld {
         insideEye: id == _insideUnit,
       );
     }
-    for (final MapEntry(key: team, value: glide) in _hqGlides.entries) {
-      _hqs[team]!.$1.localTransform = Matrix4.translation(glide.at(_clock));
-    }
     _placeMark(_selectedMark, _selected);
     _placeMark(_targetMark, _target);
     for (final MapEntry(key: target, value: ring) in _targetRings.entries) {
@@ -458,25 +454,49 @@ class SceneBattleWorld implements BattleWorld {
     _fadeShots();
   }
 
-  /// Puts [mark] under the unit [id], or hides it when that unit is not
-  /// drawn.
+  /// Puts [mark] under the unit [id], round its hit volume, or hides it
+  /// when that unit is not drawn.
   void _placeMark(Node mark, String? id) {
     final unit = id == _insideUnit ? null : _units[id];
     mark.visible = unit != null;
     if (unit == null) return;
-    mark.localTransform = Matrix4.translation(_drawnAt(unit)..y += 0.35);
+    mark.localTransform = _ringAt(
+      _drawnAt(unit)..y += 0.35,
+      inner: _markInnerM,
+      reachM: unit.reachM + 0.5,
+    );
   }
 
   /// Puts [ring] under [target]: under the unit where it is drawn, which
-  /// may be off its position when units share a spot (`fanOut`), or on the
-  /// position of a relic.
+  /// may be off its position when units share a spot (`fanOut`), round its
+  /// hit volume, or on the position of a relic.
   void _placeTargetRing(Node ring, AimTarget target) {
-    final at = switch (_units[target.id]) {
-      final unit? => _drawnAt(unit),
-      null => _onGround(target.position),
-    };
-    ring.localTransform = Matrix4.translation(at..y += 0.4);
+    final unit = _units[target.id];
+    final at = unit == null ? _onGround(target.position) : _drawnAt(unit);
+    ring.localTransform = _ringAt(
+      at..y += 0.4,
+      inner: _targetInnerM,
+      // Just outside the selection mark.
+      reachM: (unit?.reachM ?? 0) + 1.6,
+    );
   }
+
+  /// A ring whose inner radius is [inner] metres placed at [at], widened
+  /// to go round [reachM] metres: the hit volume of a unit bigger than the
+  /// ring (the HQ's 10 m square).
+  static Matrix4 _ringAt(
+    Vector3 at, {
+    required double inner,
+    required double reachM,
+  }) {
+    final scale = math.max(1, reachM / inner).toDouble();
+    return Matrix4.translation(at)..scaleByDouble(scale, 1, scale, 1);
+  }
+
+  /// The inner radius of the selection mark and of the target ring, in
+  /// metres.
+  static const _markInnerM = 3.3;
+  static const _targetInnerM = 4.4;
 
   /// Fades each shot on screen with its age, and swells its hit mark.
   void _fadeShots() {
@@ -586,16 +606,16 @@ class SceneBattleWorld implements BattleWorld {
   /// A ring around a unit's disc, for the selected unit and for the target.
   static Node _mark(Vector4 color) => Node(
     mesh: Mesh(
-      RingGeometry(innerRadius: 3.3, outerRadius: 3.8),
+      RingGeometry(innerRadius: _markInnerM, outerRadius: 3.8),
       UnlitMaterial()
         ..baseColorFactor = color
         ..doubleSided = true,
     ),
   )..visible = false;
 
-  /// An HQ: its building, in the model's own colours, and what shows its
+  /// A building (the HQ): in the model's own colours, and what shows its
   /// team: a ring on the ground around it and a flag on a pole.
-  Node _hq(Vector4 color) {
+  Node _building(Vector4 color) {
     final node = _flag(color);
     for (final part in unitModels.hq ?? const <TreePart>[]) {
       node.add(
@@ -666,11 +686,23 @@ class _ShotNode {
 
 /// A unit drawn: its model and the scale it is drawn at, its team and its
 /// team's colour, its glide, where the host had it last, the weapon in its
-/// slot as last shown, and its level.
+/// slot as last shown, its level, how far its hit volume reaches from its
+/// centre, and the node of a building.
 class _Unit {
-  new(this.model, this.scale, this.team, this.color, this.glide, this.at);
+  new(
+    this.model,
+    this.scale,
+    this.team,
+    this.color,
+    this.glide,
+    this.at, {
+    required this.reachM,
+    this.building,
+  });
 
   final DrawnModel model;
+  final double reachM;
+  final Node? building;
   final double scale;
   final String team;
   final Vector4 color;

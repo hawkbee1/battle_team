@@ -96,25 +96,32 @@ void main() {
       expect(tracker.model, same(fog));
     });
 
-    group("HQ-52 decision 264 the team's HQ", () {
-      HqView hq({double x = 5}) => HqView(
+    group("HQ-52 decisions 264 and 265 the team's HQ, a unit", () {
+      /// The blue HQ, whose own state every section of its team is told:
+      /// its sight range among it.
+      UnitView hq({double x = 5}) => UnitView(
+        unitId: 'hq-blue',
+        unitType: 'hq',
         team: 'blue',
         position: Position.metres(x, 5, 0),
-        hp: 1000,
-        maxHp: 1000,
+        hp: 200,
+        maxHp: 200,
+        private: const UnitPrivate(
+          sightRangeM: 30,
+          place: UnitPlace.deployed,
+          ap: ApView(value: 30, at: Duration.zero, perHour: 1, max: 30),
+          morale: 100,
+          rounds: 0,
+          xpEarned: 0,
+          xpUnspent: 0,
+        ),
       );
 
-      test('lights the cells within hq.sight_m, and nothing once it is '
-          'gone', () {
+      test('lights the cells within its sight from the top of its hit box, '
+          'and nothing once it is gone', () {
         final tracker = testTracker(sight: testSight(map: _row('gggggggggg')));
 
-        final fog = tracker.update(
-          units: const [],
-          weather: 'clear',
-          world: const [],
-          worldVersion: 0,
-          teamHq: hq(),
-        )!;
+        final fog = _update(tracker, [hq()])!;
         expect(_litColumns(fog), {0, 1, 2, 3});
 
         final left = _update(tracker, const [])!;
@@ -125,16 +132,7 @@ void main() {
       test('an HQ off the map lights nothing', () {
         final tracker = testTracker(sight: testSight(map: _row('gggg')));
 
-        expect(
-          tracker.update(
-            units: const [],
-            weather: 'clear',
-            world: const [],
-            worldVersion: 0,
-            teamHq: hq(x: -500),
-          ),
-          isNull,
-        );
+        expect(_update(tracker, [hq(x: -500)]), isNull);
       });
     });
 

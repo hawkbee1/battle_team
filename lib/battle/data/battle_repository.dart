@@ -103,11 +103,9 @@ class BattleRepository {
     final seat = _client.seat;
     return BattleSnapshot(
       units: Map.of(view.units),
-      hqs: view.hqs.values.toList(),
       relics: view.relics.values.toList(),
       section: view.section,
       recalls: Map.of(view.recalls),
-      hqArrivals: Map.of(view.hqArrivals),
       roster: view.roster,
       team: seat?.team,
       sectionId: seat?.sectionId,

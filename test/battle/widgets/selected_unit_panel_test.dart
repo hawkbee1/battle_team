@@ -41,9 +41,9 @@ SectionView _view({
     ownUnit('e-1', type: 'engineer', x: 505, y: 66),
     ownUnit('r-9', type: 'radio', weapon: null, x: 505, y: 68),
     redSoldier,
+    blueHq,
     ...extra,
   ],
-  hqs: armedView.hqs,
   relics: relics ?? [relicAt(506, 61)],
   world: armedView.world,
 );
@@ -207,10 +207,10 @@ void main() {
         tester,
         view: _view(
           waiting: [
-            WaitingOrder(
+            const WaitingOrder(
               seq: 1,
-              order: Fire(unitId: 'u-1', targetId: hqTargetId('blue')),
-              until: const Duration(hours: 1, seconds: 30),
+              order: Fire(unitId: 'u-1', targetId: 'hq-blue'),
+              until: Duration(hours: 1, seconds: 30),
             ),
           ],
         ),

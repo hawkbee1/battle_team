@@ -11,13 +11,6 @@ import '../../helpers/fake_host.dart';
 import '../../helpers/helpers.dart';
 import '../../helpers/move_previewer.dart';
 
-const _hq = HqView(
-  team: 'blue',
-  position: Position(50500, 5500, 3000),
-  hp: 1000,
-  maxHp: 1000,
-);
-
 /// A blue soldier at (5, 5) m of the 10 m grid, with [ap] AP, whose move ends
 /// at [movingUntil] when it is under way.
 UnitView _soldier({
@@ -47,7 +40,6 @@ UnitView _soldier({
 
 BattleSnapshot _snapshot(List<UnitView> units) => BattleSnapshot(
   units: {for (final unit in units) unit.unitId: unit},
-  hqs: const [_hq],
   relics: const [],
   team: 'blue',
   sectionId: 's-blue',

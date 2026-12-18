@@ -13,7 +13,7 @@
   "battleOrderAccepted": "{order} accepté",
   "battleOrderRefused": "{order} refusé : {reason}",
   "battleCentre": "Centrer",
-  "battleOrderName": "{order, select, move{déplacement} deploy{déploiement} store{mise en réserve} recall{rappel} fire{tir} fireAtPosition{tir sur une position} fireAimed{tir visé} reload{rechargement} swap{changement d’arme} move_hq{déplacement du QG} buy_unit{achat d’unité} buy_weapon{achat d’arme} capture{capture} push{poussée} repair{réparation} heal{soin} observe{observation} build{construction} hq_heal{soin du QG} transfer_hq{remise du QG} other{ordre}}",
+  "battleOrderName": "{order, select, move{déplacement} deploy{déploiement} store{mise en réserve} recall{rappel} fire{tir} fireAtPosition{tir sur une position} fireAimed{tir visé} reload{rechargement} swap{changement d’arme} buy_unit{achat d’unité} buy_weapon{achat d’arme} capture{capture} push{poussée} repair{réparation} heal{soin} observe{observation} build{construction} transfer_hq{remise du QG} other{ordre}}",
   "battleOverlayHide": "Masquer {overlay}",
   "battleOverlayShow": "Afficher {overlay}",
   "battleOverlayStatus": "l'état",

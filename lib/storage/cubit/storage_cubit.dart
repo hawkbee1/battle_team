@@ -6,6 +6,7 @@ import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/data/battle_repository.dart';
 import 'package:battle_team/battle/data/battle_snapshot.dart';
 import 'package:battle_team/battle/data/order_sender.dart';
+import 'package:battle_team/battle/data/storage_place.dart';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:logging/logging.dart';
@@ -55,16 +56,16 @@ class StorageCubit extends Cubit<StorageState> {
   }
 
   void _onSnapshot(BattleSnapshot snapshot) {
-    final team = snapshot.team;
     final section = snapshot.section;
     emit(
       state.copyWith(
         units: snapshot.units,
         sectionId: snapshot.sectionId,
-        portal: () => snapshot.hqs
-            .where((hq) => hq.team == team)
-            .map((hq) => hq.position)
-            .firstOrNull,
+        portal: () => storagePlaceOf(
+          snapshot.units.values,
+          snapshot.team,
+          _preCheck.units,
+        ),
         section: () => section,
         lockedUntil: () => section?.lockedUntil,
         capacity: () => switch (section) {

@@ -5,6 +5,7 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/data/battle_repository.dart';
 import 'package:battle_team/battle/data/battle_snapshot.dart';
 import 'package:battle_team/battle/data/order_sender.dart';
+import 'package:battle_team/battle/data/storage_place.dart';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:logging/logging.dart';
@@ -65,10 +66,11 @@ class ShopCubit extends Cubit<ShopState> {
         units: snapshot.units,
         team: team,
         sectionId: snapshot.sectionId,
-        portal: () => snapshot.hqs
-            .where((hq) => hq.team == team)
-            .map((hq) => hq.position)
-            .firstOrNull,
+        portal: () => storagePlaceOf(
+          snapshot.units.values,
+          snapshot.team,
+          _preCheck.units,
+        ),
         revision: state.revision + 1,
       ),
     );

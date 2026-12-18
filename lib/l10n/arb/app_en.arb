@@ -106,7 +106,7 @@
   "@battleCentre": {
     "description": "Looks at the section's units again"
   },
-  "battleOrderName": "{order, select, move{move} deploy{deploy} store{store} recall{recall} fire{fire} fireAtPosition{fire at position} fireAimed{aimed fire} reload{reload} swap{swap} move_hq{HQ move} buy_unit{unit purchase} buy_weapon{weapon purchase} capture{capture} push{push} repair{repair} heal{heal} observe{observe} build{build} hq_heal{HQ heal} transfer_hq{HQ hand-over} other{order}}",
+  "battleOrderName": "{order, select, move{move} deploy{deploy} store{store} recall{recall} fire{fire} fireAtPosition{fire at position} fireAimed{aimed fire} reload{reload} swap{swap} buy_unit{unit purchase} buy_weapon{weapon purchase} capture{capture} push{push} repair{repair} heal{heal} observe{observe} build{build} transfer_hq{HQ hand-over} other{order}}",
   "@battleOrderName": {
     "description": "An order, as a word, in the host's answer to it",
     "placeholders": {

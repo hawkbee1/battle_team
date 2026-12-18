@@ -13,11 +13,15 @@ import '../../helpers/fake_host.dart';
 import '../../helpers/helpers.dart';
 import '../../helpers/storage_cubit.dart';
 
-const _hq = HqView(
+/// The blue HQ, a unit its team owns (decision 265): the storage place of
+/// its sections (HQ-03).
+const _hq = UnitView(
+  unitId: 'hq-blue',
+  unitType: 'hq',
   team: 'blue',
   position: Position(50500, 5500, 3000),
-  hp: 1000,
-  maxHp: 1000,
+  hp: 200,
+  maxHp: 200,
 );
 
 /// A blue rifleman in the field at [metresEast] metres east of the HQ.
@@ -67,10 +71,11 @@ BattleSnapshot _snapshot(
   List<UnitView> units, {
   SectionPrivate section = const SectionPrivate(money: 0, xp: 0),
   Map<String, Duration> recalls = const {},
-  List<HqView> hqs = const [_hq],
+  List<UnitView> hqs = const [_hq],
 }) => BattleSnapshot(
-  units: {for (final unit in units) unit.unitId: unit},
-  hqs: hqs,
+  units: {
+    for (final unit in [...units, ...hqs]) unit.unitId: unit,
+  },
   relics: const [],
   section: section,
   recalls: recalls,
@@ -105,7 +110,7 @@ void main() {
       List<UnitView> units, {
       SectionPrivate section = const SectionPrivate(money: 0, xp: 0),
       Map<String, Duration> recalls = const {},
-      List<HqView> hqs = const [_hq],
+      List<UnitView> hqs = const [_hq],
     }) => snapshots.add(
       _snapshot(units, section: section, recalls: recalls, hqs: hqs),
     );
@@ -151,7 +156,6 @@ void main() {
       snapshots.add(
         const BattleSnapshot(
           units: {'c-1': blueCommander},
-          hqs: [],
           relics: [],
           team: 'blue',
           sectionId: 's-blue',
@@ -165,7 +169,14 @@ void main() {
       see(
         [storedSoldier],
         hqs: const [
-          HqView(team: 'red', position: Position(1, 1, 1), hp: 1, maxHp: 1),
+          UnitView(
+            unitId: 'hq-red',
+            unitType: 'hq',
+            team: 'red',
+            position: Position(1, 1, 1),
+            hp: 1,
+            maxHp: 1,
+          ),
         ],
       );
       expect(cubit.state.portal, isNull);

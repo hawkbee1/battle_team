@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:battle_rules/battle_rules.dart';
 import 'package:flutter/services.dart';
 
@@ -13,7 +15,7 @@ const unitsAsset = 'plan/data/units.yaml';
 /// {@endtemplate}
 class UnitBodies {
   /// {@macro unit_bodies}
-  const new(this._heights, {this._onFoot = const {}});
+  const new(this._heights, {this._onFoot = const {}, this._reaches = const {}});
 
   /// The bodies of every unit type of [units].
   factory fromUnits(UnitsData units) => UnitBodies(
@@ -24,6 +26,15 @@ class UnitBodies {
     onFoot: {
       for (final MapEntry(:key, :value) in units.unitTypes.entries)
         if (value.movementClass == footClass) key,
+    },
+    reaches: {
+      for (final MapEntry(:key, :value) in units.unitTypes.entries)
+        key:
+            math.sqrt(
+              value.hitBox.width * value.hitBox.width +
+                  value.hitBox.length * value.hitBox.length,
+            ) /
+            2,
     },
   );
 
@@ -36,10 +47,17 @@ class UnitBodies {
 
   final Map<String, double> _heights;
   final Set<String> _onFoot;
+  final Map<String, double> _reaches;
 
   /// The height of a [unitType]'s hit volume, in metres, which is where its
   /// eyes are; null for a type the data does not know.
   double? eyeHeightOf(String unitType) => _heights[unitType];
+
+  /// How far the hit volume of a [unitType] reaches from its centre on the
+  /// ground, in metres: half the diagonal of its footprint, which the rings
+  /// around a unit are sized to (the HQ's 10 m by 10 m, decision 248); null
+  /// for a type the data does not know.
+  double? reachOf(String unitType) => _reaches[unitType];
 
   /// Whether a [unitType] moves on foot (`movement_class: foot`).
   bool isOnFoot(String unitType) => _onFoot.contains(unitType);

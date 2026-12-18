@@ -33,7 +33,7 @@ import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/battle_world.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
-import 'package:battle_team/battle/world/unit_model.dart';
+import 'package:battle_team/battle/world/unit_armies.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
@@ -183,8 +183,6 @@ class _BattleViewState extends State<BattleView> {
   void _show(BattleState state, {bool centreOnUnits = false}) {
     widget.world.show(
       units: state.units.values,
-      hqs: state.hqs,
-      hqArrivals: state.hqArrivals,
       relics: state.relics,
       selected: state.selectedId,
       target: state.target?.unitId,
@@ -215,8 +213,8 @@ class _BattleViewState extends State<BattleView> {
           if (unit.position != null) worldOf(unit.position!),
     ];
     final home = [
-      for (final hq in state.hqs)
-        if (hq.team == state.team) worldOf(hq.position),
+      for (final unit in state.teamUnits)
+        if (unit.position != null) worldOf(unit.position!),
     ];
     final points = mine.isNotEmpty ? mine : home;
     if (points.isEmpty) return;
@@ -292,14 +290,14 @@ class _BattleViewState extends State<BattleView> {
   }
 
   /// What is under [at] on the screen: the unit and the relic nearest to it
-  /// within 28 px, the HQ whose building it points at when no unit is that
-  /// near, and the ground it points at. A unit is as near as its body, from
-  /// its feet to the top of its hit volume: close up it is taller than the
-  /// margin, and a tap on it must not miss it. With [enemiesOnly] the unit
-  /// and the HQ are of another team than the selected unit's: a fire order
-  /// aims at enemies only (decision 247), so a friend beside the enemy does
-  /// not take the tap.
-  ({String? unitId, String? hqTeam, String? relicId, Vector3? ground}) _pick(
+  /// within 28 px, the unit drawn as a building (the HQ) it points at when
+  /// no other unit is that near, and the ground it points at. A unit is as
+  /// near as its body, from its feet to the top of its hit volume: close up
+  /// it is taller than the margin, and a tap on it must not miss it. With
+  /// [enemiesOnly] the unit is of another team than the selected unit's: a
+  /// fire order aims at enemies only (decision 247), so a friend beside the
+  /// enemy does not take the tap.
+  ({String? unitId, String? relicId, Vector3? ground}) _pick(
     Offset at, {
     bool enemiesOnly = false,
   }) {
@@ -308,11 +306,17 @@ class _BattleViewState extends State<BattleView> {
     final view = _camera.view(_size);
     String? unitId;
     var best = 28.0;
+    final buildings =
+        <(String, Vector3, ({String asset, double heightM, double widthM}))>[];
     for (final MapEntry(key: id, value: drawn) in widget.world.drawn.entries) {
       if (id == _camera.insideUnit) continue;
       final unit = state.units[id];
       if (friends != null && unit?.team == friends) continue;
       final type = unit?.unitType;
+      if (buildingKinds[type] case final block?) {
+        buildings.add((id, drawn, block));
+        continue;
+      }
       final height = type == null ? null : widget.bodies.eyeHeightOf(type);
       final feet = view.project(drawn);
       final top = view.project(drawn + Vector3(0, height ?? 2, 0));
@@ -323,23 +327,20 @@ class _BattleViewState extends State<BattleView> {
         unitId = id;
       }
     }
-    String? hqTeam;
     if (unitId == null) {
       final direction = view.directionAt(at);
       var nearest = double.infinity;
-      for (final hq in state.hqs) {
-        if (friends != null && hq.team == friends) continue;
-        final base = _groundOf(hq.position);
-        final half = hqKind.widthM / 2;
+      for (final (id, base, block) in buildings) {
+        final half = block.widthM / 2;
         final distance = rayEntersBox(
           view.position,
           direction,
           base + Vector3(-half, 0, -half),
-          base + Vector3(half, hqKind.heightM, half),
+          base + Vector3(half, block.heightM, half),
         );
         if (distance != null && distance < nearest) {
           nearest = distance;
-          hqTeam = hq.team;
+          unitId = id;
         }
       }
     }
@@ -358,7 +359,6 @@ class _BattleViewState extends State<BattleView> {
     }
     return (
       unitId: unitId,
-      hqTeam: hqTeam,
       relicId: relicId,
       ground: widget.world.surface.hit(view.position, view.directionAt(at)),
     );
@@ -392,7 +392,6 @@ class _BattleViewState extends State<BattleView> {
         place: positionOf(hit.ground!),
       ),
       ActionAim.unit when hit.unitId != null => AimPoint(unitId: hit.unitId),
-      ActionAim.unit when hit.hqTeam != null => AimPoint(hqTeam: hit.hqTeam),
       ActionAim.relic when hit.relicId != null => AimPoint(
         relicId: hit.relicId,
       ),
@@ -416,8 +415,7 @@ class _BattleViewState extends State<BattleView> {
     final unit = state.units[hit.unitId];
     final ground = hit.ground;
     final action = state.aiming;
-    if (action != null &&
-        (state.selected != null || state.selectedHq != null)) {
+    if (action != null && state.selected != null) {
       switch (action.aim) {
         case ActionAim.place when ground != null:
           final there = AimPoint(place: positionOf(ground));
@@ -433,10 +431,8 @@ class _BattleViewState extends State<BattleView> {
         // enemy under it goes on to the selection below.
         case ActionAim.unit when action == UnitAction.fire:
           final enemy = _pick(at, enemiesOnly: true);
-          if (enemy.unitId != null || enemy.hqTeam != null) {
-            unawaited(
-              cubit.aimAt(AimPoint(unitId: enemy.unitId, hqTeam: enemy.hqTeam)),
-            );
+          if (enemy.unitId case final id?) {
+            unawaited(cubit.aimAt(AimPoint(unitId: id)));
             return;
           }
         case ActionAim.unit when unit != null:
@@ -449,12 +445,8 @@ class _BattleViewState extends State<BattleView> {
           break;
       }
     }
-    final selectable = switch ((unit, hit.hqTeam)) {
-      (final unit?, _) when unit.sectionId == state.sectionId => unit.unitId,
-      // The team's own HQ is selected like a unit (HQ-09, decision 263).
-      (null, final team?) when team == state.team => state.ownHqId,
-      _ => null,
-    };
+    // The team's own HQ is selected like a unit (HQ-09, decision 263).
+    final selectable = unit != null && state.selects(unit) ? unit.unitId : null;
     if (selectable != null) {
       cubit.select(selectable == state.selectedId ? null : selectable);
     }
@@ -475,7 +467,6 @@ class _BattleViewState extends State<BattleView> {
       positionOf(ground),
       unitAt: cubit.state.units[hit.unitId],
       enemyAt: cubit.state.units[enemy.unitId],
-      hqTeam: enemy.hqTeam,
       relicAt: cubit.state.relics
           .where((relic) => relic.relicId == hit.relicId)
           .firstOrNull,
@@ -782,29 +773,28 @@ class _BattleViewState extends State<BattleView> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _panel(
                     BlocBuilder<BattleCubit, BattleState>(
-                      builder: (context, state) =>
-                          switch ((state.selected, state.selectedHq)) {
-                            (null, null) => Text(l10n.battleActionsNoUnit),
-                            (final unit, _) => Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                UnitActionBar(
-                                  unit: unit,
-                                  aim: aim,
-                                  wrap: true,
-                                  onChosen: _closeSheet,
-                                ),
-                                Text(
-                                  l10n.battlePhoneHint,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.white70,
-                                  ),
-                                ),
-                              ],
+                      builder: (context, state) => switch (state.selected) {
+                        null => Text(l10n.battleActionsNoUnit),
+                        final unit => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            UnitActionBar(
+                              unit: unit,
+                              aim: aim,
+                              wrap: true,
+                              onChosen: _closeSheet,
                             ),
-                          },
+                            Text(
+                              l10n.battlePhoneHint,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ],
+                        ),
+                      },
                     ),
                   ),
                 ),

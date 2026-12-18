@@ -25,7 +25,6 @@ void main() {
     Position place, {
     UnitView? unitAt,
     UnitView? enemyAt,
-    HqView? hqAt,
     RelicView? relicAt,
     Iterable<UnitAction> actions = const [],
     PlaceMenu? by,
@@ -36,7 +35,6 @@ void main() {
     seen: [unit, ?unitAt],
     unitAt: unitAt,
     enemyAt: enemyAt,
-    hqAt: hqAt,
     relicAt: relicAt,
     actions: actions,
   );
@@ -125,32 +123,20 @@ void main() {
     });
 
     test('COMBAT-15 an enemy HQ at the place gives a Fire line at the HQ', () {
-      final hq = HqView(
-        team: 'red',
-        position: Position.metres(200, 100, 0),
-        hp: 1000,
-        maxHp: 1000,
-      );
-
       final options = optionsOf(
         ownUnit('u-1'),
         Position.metres(200, 100, 0),
-        hqAt: hq,
+        enemyAt: hqUnit('red'),
         actions: [UnitAction.fire],
       );
       final own = optionsOf(
         ownUnit('u-1'),
         Position.metres(200, 100, 0),
-        hqAt: HqView(
-          team: 'blue',
-          position: Position.metres(200, 100, 0),
-          hp: 1000,
-          maxHp: 1000,
-        ),
+        unitAt: hqUnit('blue'),
         actions: [UnitAction.fire],
       );
 
-      expect(option(options, UnitAction.fire).point.hqTeam, 'red');
+      expect(option(options, UnitAction.fire).point.unitId, 'hq-red');
       expect(option(options, UnitAction.fire).targetType, 'hq');
       expect(own.map((option) => option.action), [UnitAction.move]);
     });

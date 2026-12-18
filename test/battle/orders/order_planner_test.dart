@@ -51,16 +51,11 @@ void main() {
         unit: ownUnit('u-1'),
         action: UnitAction.fire,
         time: unitsNow,
-        hq: HqView(
-          team: 'red',
-          position: Position.metres(200, 100, 0),
-          hp: 1000,
-          maxHp: 1000,
-        ),
+        target: hqUnit('red'),
       );
 
       expect(pending!.order, const Fire(unitId: 'u-1', targetId: 'hq-red'));
-      expect(pending.targetId, hqTargetId('red'));
+      expect(pending.targetId, 'hq-red');
       expect(pending.place, Position.metres(200, 100, 0));
       expect(pending.costAp, preCheck.weaponType('rifle')!.apPerShot);
       expect(pending.isAllowed, isTrue);
@@ -207,12 +202,49 @@ void main() {
       );
       expect(plan(medic, UnitAction.heal, target: friend)!.isAllowed, isTrue);
       expect(
-        plan(medic, UnitAction.heal, target: redUnit('r-1'))!.refusal,
+        plan(medic, UnitAction.heal, target: redUnit('r-1', x: 110))!.refusal,
         'target_not_friendly',
+      );
+      expect(
+        plan(engineer, UnitAction.repair, target: redUnit('r-1'))!.refusal,
+        'target_not_friendly',
+      );
+      // HQ-50 a heal reaches heal_range_m only.
+      expect(
+        plan(medic, UnitAction.heal, target: redUnit('r-1', x: 200))!.refusal,
+        'too_far',
       );
       expect(
         plan(ownUnit('u-1'), UnitAction.heal, target: friend)!.refusal,
         'not_in_actions',
+      );
+    });
+
+    test('decision 139 the HQ is never healed nor repaired', () {
+      final hq = UnitView(
+        unitId: 'hq-blue',
+        unitType: 'hq',
+        team: 'blue',
+        hp: 100,
+        maxHp: 200,
+        position: Position.metres(110, 100, 0),
+      );
+
+      expect(
+        plan(
+          ownUnit('m-1', type: 'medic'),
+          UnitAction.heal,
+          target: hq,
+        )!.refusal,
+        'target_is_hq',
+      );
+      expect(
+        plan(
+          ownUnit('e-1', type: 'engineer'),
+          UnitAction.repair,
+          target: hq,
+        )!.refusal,
+        'target_is_hq',
       );
     });
 

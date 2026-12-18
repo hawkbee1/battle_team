@@ -6,6 +6,7 @@ import 'package:battle_team/battle/data/battle_repository.dart';
 import 'package:battle_team/battle/data/battle_snapshot.dart';
 import 'package:battle_team/battle/data/connection_status.dart';
 import 'package:battle_team/battle/data/order_sender.dart';
+import 'package:battle_team/battle/data/storage_place.dart';
 import 'package:battle_team/battle/orders/action_bar.dart';
 import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/orders/aim_overlay.dart';
@@ -127,7 +128,6 @@ class BattleCubit extends Cubit<BattleState> {
   void _onSnapshot(BattleSnapshot snapshot) {
     final next = state.copyWith(
       units: snapshot.units,
-      hqs: snapshot.hqs,
       relics: snapshot.relics,
       storedWeapons: snapshot.section?.storedWeapons,
       team: snapshot.team,
@@ -135,7 +135,6 @@ class BattleCubit extends Cubit<BattleState> {
       weather: snapshot.weather,
       managesHq: snapshot.managesHq,
       recalls: snapshot.recalls,
-      hqArrivals: snapshot.hqArrivals,
       revision: state.revision + 1,
       viewAt: snapshot.at,
     );
@@ -145,19 +144,16 @@ class BattleCubit extends Cubit<BattleState> {
         next.viewMode is FirstPersonMode && !next.canSeeFrom(next.seenFrom);
     if (lost) _log.info('first person ended: the unit is gone');
     // A target the section stops seeing is no target any more.
-    final targetGone =
-        next.targetId != null &&
-        next.target == null &&
-        next.hqOf(next.targetId) == null;
-    // The role went to someone else: the HQ, still selected, has no action
-    // under way any more (HQ-09).
-    final hqLost = next.selectedHq != null && !next.managesHq;
-    // A preview of a unit or the HQ that moved, left or is no longer
-    // selected is stale.
+    final targetGone = next.targetId != null && next.target == null;
+    // The selected unit the player no longer orders (the HQ, whose manager
+    // changed, HQ-09) has no action under way any more.
+    final selected = next.selected;
+    final ordersLost = selected != null && !next.orders(selected);
+    // A preview of a unit that moved, left or is no longer selected is stale.
     final pending = next.pendingMove;
     final stale =
         pending != null &&
-        (hqLost ||
+        (ordersLost ||
             next.selectedId != pending.unitId ||
             next.positionOf(pending.unitId) != pending.from);
     // An order prepared for a unit that is gone, or for a target the section
@@ -165,10 +161,8 @@ class BattleCubit extends Cubit<BattleState> {
     final prepared = next.pendingAction;
     final preparedStale =
         prepared != null &&
-        (hqLost ||
-            next.selectedId != prepared.unitId ||
-            (prepared.unitId != next.ownHqId &&
-                !next.canSeeFrom(next.units[prepared.unitId])) ||
+        (next.selectedId != prepared.unitId ||
+            !next.canAct(next.units[prepared.unitId]) ||
             _gone(next, prepared));
     // What stays prepared is planned again on the new view: the AP and the
     // rounds a shot left, a target that walks.
@@ -184,7 +178,7 @@ class BattleCubit extends Cubit<BattleState> {
         selectedId: commander == null ? null : () => commander,
         viewMode: lost ? const TopDownMode() : null,
         targetId: targetGone ? () => null : null,
-        aiming: hqLost ? () => null : null,
+        aiming: ordersLost ? () => null : null,
         pendingMove: stale ? () => null : null,
         pendingAction: preparedStale
             ? () => null
@@ -248,7 +242,7 @@ class BattleCubit extends Cubit<BattleState> {
     return switch (pending.action) {
       UnitAction.capture ||
       UnitAction.push => !next.relics.any((relic) => relic.relicId == id),
-      _ => next.units[id]?.position == null && next.hqOf(id) == null,
+      _ => next.units[id]?.position == null,
     };
   }
 
@@ -294,18 +288,13 @@ class BattleCubit extends Cubit<BattleState> {
     final store = unit == null || time == null
         ? null
         : _planStore(state, unit, time);
-    final hqAp = switch (state.ownHq?.ap) {
-      final ap? => _repository.apNow(ap),
-      null => null,
-    };
     super.emit(
       state.copyWith(
         ap: {
-          for (final own in state.sectionUnits)
+          for (final own in [...state.sectionUnits, ...state.teamUnits])
             if (own.private case final private?)
               own.unitId: ?_repository.apNow(private.ap),
         },
-        hqAp: () => hqAp,
         storePlan: () => store,
         // The cost under the pointer gives way to the preview that waits for
         // its confirmation, and to the end of the aiming.
@@ -315,13 +304,7 @@ class BattleCubit extends Cubit<BattleState> {
                 state.pendingAction != null
             ? null
             : state.hint,
-        actionBar: state.selectedHq != null
-            ? ActionBar.ofHq(
-                manages: state.managesHq,
-                ap: hqAp,
-                preCheck: _preCheck,
-              )
-            : unit == null || time == null || store == null
+        actionBar: unit == null || time == null || store == null
             ? const []
             : _actionBar(state, unit, time, store),
         aimOverlay: () => _aimOverlay(state, time),
@@ -364,15 +347,13 @@ class BattleCubit extends Cubit<BattleState> {
         recalledUntil: from.recalls[unit.unitId],
       );
 
-  /// Selects [unitId] when it is one of the section's units or the team's
-  /// own HQ ([BattleState.ownHqId], HQ-09, decision 263); anything else
-  /// clears the selection. Selecting another unit than the one the battle is
-  /// seen from goes back to the overview.
+  /// Selects [unitId] when it is one of the section's units or one its team
+  /// owns (the HQ, HQ-09, decision 263); anything else clears the
+  /// selection. Selecting another unit than the one the battle is seen from
+  /// goes back to the overview.
   void select(String? unitId) {
-    final mine =
-        state.sectionUnits.any((unit) => unit.unitId == unitId) ||
-        (unitId != null && unitId == state.ownHqId && state.ownHq != null);
-    final selected = mine ? unitId : null;
+    final unit = state.units[unitId];
+    final selected = unit != null && state.selects(unit) ? unitId : null;
     final mode = state.viewMode;
     final leaves = mode is FirstPersonMode && mode.unitId != selected;
     if (leaves) _log.info('first person ended: the selection changed');
@@ -443,16 +424,7 @@ class BattleCubit extends Cubit<BattleState> {
     final unit = state.units[pending?.unitId];
     final plan = pending?.plan;
     emit(state.copyWith(pendingMove: () => null, aiming: () => null));
-    if (pending != null && pending.unitId == state.ownHqId) {
-      if (plan is! MovePreview || !state.managesHq) return;
-      await _order(
-        pending.unitId,
-        'move_hq',
-        MoveHq(to: plan.destination, path: plan.cells),
-      );
-      return;
-    }
-    if (unit == null || plan is! MovePreview) return;
+    if (unit == null || !state.orders(unit) || plan is! MovePreview) return;
     await _sendMove(unit, plan.destination, plan: plan);
   }
 
@@ -467,20 +439,23 @@ class BattleCubit extends Cubit<BattleState> {
   // aimed at, the preview confirmed.
 
   /// The bar of [unit], selected in [from]: its own actions only, each on or
-  /// off with the refusal the pre-check expects at [time] (decision 245).
-  /// [store] is what storing the unit would do.
+  /// off with the refusal the pre-check expects at [time] (decision 245);
+  /// none for a unit the player does not order (the HQ another player
+  /// manages, HQ-09). [store] is what storing the unit would do.
   List<ActionSlot> _actionBar(
     BattleState from,
     UnitView unit,
     Duration time,
     StorePlan store,
-  ) => ActionBar.of(
-    unit: unit,
-    preCheck: _preCheck,
-    time: time,
-    canView: from.canSeeFrom(unit),
-    store: store,
-  );
+  ) => from.orders(unit)
+      ? ActionBar.of(
+          unit: unit,
+          preCheck: _preCheck,
+          time: time,
+          canView: from.canSeeFrom(unit),
+          store: store,
+        )
+      : const [];
 
   /// Chooses [action] for the selected unit. An action that needs a place, a
   /// unit or a relic puts the map in aiming mode (choosing it again leaves
@@ -488,10 +463,6 @@ class BattleCubit extends Cubit<BattleState> {
   /// at once (reload, the unit's view) does. An action the bar shows off is
   /// not chosen: the notice says why. Storing is `StorageCubit`'s.
   Future<void> chooseAction(UnitAction action) async {
-    if (state.selectedHq != null) {
-      _chooseHqAction(action);
-      return;
-    }
     final unit = state.selected;
     final time = _repository.battleTime;
     if (state.status != BattleStatus.playing || unit == null || time == null) {
@@ -537,33 +508,6 @@ class BattleCubit extends Cubit<BattleState> {
     }
   }
 
-  /// Chooses [action] for the selected HQ (HQ-09): Move aims at a place,
-  /// Heal at a unit of the team (choosing either again leaves it); handing
-  /// it over is the view's dialog, then [transferHq]. Only its manager has
-  /// a bar; an action the bar shows off (only Heal can be) is not chosen and
-  /// says why.
-  void _chooseHqAction(UnitAction action) {
-    if (state.status != BattleStatus.playing) return;
-    final slot = state.actionBar
-        .where((slot) => slot.action == action)
-        .firstOrNull;
-    if (slot == null || action == UnitAction.transfer) return;
-    if (slot.refusal case final refusal?) {
-      _log.warning('HQ action ${action.name} not chosen: $refusal');
-      emit(
-        state.copyWith(
-          notice: () => OrderNotice(
-            order: 'hq_heal',
-            unitId: state.ownHqId!,
-            refusal: refusal,
-          ),
-        ),
-      );
-      return;
-    }
-    _aim(state.aiming == action ? null : action);
-  }
-
   /// Puts the map in aiming mode for [action], or out of it when null; what
   /// was aimed or previewed before is dropped.
   void _aim(UnitAction? action, {PendingAction? pending}) {
@@ -584,10 +528,6 @@ class BattleCubit extends Cubit<BattleState> {
   /// nothing; [confirm] does. What [point] names that the action cannot be
   /// aimed at (a friend to fire at, a place to repair) is ignored.
   Future<void> aimAt(AimPoint point) async {
-    if (state.selectedHq case final hq?) {
-      await _aimHqAt(hq, point);
-      return;
-    }
     final unit = state.selected;
     final action = state.aiming;
     final time = _repository.battleTime;
@@ -612,83 +552,6 @@ class BattleCubit extends Cubit<BattleState> {
     );
   }
 
-  /// Aims the HQ's chosen action at [point] (HQ-10, HQ-50): Move previews
-  /// the path to a place, Heal prepares the heal of a unit; nothing is sent
-  /// until [confirm].
-  Future<void> _aimHqAt(HqView hq, AimPoint point) async {
-    final action = state.aiming;
-    final time = _repository.battleTime;
-    if (state.status != BattleStatus.playing ||
-        !state.managesHq ||
-        action == null ||
-        time == null) {
-      return;
-    }
-    if (action == UnitAction.move) {
-      if (point.place case final to?) await _previewHqMove(hq, to, time);
-      return;
-    }
-    final target = state.units[point.unitId];
-    if (action != UnitAction.heal || target == null) return;
-    _log.info('order hq_heal prepared');
-    emit(state.copyWith(pendingAction: () => _hqHeal(hq, target, time)));
-  }
-
-  /// The HQ's move to [to], previewed on its own movement (decision 177);
-  /// one the client cannot plan goes straight to the host, which searches
-  /// the path.
-  Future<void> _previewHqMove(HqView hq, Position to, Duration time) async {
-    final plan =
-        _movePreviewer?.previewHq(
-          hq: hq,
-          settings: _preCheck.hq,
-          destination: to,
-          time: time,
-        ) ??
-        const MoveUnplanned();
-    final id = hqTargetId(hq.team);
-    if (plan is MoveUnplanned) {
-      emit(state.copyWith(aiming: () => null));
-      await _order(id, 'move_hq', MoveHq(to: to));
-      return;
-    }
-    _log.info(
-      plan is MoveRefused
-          ? 'HQ move not previewable: ${plan.reason.code}'
-          : 'HQ move previewed',
-    );
-    emit(
-      state.copyWith(
-        pendingMove: () =>
-            PendingMove(unitId: id, from: hq.position, plan: plan),
-        arrivalNote: () => null,
-      ),
-    );
-  }
-
-  /// The heal of [target] by [hq] at [time] (HQ-50), with its cost and what
-  /// the pre-check expects of it.
-  PendingAction _hqHeal(HqView hq, UnitView target, Duration time) {
-    final at = target.position;
-    return PendingAction(
-      action: UnitAction.heal,
-      unitId: hqTargetId(hq.team),
-      order: HqHeal(targetId: target.unitId),
-      targetId: target.unitId,
-      place: at,
-      distanceM: at == null ? null : _preCheck.distanceM(hq.position, at),
-      costAp: _preCheck.hq.healAp,
-      refusal: switch (_preCheck.hqHeal(
-        hqView: hq,
-        target: target,
-        time: time,
-      )) {
-        PreCheckRefused(:final reason) => reason.code,
-        PreCheckPassed() => null,
-      },
-    );
-  }
-
   /// The order [action] of [unit] makes at [point], or null when [point] is
   /// not what the action can be aimed at: a friend to fire at, a place to
   /// repair.
@@ -699,7 +562,6 @@ class BattleCubit extends Cubit<BattleState> {
     AimPoint point,
   ) {
     final other = state.units[point.unitId];
-    final hq = state.hqs.where((hq) => hq.team == point.hqTeam).firstOrNull;
     final relic = state.relics
         .where((relic) => relic.relicId == point.relicId)
         .firstOrNull;
@@ -713,12 +575,6 @@ class BattleCubit extends Cubit<BattleState> {
       // A fire order aims at enemies only (decision 247).
       UnitAction.fire when other != null && other.team != unit.team =>
         _planner.plan(unit: unit, action: action, time: time, target: other),
-      UnitAction.fire when hq != null && hq.team != unit.team => _planner.plan(
-        unit: unit,
-        action: action,
-        time: time,
-        hq: hq,
-      ),
       UnitAction.repair || UnitAction.heal when other != null => _planner.plan(
         unit: unit,
         action: action,
@@ -793,8 +649,7 @@ class BattleCubit extends Cubit<BattleState> {
     final pending = state.pendingAction;
     final time = _repository.battleTime;
     if (pending == null || time == null) return;
-    final byHq = pending.unitId == state.ownHqId;
-    if (!byHq && state.units[pending.unitId] == null) return;
+    if (state.units[pending.unitId] == null) return;
     // A shot keeps its target and the aiming: the next one is a Confirm away.
     final keeps = pending.action == UnitAction.fire;
     emit(
@@ -806,8 +661,7 @@ class BattleCubit extends Cubit<BattleState> {
     );
     final fresh = _replan(pending, state, time);
     final refusal = fresh?.refusal ?? (fresh == null ? 'unknown_target' : null);
-    // The HQ prepares only its heal: its move is a preview (HQ-50).
-    final name = byHq ? 'hq_heal' : pending.action.orderName;
+    final name = pending.action.orderName;
     if (refusal != null) {
       _log.warning('order $name not sent: $refusal');
       emit(
@@ -849,11 +703,6 @@ class BattleCubit extends Cubit<BattleState> {
     BattleState from,
     Duration time,
   ) {
-    if (pending.unitId == from.ownHqId) {
-      final hq = from.ownHq;
-      final target = from.units[pending.targetId];
-      return hq == null || target == null ? null : _hqHeal(hq, target, time);
-    }
     final unit = from.units[pending.unitId];
     if (unit == null) return null;
     return _planner.plan(
@@ -861,7 +710,6 @@ class BattleCubit extends Cubit<BattleState> {
       action: pending.action,
       time: time,
       target: from.units[pending.targetId],
-      hq: from.hqOf(pending.targetId),
       relic: from.relics
           .where((relic) => relic.relicId == pending.targetId)
           .firstOrNull,
@@ -907,13 +755,12 @@ class BattleCubit extends Cubit<BattleState> {
   /// The player pressed [place] (a right-click, a long press): what the
   /// selected unit can do there, with the cost of each, goes in the state's
   /// place options; [unitAt] and [relicAt] are what stands there in the
-  /// section's view ([enemyAt] the enemy unit and [hqTeam] the enemy HQ, which
-  /// Fire aims at). What it cannot do stays, off, with the reason.
+  /// section's view ([enemyAt] the enemy unit, its HQ included, which Fire
+  /// aims at). What it cannot do stays, off, with the reason.
   void openPlaceMenu(
     Position place, {
     UnitView? unitAt,
     UnitView? enemyAt,
-    String? hqTeam,
     RelicView? relicAt,
   }) => emit(
     state.copyWith(
@@ -921,7 +768,6 @@ class BattleCubit extends Cubit<BattleState> {
         place,
         unitAt: unitAt,
         enemyAt: enemyAt,
-        hqAt: state.hqs.where((hq) => hq.team == hqTeam).firstOrNull,
         relicAt: relicAt,
       ),
     ),
@@ -934,7 +780,6 @@ class BattleCubit extends Cubit<BattleState> {
     Position place, {
     UnitView? unitAt,
     UnitView? enemyAt,
-    HqView? hqAt,
     RelicView? relicAt,
   }) {
     final unit = state.selected;
@@ -949,7 +794,6 @@ class BattleCubit extends Cubit<BattleState> {
       seen: state.units.values,
       unitAt: unitAt,
       enemyAt: enemyAt,
-      hqAt: hqAt,
       relicAt: relicAt,
       actions: [
         for (final slot in _actionBar(state, unit, time, const StoredNow()))
@@ -1034,11 +878,10 @@ class BattleCubit extends Cubit<BattleState> {
         storage: _storageOf(from),
       );
 
-  /// The position of the section's storage place in [from], its team's HQ.
-  static Position? _storageOf(BattleState from) => from.hqs
-      .where((hq) => hq.team == from.team)
-      .map((hq) => hq.position)
-      .firstOrNull;
+  /// The position of the section's storage place in [from], its team's HQ
+  /// (HQ-03).
+  Position? _storageOf(BattleState from) =>
+      storagePlaceOf(from.units.values, from.team, _preCheck.units);
 
   Position? get _storage => _storageOf(state);
 
@@ -1046,12 +889,9 @@ class BattleCubit extends Cubit<BattleState> {
 
   /// Hands the HQ to the player of the section [sectionId] (HQ-51).
   Future<void> transferHq(String sectionId) async {
-    if (!state.managesHq) return;
-    await _order(
-      state.ownHqId!,
-      'transfer_hq',
-      TransferHq(sectionId: sectionId),
-    );
+    final hq = state.teamUnits.firstOrNull;
+    if (!state.managesHq || hq == null) return;
+    await _order(hq.unitId, 'transfer_hq', TransferHq(sectionId: sectionId));
   }
 
   /// Orders the selected unit to fire toward [aim], from first person

@@ -19,13 +19,12 @@ abstract interface class BattleWorld {
   /// Where each unit is drawn now.
   Map<String, Vector3> get drawn;
 
-  /// Shows what the section sees, with the [selected] unit and the [target]
-  /// it would fire at marked. An HQ that moved glides to where it is by the
-  /// time [hqArrivals] gives for its team (decision 236), as a unit does.
+  /// Shows what the section sees, its team's HQ among the [units] (decision
+  /// 265), with the [selected] unit and the [target] it would fire at
+  /// marked. A unit that moved glides along its route to where it is by its
+  /// `movingUntil` (decision 236).
   void show({
     required Iterable<UnitView> units,
-    required Iterable<HqView> hqs,
-    required Map<String, Duration> hqArrivals,
     required Iterable<RelicView> relics,
     required String? selected,
     required String? target,

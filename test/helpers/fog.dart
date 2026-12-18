@@ -78,13 +78,8 @@ GroundSight valleySight() {
 }
 
 /// The fog tracker on [sight], with the plan's own unit bodies.
-FogTracker testTracker({GroundSight? sight}) => FogTracker(
-  sight: sight ?? testSight(),
-  bodies: testBodies(),
-  hq: rules.BattleSettings.parse(
-    File('plan/data/battle.yaml').readAsStringSync(),
-  ).hq,
-);
+FogTracker testTracker({GroundSight? sight}) =>
+    FogTracker(sight: sight ?? testSight(), bodies: testBodies());
 
 /// A fog cubit over a mocked repository that follows [snapshots]; started; the
 /// caller closes it.

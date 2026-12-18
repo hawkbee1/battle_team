@@ -30,7 +30,6 @@ final _view = SectionView(
   at: blueView.at,
   section: blueView.section,
   units: const [blueCommander, redSoldier],
-  hqs: blueView.hqs,
   relics: const [
     RelicView(
       relicId: 'relic-1',
@@ -133,7 +132,6 @@ void main() {
           at: blueView.at,
           section: blueView.section,
           units: const [blueCommander, running],
-          hqs: blueView.hqs,
           relics: const [],
           world: blueView.world,
         ),

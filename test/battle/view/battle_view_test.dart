@@ -71,16 +71,19 @@ class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit {
     final ap = this.ap;
     return given.copyWith(
       ap: {
-        if (ap != null)
+        if (ap != null) ...{
           for (final unit in given.sectionUnits) unit.unitId: ap,
+          // The team's HQ, when the section is told its pool.
+          for (final unit in given.teamUnits)
+            if (unit.private != null) unit.unitId: ap,
+        },
       },
-      hqAp: () => given.ownHq?.ap == null ? null : ap,
-      // The HQ's bar is the state's own.
-      actionBar: given.selectedHq != null
-          ? given.actionBar
-          : given.selected == null
-          ? const []
-          : slots,
+      // The bar of a unit the team owns (the HQ) is the state's own.
+      actionBar: switch (given.selected) {
+        null => const [],
+        final unit when unit.sectionId == null => given.actionBar,
+        _ => slots,
+      },
       storePlan: () => storePlan,
     );
   }
@@ -303,7 +306,6 @@ void main() {
       snapshots.add(
         BattleSnapshot(
           units: units,
-          hqs: const [],
           relics: const [],
           section: const SectionPrivate(money: 0, xp: 0),
           team: 'blue',
@@ -804,15 +806,11 @@ void main() {
         await pumpPhone(tester);
         snapshots.add(
           const BattleSnapshot(
-            units: {'c-1': blueCommander, 's-1': storedSoldier},
-            hqs: [
-              HqView(
-                team: 'blue',
-                position: Position(50500, 5500, 3000),
-                hp: 1000,
-                maxHp: 1000,
-              ),
-            ],
+            units: {
+              'c-1': blueCommander,
+              's-1': storedSoldier,
+              'hq-blue': blueHq,
+            },
             relics: [
               RelicView(relicId: 'relic-1', position: Position(0, 0, 0)),
             ],
@@ -1062,15 +1060,37 @@ void main() {
       verify(() => cubit.select('c-1')).called(1);
     });
 
-    group('the HQ', () {
-      const hq = HqView(
-        team: 'blue',
-        position: Position(50500, 5500, 3000),
-        hp: 900,
-        maxHp: 1000,
-        ap: ApView(value: 30, at: Duration.zero, perHour: 1, max: 30),
+    group('the HQ, a unit (decision 265)', () {
+      /// The HQ of [team] at [at]; its own state when [told] (decision 264).
+      UnitView hqAt(Position at, {String team = 'blue', bool told = true}) =>
+          UnitView(
+            unitId: 'hq-$team',
+            unitType: 'hq',
+            team: team,
+            position: at,
+            hp: 900,
+            maxHp: 1000,
+            private: told
+                ? const UnitPrivate(
+                    sightRangeM: 30,
+                    place: UnitPlace.deployed,
+                    ap: ApView(
+                      value: 30,
+                      at: Duration.zero,
+                      perHour: 1,
+                      max: 30,
+                    ),
+                    morale: 100,
+                    rounds: 0,
+                    xpEarned: 0,
+                    xpUnspent: 0,
+                  )
+                : null,
+          );
+      final hq = hqAt(const Position(50500, 5500, 3000));
+      final withHq = _playing.copyWith(
+        units: {..._playing.units, 'hq-blue': hq},
       );
-      final withHq = _playing.copyWith(hqs: [hq]);
 
       testWidgets('HQ-14 is in the units tab with its HP and AP, and a '
           'button that centres the view on it', (tester) async {
@@ -1090,14 +1110,10 @@ void main() {
       ) async {
         when(() => cubit.state).thenReturn(
           _playing.copyWith(
-            hqs: [
-              const HqView(
-                team: 'blue',
-                position: Position(50500, 5500, 3000),
-                hp: 900,
-                maxHp: 1000,
-              ),
-            ],
+            units: {
+              ..._playing.units,
+              'hq-blue': hqAt(const Position(50500, 5500, 3000), told: false),
+            },
           ),
         );
         await pump(tester);
@@ -1153,20 +1169,11 @@ void main() {
           const enemyAt = Position(46500, 5500, 3000);
           when(() => cubit.state).thenReturn(
             _playing.copyWith(
-              hqs: [
-                const HqView(
-                  team: 'blue',
-                  position: away,
-                  hp: 900,
-                  maxHp: 1000,
-                ),
-                const HqView(
-                  team: 'red',
-                  position: enemyAt,
-                  hp: 900,
-                  maxHp: 1000,
-                ),
-              ],
+              units: {
+                ..._playing.units,
+                'hq-blue': hqAt(away),
+                'hq-red': hqAt(enemyAt, team: 'red', told: false),
+              },
             ),
           );
           await pump(tester);
@@ -1242,9 +1249,9 @@ void main() {
 
         testWidgets('HQ-51 Hand over hands the HQ to the section the manager '
             'picks, shown by its name', (tester) async {
-          when(() => cubit.state).thenReturn(
-            managed.copyWith(units: {..._playing.units, 'a-1': ally}),
-          );
+          when(
+            () => cubit.state,
+          ).thenReturn(managed.copyWith(units: {...withHq.units, 'a-1': ally}));
           when(() => cubit.isClosed).thenReturn(false);
           await pump(tester);
 
@@ -1277,9 +1284,9 @@ void main() {
 
         testWidgets('HQ-51 a battle that closed while the dialog was open '
             'hands over nothing', (tester) async {
-          when(() => cubit.state).thenReturn(
-            managed.copyWith(units: {..._playing.units, 'a-1': ally}),
-          );
+          when(
+            () => cubit.state,
+          ).thenReturn(managed.copyWith(units: {...withHq.units, 'a-1': ally}));
           when(() => cubit.isClosed).thenReturn(true);
           await pump(tester);
 
@@ -1304,7 +1311,6 @@ void main() {
       snapshots.add(
         const BattleSnapshot(
           units: {'c-1': blueCommander, 's-1': storedSoldier},
-          hqs: [],
           relics: [],
           section: SectionPrivate(money: 0, xp: 0),
           team: 'blue',
@@ -1497,15 +1503,11 @@ void main() {
       await pump(tester);
       snapshots.add(
         const BattleSnapshot(
-          units: {'c-1': blueCommander, 's-1': storedSoldier},
-          hqs: [
-            HqView(
-              team: 'blue',
-              position: Position(50500, 5500, 3000),
-              hp: 1000,
-              maxHp: 1000,
-            ),
-          ],
+          units: {
+            'c-1': blueCommander,
+            's-1': storedSoldier,
+            'hq-blue': blueHq,
+          },
           relics: [],
           section: SectionPrivate(money: 0, xp: 0),
           team: 'blue',
@@ -1541,7 +1543,6 @@ void main() {
       snapshots.add(
         const BattleSnapshot(
           units: {'c-1': blueCommander, 's-1': storedSoldier},
-          hqs: [],
           relics: [],
           section: SectionPrivate(money: 0, xp: 0),
           team: 'blue',
@@ -1570,15 +1571,11 @@ void main() {
       await pump(tester);
       snapshots.add(
         const BattleSnapshot(
-          units: {'c-1': blueCommander, 's-1': storedSoldier},
-          hqs: [
-            HqView(
-              team: 'blue',
-              position: Position(50500, 5500, 3000),
-              hp: 1000,
-              maxHp: 1000,
-            ),
-          ],
+          units: {
+            'c-1': blueCommander,
+            's-1': storedSoldier,
+            'hq-blue': blueHq,
+          },
           relics: [],
           section: SectionPrivate(money: 500, xp: 0),
           roster: shopRoster,
@@ -1626,7 +1623,6 @@ void main() {
       snapshots.add(
         const BattleSnapshot(
           units: {'c-1': blueCommander},
-          hqs: [],
           relics: [],
           section: SectionPrivate(money: 500, xp: 0),
           roster: Roster(

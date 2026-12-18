@@ -52,7 +52,6 @@ class FogCubit extends Cubit<FogState> {
       weather: snapshot.weather,
       world: snapshot.world,
       worldVersion: snapshot.worldVersion,
-      teamHq: snapshot.hqs.where((hq) => hq.team == snapshot.team).firstOrNull,
     );
     if (model != null) {
       emit(FogState(model: model, revision: state.revision + 1));

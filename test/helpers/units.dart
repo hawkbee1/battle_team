@@ -57,6 +57,17 @@ UnitView redUnit(
   weapon: 'rifle',
 );
 
+/// The HQ of [team] at [x] and [y] metres: a unit its team owns, of no
+/// section (decision 265), as an enemy section sees it.
+UnitView hqUnit(String team, {double x = 200, double y = 100}) => UnitView(
+  unitId: 'hq-$team',
+  unitType: 'hq',
+  team: team,
+  hp: 200,
+  maxHp: 200,
+  position: Position.metres(x, y, 0),
+);
+
 /// A relic at [x] and [y] metres, with the capture pot of the section's team
 /// when [capture] is given.
 RelicView relicAt(

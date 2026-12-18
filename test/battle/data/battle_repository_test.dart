@@ -119,16 +119,18 @@ void main() {
     test('M7.1 gives the section view and its seat', () async {
       final snapshot = await play();
 
-      expect(snapshot.units.keys, unorderedEquals(['c-1', 'r-1']));
-      expect(snapshot.hqs.single.team, 'blue');
+      expect(snapshot.units.keys, unorderedEquals(['c-1', 'r-1', 'hq-blue']));
       expect(snapshot.relics.single.relicId, 'relic-1');
       expect(snapshot.team, 'blue');
       expect(snapshot.sectionId, 's-blue');
       expect(
         snapshot,
         BattleSnapshot(
-          units: const {'c-1': blueCommander, 'r-1': redSoldier},
-          hqs: blueView.hqs,
+          units: const {
+            'c-1': blueCommander,
+            'r-1': redSoldier,
+            'hq-blue': blueHq,
+          },
           relics: blueView.relics,
           section: blueView.section,
           team: 'blue',

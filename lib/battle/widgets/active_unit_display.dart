@@ -63,7 +63,6 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
     final state = context.watch<BattleCubit>().state;
     final names = context.watch<NamesCubit>().state.names;
     final unit = state.selected;
-    final hq = state.selectedHq;
     final team = state.team;
     final section = state.sectionId;
     final player = widget.playerName;
@@ -74,11 +73,11 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
           : l10n.activeUnitBattleTeam(widget.battleName, team),
       style: const TextStyle(fontWeight: FontWeight.bold),
     );
-    final unitName = switch ((unit, hq)) {
-      (final unit?, _) => unitLabel(l10n, names, unit),
-      (null, _?) => l10n.unitTypeName('hq'),
-      (null, null) => l10n.activeUnitNone,
-    };
+    final unitName = unit == null
+        ? l10n.activeUnitNone
+        : unitLabel(l10n, names, unit);
+    // A unit its team owns (the HQ) has its own card, and no name.
+    final teamOwned = unit != null && unit.sectionId == null;
     return widget.panel(
       Column(
         mainAxisSize: MainAxisSize.min,
@@ -138,13 +137,13 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                if (unit != null && section != null)
+                if (unit != null && !teamOwned && section != null)
                   RenameButton(
                     sectionId: section,
                     unitId: unit.unitId,
                     current: names.unitName(section, unit.unitId),
                   ),
-                if (_centreAt(unit) ?? _centreAtHq(hq) case final at?)
+                if (_centreAt(unit) case final at?)
                   IconButton(
                     tooltip: l10n.unitsCentreOn(unitName),
                     icon: const Icon(Icons.my_location, size: 20),
@@ -154,8 +153,11 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
                   ),
               ],
             ),
-            if (unit != null) ..._unit(l10n, state, unit),
-            if (hq != null) HqCard(hq: hq, titled: false),
+            if (unit != null)
+              if (teamOwned)
+                HqCard(unit: unit, titled: false)
+              else
+                ..._unit(l10n, state, unit),
           ],
         ],
       ),
@@ -169,10 +171,6 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
     final place = unit.private?.place;
     return place == null || place == UnitPlace.deployed ? unit.position : null;
   }
-
-  /// Where the centre button looks for the selected HQ.
-  Position? _centreAtHq(HqView? hq) =>
-      widget.onCentre == null ? null : hq?.position;
 
   void _toggle() => setState(() => _open = !_open);
 

@@ -22,7 +22,8 @@ void main() {
         expect(check.storage.recallS, 21600);
         expect(check.storage.deployAp, 10);
         expect(check.storage.deployBlockRadiusM, 20);
-        expect(check.hq.sightM, 30);
+        // The HQ is a unit type (decision 265): its sight is its type's.
+        expect(check.units.unitTypes['hq']?.stats.visionRange, 30);
         expect(check, isA<OrderPreCheck>());
       },
     );

@@ -40,13 +40,9 @@ class OrderPreview extends StatelessWidget {
         final pot = state.pots[pending.targetId];
         final target = switch (pending.action) {
           UnitAction.capture || UnitAction.push => pending.targetId ?? '',
-          _ => switch ((
-            state.units[pending.targetId],
-            state.targetTypeOf(pending.targetId),
-          )) {
-            (final unit?, _) => unitLabel(l10n, names, unit),
-            (null, final type?) => l10n.unitTypeName(type),
-            _ => '',
+          _ => switch (state.units[pending.targetId]) {
+            final unit? => unitLabel(l10n, names, unit),
+            null => '',
           },
         };
         final impact = pending.impactRadiusM;
@@ -122,7 +118,7 @@ class AimBanner extends StatelessWidget {
     builder: (context, state) {
       final action = state.aiming;
       final unit = state.selected;
-      if (action == null || (unit == null && state.selectedHq == null)) {
+      if (action == null || unit == null) {
         return const SizedBox.shrink();
       }
       final l10n = context.l10n;
@@ -143,9 +139,7 @@ class AimBanner extends StatelessWidget {
                   _ => 'other',
                 },
                 l10n.battleActionName(action.name),
-                unit == null
-                    ? l10n.unitTypeName('hq')
-                    : unitLabel(l10n, names, unit),
+                unitLabel(l10n, names, unit),
               ),
             ),
             Text(

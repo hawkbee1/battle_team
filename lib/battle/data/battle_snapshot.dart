@@ -3,22 +3,20 @@ import 'package:equatable/equatable.dart';
 
 /// {@template battle_snapshot}
 /// What the section's view holds at one moment: the units it knows, the HQs
-/// it sees, the relics, its own state (its spare weapons, its lock, its
-/// prisoners), the recalls it runs, what the battle lets it buy (the host's
-/// `Roster`), the weather and the delta layer (which every section knows,
-/// MAP-49), the victory countdown, and the seat the player signed in as. The
-/// host sends only what the section sees (decision 237): a snapshot holds
-/// nothing more.
+/// among them (decision 265), the relics, its own state (its spare weapons,
+/// its lock, its prisoners), the recalls it runs, what the battle lets it
+/// buy (the host's `Roster`), the weather and the delta layer (which every
+/// section knows, MAP-49), the victory countdown, and the seat the player
+/// signed in as. The host sends only what the section sees (decision 237):
+/// a snapshot holds nothing more.
 /// {@endtemplate}
 class BattleSnapshot extends Equatable {
   /// {@macro battle_snapshot}
   const new({
     required this.units,
-    required this.hqs,
     required this.relics,
     this.section,
     this.recalls = const {},
-    this.hqArrivals = const {},
     this.roster,
     this.team,
     this.sectionId,
@@ -32,9 +30,6 @@ class BattleSnapshot extends Equatable {
 
   /// The units the section knows, by ID.
   final Map<String, UnitView> units;
-
-  /// The HQs it sees.
-  final List<HqView> hqs;
 
   /// The relics.
   final List<RelicView> relics;
@@ -66,9 +61,6 @@ class BattleSnapshot extends Equatable {
   /// HQ-09).
   final bool managesHq;
 
-  /// When each HQ the section saw start a move arrives, by team (HQ-10).
-  final Map<String, Duration> hqArrivals;
-
   /// The player's team, once signed in.
   final String? team;
 
@@ -82,11 +74,9 @@ class BattleSnapshot extends Equatable {
   @override
   List<Object?> get props => [
     units,
-    hqs,
     relics,
     section,
     recalls,
-    hqArrivals,
     roster,
     team,
     sectionId,

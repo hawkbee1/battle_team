@@ -71,14 +71,6 @@ UnitKind armyKind(Army army, String model) => (
   tintParts: const {},
 );
 
-/// The HQ: the building, 12 m tall and about 10 m wide, which fits inside
-/// the ring of its team; its hit volume is the same (decision 248).
-const ({String asset, double heightM, double widthM}) hqKind = (
-  asset: 'assets/3d_models/hq_near.glb',
-  heightM: 12,
-  widthM: 10,
-);
-
 /// {@template unit_shape}
 /// A unit model at one level, flattened into its [parts]. The transform of
 /// each part goes from the part to the unit's frame: metres, the feet on
@@ -158,6 +150,8 @@ final class UnitModels {
       armies[army]?[unitType] ?? vehicle,
     SoldierModel() => soldier,
     VehicleModel() => vehicle,
+    // A building is drawn whole, never as an instance.
+    BuildingModel() => null,
   };
 }
 

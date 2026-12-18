@@ -10,7 +10,8 @@ void main() {
       group(locale.languageCode, () {
         final l10n = lookupAppLocalizations(locale);
 
-        for (final order in const ['hq_heal', 'transfer_hq']) {
+        // The HQ heals as a unit does (decision 265).
+        for (final order in const ['heal', 'transfer_hq']) {
           test('names $order, never the generic order', () {
             final name = l10n.battleOrderName(order);
 
@@ -30,9 +31,9 @@ void main() {
             expect(
               orderNoticeText(
                 l10n,
-                OrderNotice(order: 'hq_heal', unitId: 'hq', refusal: code),
+                OrderNotice(order: 'heal', unitId: 'hq', refusal: code),
               ),
-              l10n.battleOrderRefused(l10n.battleOrderName('hq_heal'), reason),
+              l10n.battleOrderRefused(l10n.battleOrderName('heal'), reason),
             );
           });
         }

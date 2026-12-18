@@ -36,7 +36,6 @@ BattleSnapshot _snapshot(
   int version = 0,
 }) => BattleSnapshot(
   units: {for (final unit in units) unit.unitId: unit},
-  hqs: const [],
   relics: const [],
   weather: weather,
   world: world,
@@ -81,22 +80,36 @@ void main() {
 
     test("HQ-52 decision 264 the team's HQ lights the ground whoever manages "
         'it, and no other HQ does', () {
+      // The team's HQ comes with its own state to every section of the team
+      // (decision 264), an enemy's with none (decision 237).
       BattleSnapshot withHqs({required bool manages}) => BattleSnapshot(
-        units: const {},
-        hqs: [
-          HqView(
+        units: {
+          'hq-blue': UnitView(
+            unitId: 'hq-blue',
+            unitType: 'hq',
             team: 'blue',
             position: Position.metres(105, 55, 0),
-            hp: 1000,
-            maxHp: 1000,
+            hp: 200,
+            maxHp: 200,
+            private: const UnitPrivate(
+              sightRangeM: 30,
+              place: UnitPlace.deployed,
+              ap: ApView(value: 30, at: Duration.zero, perHour: 1, max: 30),
+              morale: 100,
+              rounds: 0,
+              xpEarned: 0,
+              xpUnspent: 0,
+            ),
           ),
-          HqView(
+          'hq-red': UnitView(
+            unitId: 'hq-red',
+            unitType: 'hq',
             team: 'red',
             position: Position.metres(205, 155, 0),
-            hp: 1000,
-            maxHp: 1000,
+            hp: 200,
+            maxHp: 200,
           ),
-        ],
+        },
         relics: const [],
         team: 'blue',
         sectionId: 's-blue',

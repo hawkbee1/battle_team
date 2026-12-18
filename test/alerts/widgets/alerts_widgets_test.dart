@@ -30,7 +30,6 @@ const _hold = HoldView(
 
 BattleSnapshot _snapshot({HoldView? hold}) => BattleSnapshot(
   units: const {},
-  hqs: const [],
   relics: _relics,
   hold: hold,
   section: const SectionPrivate(money: 0, xp: 0),

@@ -40,17 +40,19 @@ class SelectedUnitPanel extends StatelessWidget {
     final l10n = context.l10n;
     final state = context.watch<BattleCubit>().state;
     final unit = state.selected;
-    final hq = state.selectedHq;
     final notice = state.notice;
-    final id = state.selectedId;
-    if ((unit == null && hq == null) || id == null) {
+    if (unit == null) {
       return notice == null
           ? const SizedBox.shrink()
           : panel(Text(orderNoticeText(l10n, notice)));
     }
-    final preview = PendingOrder(id: id);
+    final preview = PendingOrder(id: unit.unitId);
     final showsPreview = state.hasPendingOrder;
-    final card = unit == null ? HqCard(hq: hq!) : UnitCard(unit: unit);
+    // A unit its team owns (the HQ) has a card of its own (decision 265).
+    final card = switch (unit.sectionId) {
+      final section? => UnitCard(unit: unit, sectionId: section),
+      null => HqCard(unit: unit),
+    };
     final bar = UnitActionBar(unit: unit, aim: aim);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -73,7 +75,9 @@ class SelectedUnitPanel extends StatelessWidget {
               child: panel(card),
             ),
             const SizedBox(width: 8),
-            if (unit != null || state.actionBar.isNotEmpty) panel(bar),
+            // The HQ's bar is its manager's only (HQ-09).
+            if (unit.sectionId != null || state.actionBar.isNotEmpty)
+              panel(bar),
           ],
         ),
       ],

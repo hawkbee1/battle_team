@@ -34,14 +34,9 @@ class FakeWorld implements BattleWorld {
   /// The units last shown, as the view gave them.
   List<UnitView> shown = const [];
 
-  /// When each moving HQ arrives, by team, as last shown.
-  Map<String, Duration> hqArrivals = const {};
-
   @override
   void show({
     required Iterable<UnitView> units,
-    required Iterable<HqView> hqs,
-    required Map<String, Duration> hqArrivals,
     required Iterable<RelicView> relics,
     required String? selected,
     required String? target,
@@ -50,7 +45,6 @@ class FakeWorld implements BattleWorld {
     this.selected = selected;
     this.target = target;
     this.battleTime = battleTime;
-    this.hqArrivals = hqArrivals;
     shown = units.toList();
     drawn
       ..clear()

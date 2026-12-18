@@ -18,37 +18,68 @@ import '../../helpers/pre_check.dart';
 
 const _hqId = 'hq-blue';
 
-/// The blue HQ, with [ap] AP at hour 1.
-HqView _hq({double ap = 30, Position at = const Position(50500, 5500, 3000)}) =>
-    HqView(
-      team: 'blue',
-      position: at,
-      hp: 1000,
-      maxHp: 1000,
-      ap: ApView(value: ap, at: const Duration(hours: 1), perHour: 1, max: 30),
-    );
-
-BattleSnapshot _snapshot({
-  required bool managesHq,
-  HqView? hq,
-  Map<String, Duration> hqArrivals = const {},
-}) => BattleSnapshot(
-  units: const {'c-1': blueCommander, 'g-1': blueGun, 'r-1': redSoldier},
-  hqs: [
-    hq ?? _hq(),
-    const HqView(
-      team: 'red',
-      position: Position(90500, 5500, 3000),
-      hp: 1000,
-      maxHp: 1000,
-    ),
-  ],
-  relics: const [],
+/// The blue HQ, a unit its team owns (decision 265), with [ap] AP at hour 1
+/// at [at], moving until [movingUntil].
+UnitView _hq({
+  double ap = 30,
+  Position at = const Position(50500, 5500, 3000),
+  Duration? movingUntil,
+}) => UnitView(
+  unitId: _hqId,
+  unitType: 'hq',
   team: 'blue',
-  sectionId: 's-blue',
-  managesHq: managesHq,
-  hqArrivals: hqArrivals,
+  position: at,
+  movingUntil: movingUntil,
+  hp: 200,
+  maxHp: 200,
+  private: UnitPrivate(
+    sightRangeM: 30,
+    place: UnitPlace.deployed,
+    ap: ApView(value: ap, at: const Duration(hours: 1), perHour: 1, max: 30),
+    morale: 100,
+    rounds: 0,
+    xpEarned: 0,
+    xpUnspent: 0,
+  ),
 );
+
+/// The red HQ, which the blue section sees with no state of its own
+/// (decision 237).
+const _redHq = UnitView(
+  unitId: 'hq-red',
+  unitType: 'hq',
+  team: 'red',
+  position: Position(90500, 5500, 3000),
+  hp: 200,
+  maxHp: 200,
+);
+
+/// A red soldier within the HQ's heal reach.
+const _redNear = UnitView(
+  unitId: 'r-2',
+  unitType: 'soldier',
+  sectionId: 's-red',
+  team: 'red',
+  position: Position(50500, 7000, 3000),
+  hp: 100,
+  maxHp: 100,
+);
+
+BattleSnapshot _snapshot({required bool managesHq, UnitView? hq}) =>
+    BattleSnapshot(
+      units: {
+        'c-1': blueCommander,
+        'g-1': blueGun,
+        'r-1': redSoldier,
+        'r-2': _redNear,
+        _hqId: hq ?? _hq(),
+        'hq-red': _redHq,
+      },
+      relics: const [],
+      team: 'blue',
+      sectionId: 's-blue',
+      managesHq: managesHq,
+    );
 
 void main() {
   setUpAll(registerBattleFallbackValues);
@@ -93,21 +124,70 @@ void main() {
     });
 
     /// Plays the battle, the blue HQ selected.
-    void play({required bool managesHq, HqView? hq, bool select = true}) {
+    void play({required bool managesHq, UnitView? hq, bool select = true}) {
       cubit.start();
       connection.add(ConnectionStatus.connected);
       snapshots.add(_snapshot(managesHq: managesHq, hq: hq));
       if (select) cubit.select(_hqId);
     }
 
-    test('HQ-05 knows the HQ of its own team, and whether it manages it', () {
-      play(managesHq: true, select: false);
+    group('decision 265 the HQ is a unit', () {
+      test("HQ-05 it is among the units, its team's, and the player knows "
+          'whether he manages it', () {
+        play(managesHq: true, select: false);
 
-      expect(cubit.state.ownHq, _hq());
-      expect(cubit.state.ownHqId, _hqId);
-      expect(cubit.state.managesHq, isTrue);
-      expect(const BattleState().ownHq, isNull);
-      expect(const BattleState().ownHqId, isNull);
+        expect(cubit.state.units[_hqId], _hq());
+        expect(cubit.state.teamUnits, [_hq()]);
+        expect(cubit.state.managesHq, isTrue);
+        expect(const BattleState().teamUnits, isEmpty);
+      });
+
+      test('HQ-14 its AP come from the repository for its pool, as a '
+          "unit's", () {
+        final pool = _hq().private!.ap;
+        when(() => repository.apNow(pool)).thenReturn(12.5);
+
+        play(managesHq: false, select: false);
+
+        expect(cubit.state.apOf(_hqId), 12.5);
+        expect(cubit.state.ap, isNot(contains('hq-red')));
+      });
+
+      test("HQ-10 decision 236 its movingUntil comes as any unit's", () {
+        play(
+          managesHq: true,
+          hq: _hq(movingUntil: const Duration(hours: 5)),
+          select: false,
+        );
+
+        expect(cubit.state.units[_hqId]?.movingUntil, const Duration(hours: 5));
+      });
+
+      test("HQ-51 the sections it can go to are the team's others, never "
+          'the none of the HQ', () {
+        cubit.start();
+        snapshots.add(
+          BattleSnapshot(
+            units: {
+              'c-1': blueCommander,
+              'a-1': const UnitView(
+                unitId: 'a-1',
+                unitType: 'soldier',
+                sectionId: 's-ally',
+                team: 'blue',
+                hp: 100,
+                maxHp: 100,
+              ),
+              _hqId: _hq(),
+            },
+            relics: const [],
+            team: 'blue',
+            sectionId: 's-blue',
+          ),
+        );
+
+        expect(cubit.state.allySections, ['s-ally']);
+      });
     });
 
     group('HQ-09 decision 263 the HQ is selected like a unit', () {
@@ -116,8 +196,7 @@ void main() {
         play(managesHq: true);
 
         expect(cubit.state.selectedId, _hqId);
-        expect(cubit.state.selectedHq, _hq());
-        expect(cubit.state.selected, isNull);
+        expect(cubit.state.selected, _hq());
         expect(cubit.state.actionBar, const [
           ActionSlot(UnitAction.move),
           ActionSlot(UnitAction.heal),
@@ -129,7 +208,7 @@ void main() {
       test('another player of the team selects it too, with no action', () {
         play(managesHq: false);
 
-        expect(cubit.state.selectedHq, _hq());
+        expect(cubit.state.selected, _hq());
         expect(cubit.state.actionBar, isEmpty);
       });
 
@@ -139,11 +218,10 @@ void main() {
         cubit.select('hq-red');
 
         expect(cubit.state.selectedId, isNull);
-        expect(cubit.state.selectedHq, isNull);
       });
 
-      test('HQ-50 decision 245 Heal is off while the HQ cannot pay '
-          'hq.heal_ap', () async {
+      test('HQ-50 decision 245 Heal is off while the HQ cannot pay its '
+          'heal_ap', () async {
         play(managesHq: true, hq: _hq(ap: 5));
 
         expect(
@@ -155,7 +233,7 @@ void main() {
         expect(
           cubit.state.notice,
           const OrderNotice(
-            order: 'hq_heal',
+            order: 'heal',
             unitId: _hqId,
             refusal: 'not_enough_ap',
           ),
@@ -188,7 +266,7 @@ void main() {
 
         snapshots.add(_snapshot(managesHq: false));
 
-        expect(cubit.state.selectedHq, isNotNull);
+        expect(cubit.state.selected, isNotNull);
         expect(cubit.state.aiming, isNull);
         expect(cubit.state.pendingAction, isNull);
         expect(cubit.state.actionBar, isEmpty);
@@ -200,7 +278,7 @@ void main() {
 
         cubit.escape();
         expect(cubit.state.aiming, isNull);
-        expect(cubit.state.selectedHq, isNotNull);
+        expect(cubit.state.selected, isNotNull);
 
         cubit.escape();
         expect(cubit.state.selectedId, isNull);
@@ -218,11 +296,11 @@ void main() {
         expect(cubit.state.aiming, UnitAction.move);
         await cubit.aimAt(const AimPoint(place: to));
 
-        verify(() => repository.send(const MoveHq(to: to))).called(1);
-        expect(cubit.state.aiming, isNull);
+        verify(() => repository.send(const Move(unitId: _hqId, to: to)))
+            .called(1);
         expect(
           cubit.state.notice,
-          const OrderNotice(order: 'move_hq', unitId: _hqId),
+          const OrderNotice(order: 'move', unitId: _hqId),
         );
       });
 
@@ -252,15 +330,17 @@ void main() {
           expect(pending.unitId, _hqId);
           expect(pending.from, _hq().position);
           final plan = pending.plan as MovePreview;
-          // The test planner's one 10 m step, at hq.ap_per_m 0.2.
+          // The test planner's one 10 m step, at the HQ's ap_per_m 0.2.
           expect(plan.costAp, closeTo(2, 1e-9));
           expect(cubit.state.hasPendingOrder, isTrue);
           verifyNever(() => repository.send(any()));
 
           await cubit.confirm();
 
-          verify(() => repository.send(MoveHq(to: to, path: plan.cells)))
-              .called(1);
+          verify(
+            () =>
+                repository.send(Move(unitId: _hqId, to: to, path: plan.cells)),
+          ).called(1);
           expect(cubit.state.pendingMove, isNull);
           expect(cubit.state.aiming, isNull);
         });
@@ -316,7 +396,7 @@ void main() {
       });
     });
 
-    group('HQ-50 the HQ heals', () {
+    group('HQ-50 the HQ heals as a healer does', () {
       blocTest<BattleCubit, BattleState>(
         'Heal then a unit of the team in range prepares it; Confirm sends it',
         build: () {
@@ -331,7 +411,7 @@ void main() {
             const PendingAction(
               action: UnitAction.heal,
               unitId: _hqId,
-              order: HqHeal(targetId: 'g-1'),
+              order: Heal(unitId: _hqId, targetId: 'g-1'),
               targetId: 'g-1',
               place: Position(50500, 6000, 3000),
               distanceM: 5,
@@ -341,26 +421,27 @@ void main() {
           await cubit.confirm();
         },
         verify: (cubit) {
-          verify(() => repository.send(const HqHeal(targetId: 'g-1')))
-              .called(1);
+          verify(
+            () => repository.send(const Heal(unitId: _hqId, targetId: 'g-1')),
+          ).called(1);
           expect(cubit.state.pendingAction, isNull);
           expect(cubit.state.aiming, isNull);
           expect(
             cubit.state.notice,
-            const OrderNotice(order: 'hq_heal', unitId: _hqId),
+            const OrderNotice(order: 'heal', unitId: _hqId),
           );
         },
       );
 
       blocTest<BattleCubit, BattleState>(
-        'decision 139 an enemy is refused before it is sent',
+        'an enemy is refused before it is sent',
         build: () {
           play(managesHq: true);
           return cubit;
         },
         act: (cubit) async {
           await cubit.chooseAction(UnitAction.heal);
-          await cubit.aimAt(const AimPoint(unitId: 'r-1'));
+          await cubit.aimAt(const AimPoint(unitId: 'r-2'));
           expect(cubit.state.pendingAction?.refusal, 'target_not_friendly');
           await cubit.confirm();
         },
@@ -369,7 +450,7 @@ void main() {
           expect(
             cubit.state.notice,
             const OrderNotice(
-              order: 'hq_heal',
+              order: 'heal',
               unitId: _hqId,
               refusal: 'target_not_friendly',
             ),
@@ -378,7 +459,21 @@ void main() {
       );
 
       blocTest<BattleCubit, BattleState>(
-        'a place or an HQ is no unit to heal',
+        'HQ-50 a unit beyond its heal_range_m is refused before it is sent',
+        build: () {
+          play(managesHq: true);
+          return cubit;
+        },
+        act: (cubit) async {
+          await cubit.chooseAction(UnitAction.heal);
+          await cubit.aimAt(const AimPoint(unitId: 'r-1'));
+        },
+        verify: (cubit) =>
+            expect(cubit.state.pendingAction?.refusal, 'too_far'),
+      );
+
+      blocTest<BattleCubit, BattleState>(
+        'a place is no unit to heal',
         build: () {
           play(managesHq: true);
           return cubit;
@@ -386,7 +481,6 @@ void main() {
         act: (cubit) async {
           await cubit.chooseAction(UnitAction.heal);
           await cubit.aimAt(const AimPoint(place: Position(60500, 7500, 0)));
-          await cubit.aimAt(const AimPoint(hqTeam: 'red'));
         },
         verify: (cubit) => expect(cubit.state.pendingAction, isNull),
       );
@@ -407,11 +501,7 @@ void main() {
         },
         verify: (cubit) => expect(
           cubit.state.notice,
-          const OrderNotice(
-            order: 'hq_heal',
-            unitId: _hqId,
-            refusal: 'too_far',
-          ),
+          const OrderNotice(order: 'heal', unitId: _hqId, refusal: 'too_far'),
         ),
       );
 
@@ -427,8 +517,7 @@ void main() {
           final pending = cubit.state.pendingAction;
           snapshots.add(
             BattleSnapshot(
-              units: const {'c-1': blueCommander},
-              hqs: [_hq()],
+              units: {'c-1': blueCommander, _hqId: _hq()},
               relics: const [],
               team: 'blue',
               sectionId: 's-blue',
@@ -494,47 +583,68 @@ void main() {
         act: (cubit) => cubit.transferHq('s-ally'),
         verify: (_) => verifyNever(() => repository.send(any())),
       );
-    });
 
-    test('HQ-14 the AP of the HQ come from the repository for its pool', () {
-      const ap = ApView(value: 10, at: Duration.zero, perHour: 1, max: 30);
-      when(() => repository.apNow(ap)).thenReturn(12.5);
-      cubit.start();
-
-      snapshots.add(
-        const BattleSnapshot(
-          units: {},
-          hqs: [
-            HqView(
+      blocTest<BattleCubit, BattleState>(
+        'with no HQ in the view nothing is handed over',
+        build: () {
+          cubit.start();
+          connection.add(ConnectionStatus.connected);
+          snapshots.add(
+            const BattleSnapshot(
+              units: {'c-1': blueCommander},
+              relics: [],
               team: 'blue',
-              position: Position(50500, 5500, 3000),
-              hp: 1000,
-              maxHp: 1000,
-              ap: ap,
+              sectionId: 's-blue',
+              managesHq: true,
             ),
-          ],
-          relics: [],
-          team: 'blue',
-          sectionId: 's-blue',
-        ),
+          );
+          return cubit;
+        },
+        act: (cubit) => cubit.transferHq('s-ally'),
+        verify: (_) => verifyNever(() => repository.send(any())),
       );
-
-      expect(cubit.state.hqAp, 12.5);
     });
 
-    test('HQ-10 decision 236 when a moving HQ arrives goes in the state, '
-        'for the world to glide it', () {
-      cubit.start();
-
-      snapshots.add(
-        _snapshot(
-          managesHq: true,
-          hqArrivals: const {'blue': Duration(hours: 5)},
-        ),
+    group('COMBAT-15 the enemy HQ is fired at as a unit', () {
+      blocTest<BattleCubit, BattleState>(
+        'Fire then the enemy HQ prepares the shot at its unit ID',
+        build: () {
+          cubit.start();
+          connection.add(ConnectionStatus.connected);
+          snapshots.add(
+            const BattleSnapshot(
+              units: {
+                'u-1': blueRifleman,
+                'hq-red': UnitView(
+                  unitId: 'hq-red',
+                  unitType: 'hq',
+                  team: 'red',
+                  position: Position(50500, 15000, 3000),
+                  hp: 200,
+                  maxHp: 200,
+                ),
+              },
+              relics: [],
+              team: 'blue',
+              sectionId: 's-blue',
+            ),
+          );
+          cubit.select('u-1');
+          return cubit;
+        },
+        act: (cubit) async {
+          await cubit.chooseAction(UnitAction.fire);
+          await cubit.aimAt(const AimPoint(unitId: 'hq-red'));
+        },
+        verify: (cubit) {
+          expect(
+            cubit.state.pendingAction?.order,
+            const Fire(unitId: 'u-1', targetId: 'hq-red'),
+          );
+          expect(cubit.state.targetId, 'hq-red');
+          expect(cubit.state.targetTypeOf('hq-red'), 'hq');
+        },
       );
-
-      expect(cubit.state.hqArrivals, const {'blue': Duration(hours: 5)});
-      expect(hqTargetId('blue'), _hqId);
     });
   });
 }

@@ -45,7 +45,6 @@ SectionView _view({List<RelicView>? relics}) => SectionView(
   at: armedView.at,
   section: armedView.section,
   units: const [blueCommander, blueRifleman, blueGun, _near],
-  hqs: armedView.hqs,
   relics: relics ?? armedView.relics,
   world: armedView.world,
 );
@@ -384,7 +383,6 @@ void main() {
                 ownUnit('u-1', x: 505, y: 60, ap: 5),
                 _near,
               ],
-              hqs: armedView.hqs,
               relics: armedView.relics,
               world: armedView.world,
             ),

@@ -59,6 +59,19 @@ void main() {
 
     bool onFoot(String type) => units.unitTypes[type]!.movementClass == 'foot';
 
+    test("decision 265 the HQ is drawn as its building, every team's", () {
+      for (final team in ['blue', 'red', 'team-3', null]) {
+        expect(
+          modelOf(team, 'hq', onFoot: false),
+          const BuildingModel('hq'),
+          reason: '$team',
+        );
+      }
+      expect(const BuildingModel('hq').name, 'building_hq');
+      expect(const BuildingModel('hq'), isNot(const BuildingModel('camp')));
+      expect(buildingKinds['hq'], hqKind);
+    });
+
     test('Q-SOC-20 every foot unit of every team is drawn as the toon '
         'soldier', () {
       final foot = [

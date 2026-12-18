@@ -21,17 +21,20 @@ import 'package:material_ui/material_ui.dart';
 /// {@endtemplate}
 class UnitCard extends StatelessWidget {
   /// {@macro unit_card}
-  const new({required this.unit, super.key});
+  const new({required this.unit, required this.sectionId, super.key});
 
   /// The selected unit, one of the section's.
   final UnitView unit;
+
+  /// The section it belongs to, which names it.
+  final String sectionId;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = context.watch<BattleCubit>().state;
     final name = context.watch<NamesCubit>().state.names.unitName(
-      unit.sectionId,
+      sectionId,
       unit.unitId,
     );
     final ap = state.ap[unit.unitId];
@@ -53,7 +56,7 @@ class UnitCard extends StatelessWidget {
               child: Text(name, style: Theme.of(context).textTheme.titleMedium),
             ),
             RenameButton(
-              sectionId: unit.sectionId,
+              sectionId: sectionId,
               unitId: unit.unitId,
               current: name,
             ),
@@ -137,19 +140,12 @@ class _Waiting extends StatelessWidget {
     BattleState state,
     BattleNames names,
   ) => switch (order) {
-    Fire(:final targetId) => switch ((
-      state.units[targetId],
-      state.targetTypeOf(targetId),
-    )) {
-      (final target?, _) => l10n.orderPreviewTitle(
+    Fire(:final targetId) => switch (state.units[targetId]) {
+      final target? => l10n.orderPreviewTitle(
         'fire',
         unitLabel(l10n, names, target),
       ),
-      (null, final type?) => l10n.orderPreviewTitle(
-        'fire',
-        l10n.unitTypeName(type),
-      ),
-      _ => l10n.battleActionName('fire'),
+      null => l10n.battleActionName('fire'),
     },
     FireAtPosition() => l10n.battleActionName('pound'),
     _ => l10n.battleOrderName('other'),

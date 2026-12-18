@@ -32,9 +32,15 @@ SectionView _view({
           redUnit('x-1', x: 205, y: 105),
         ]),
     ...extra,
-  ],
-  hqs: const [
-    HqView(team: 'blue', position: Position(0, 0, 0), hp: 1000, maxHp: 1000),
+    // The team's HQ, its storage place (HQ-03).
+    const UnitView(
+      unitId: 'hq-blue',
+      unitType: 'hq',
+      team: 'blue',
+      position: Position(0, 0, 0),
+      hp: 200,
+      maxHp: 200,
+    ),
   ],
   relics: relics ?? [relicAt(110, 105)],
   world: const [],
@@ -287,10 +293,11 @@ void main() {
       test(
         'UNIT-35 a heal of an enemy is previewed refused and not sent',
         () async {
-          await play();
+          // An enemy within the medic's heal_range_m (HQ-50).
+          await play(_view(extra: [redUnit('x-2', x: 120)]));
           await choose('m-1', UnitAction.heal);
 
-          await cubit.aimAt(const AimPoint(unitId: 'x-1'));
+          await cubit.aimAt(const AimPoint(unitId: 'x-2'));
           await cubit.confirm();
 
           expect(host.orders, isEmpty);

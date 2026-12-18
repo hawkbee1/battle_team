@@ -28,9 +28,9 @@ SectionView _view({List<UnitView> extra = const []}) => SectionView(
     ownUnit('g-1', type: 'mortar', weapon: 'mortar', rounds: 1, x: 505, y: 60),
     ownUnit('s-1', type: 'scout', place: UnitPlace.stored),
     redSoldier,
+    blueHq,
     ...extra,
   ],
-  hqs: armedView.hqs,
   relics: const [],
   world: armedView.world,
 );
@@ -210,7 +210,7 @@ void main() {
 
         expect(find.text(tester.l10n.unitTypeName('hq')), findsOneWidget);
         expect(find.text(tester.l10n.hqCardOtherManages), findsOneWidget);
-        expect(find.text('HP 1000 / 1000'), findsOneWidget);
+        expect(find.text('HP 200 / 200'), findsOneWidget);
 
         await tester.tap(find.byTooltip(tester.l10n.unitsCentreOn('HQ')));
         expect(centred.single.x, 505);
@@ -229,8 +229,13 @@ void main() {
         await tester.runAsync(() => pumpEventQueue(times: 500));
         await tester.pump();
 
+        // The HQ heals as a unit does: its answer is the heal's (decision
+        // 265).
         expect(
-          find.textContaining('HQ heal', findRichText: true),
+          find.textContaining(
+            tester.l10n.battleOrderName('heal'),
+            findRichText: true,
+          ),
           findsOneWidget,
         );
       });

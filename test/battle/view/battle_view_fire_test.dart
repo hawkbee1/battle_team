@@ -49,7 +49,6 @@ final _view = SectionView(
   at: armedView.at,
   section: armedView.section,
   units: const [blueCommander, blueRifleman, blueGun, _near],
-  hqs: armedView.hqs,
   relics: armedView.relics,
   world: armedView.world,
 );
@@ -75,7 +74,6 @@ final _withAllies = SectionView(
     _ally('a-alone', const Position(48500, 4500, 3000)),
     _ally('a-beside', const Position(48500, 6100, 3000)),
   ],
-  hqs: armedView.hqs,
   relics: armedView.relics,
   world: armedView.world,
 );
@@ -85,14 +83,15 @@ final _withRedHq = SectionView(
   weather: 'clear',
   at: armedView.at,
   section: armedView.section,
-  units: _view.units,
-  hqs: [
-    ...armedView.hqs,
-    const HqView(
+  units: [
+    ..._view.units,
+    const UnitView(
+      unitId: 'hq-red',
+      unitType: 'hq',
       team: 'red',
       position: Position(50500, 7500, 3000),
-      hp: 1000,
-      maxHp: 1000,
+      hp: 200,
+      maxHp: 200,
     ),
   ],
   relics: armedView.relics,
@@ -496,7 +495,6 @@ void main() {
             ),
             _near,
           ],
-          hqs: armedView.hqs,
           relics: armedView.relics,
           world: armedView.world,
         ),

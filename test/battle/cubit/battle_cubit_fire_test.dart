@@ -40,8 +40,7 @@ SectionView _view({
   weather: 'clear',
   at: armedView.at,
   section: armedView.section,
-  units: [blueCommander, rifleman, blueGun, redSoldier, ...extra],
-  hqs: armedView.hqs,
+  units: [blueCommander, rifleman, blueGun, redSoldier, blueHq, ...extra],
   relics: armedView.relics,
   world: armedView.world,
 );
@@ -191,12 +190,15 @@ void main() {
     });
 
     group('an HQ', () {
-      /// The red HQ, 140 m south of the rifleman: within the rifle's reach.
-      const redHq = HqView(
+      /// The red HQ, a unit (decision 265), 140 m south of the rifleman:
+      /// within the rifle's reach.
+      const redHq = UnitView(
+        unitId: 'hq-red',
+        unitType: 'hq',
         team: 'red',
         position: Position(50500, 20000, 3000),
-        hp: 1000,
-        maxHp: 1000,
+        hp: 200,
+        maxHp: 200,
       );
 
       Future<void> playWithRedHq() => play(
@@ -204,8 +206,7 @@ void main() {
           weather: 'clear',
           at: armedView.at,
           section: armedView.section,
-          units: armedView.units,
-          hqs: [...armedView.hqs, redHq],
+          units: [...armedView.units, redHq],
           relics: armedView.relics,
           world: armedView.world,
         ),
@@ -217,15 +218,18 @@ void main() {
         cubit.select('u-1');
         await cubit.chooseAction(UnitAction.fire);
 
-        expect(hintAt(cubit, const AimPoint(hqTeam: 'red'))?.targetType, 'hq');
         expect(
-          hintAt(cubit, const AimPoint(hqTeam: 'red'))?.targetId,
+          hintAt(cubit, const AimPoint(unitId: 'hq-red'))?.targetType,
+          'hq',
+        );
+        expect(
+          hintAt(cubit, const AimPoint(unitId: 'hq-red'))?.targetId,
           equals('hq-red'),
         );
-        await cubit.aimAt(const AimPoint(hqTeam: 'red'));
+        await cubit.aimAt(const AimPoint(unitId: 'hq-red'));
 
         expect(cubit.state.targetId, 'hq-red');
-        expect(cubit.state.hqOf('hq-red'), redHq);
+        expect(cubit.state.target, redHq);
         expect(cubit.state.targetTypeOf('hq-red'), 'hq');
         final pending = cubit.state.pendingAction!;
         expect(pending.order, const Fire(unitId: 'u-1', targetId: 'hq-red'));
@@ -250,8 +254,8 @@ void main() {
         cubit.select('u-1');
         await cubit.chooseAction(UnitAction.fire);
 
-        await cubit.aimAt(const AimPoint(hqTeam: 'blue'));
-        await cubit.aimAt(const AimPoint(hqTeam: 'green'));
+        await cubit.aimAt(const AimPoint(unitId: 'hq-blue'));
+        await cubit.aimAt(const AimPoint(unitId: 'hq-green'));
 
         expect(cubit.state.pendingAction, isNull);
         expect(cubit.state.targetId, isNull);
@@ -262,12 +266,12 @@ void main() {
         await playWithRedHq();
         cubit.select('u-1');
         await cubit.chooseAction(UnitAction.fire);
-        await cubit.aimAt(const AimPoint(hqTeam: 'red'));
+        await cubit.aimAt(const AimPoint(unitId: 'hq-red'));
 
         await hostSends(
           const TickUpdate(
             at: Duration(hours: 1, seconds: 5),
-            hqsGone: ['red'],
+            gone: ['hq-red'],
           ),
         );
 

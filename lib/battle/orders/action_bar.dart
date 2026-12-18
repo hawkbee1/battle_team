@@ -41,7 +41,9 @@ const buildLaterCode = 'build_later';
 /// is the host's to give (decision 237).
 ///
 /// A unit that is not on the field (stored, carried, a prisoner) has no bar:
-/// only the storage panel acts on it.
+/// only the storage panel acts on it. A unit its team owns, which no section
+/// does (the HQ, decision 265), is neither seen from nor stored: its bar is
+/// its actions and Hand over, for its manager (HQ-09, HQ-51).
 /// {@endtemplate}
 abstract final class ActionBar {
   /// The bar of [unit] at battle time [time]. [canView] is whether the battle
@@ -66,6 +68,7 @@ abstract final class ActionBar {
         unit.weapon != null || (type?.weapons.allowed.isNotEmpty ?? false);
     // A weapon fires at a unit, or, when it is indirect, pounds a place.
     final pounds = weapon?.indirectFire ?? false;
+    final teamOwned = unit.sectionId == null;
     return [
       const ActionSlot(UnitAction.move),
       if (armed)
@@ -90,38 +93,20 @@ abstract final class ActionBar {
               action,
               preCheck.act(unit: unit, action: action.role!, time: time),
             ),
-      ActionSlot(UnitAction.view, canView ? null : 'not_on_field'),
-      switch (store) {
-        StoredNow() || RecalledAfter() => const ActionSlot(UnitAction.store),
-        StoreNotPossible(:final reason) => ActionSlot(
-          UnitAction.store,
-          reason.code,
-        ),
-      },
+      if (teamOwned)
+        const ActionSlot(UnitAction.transfer)
+      else ...[
+        ActionSlot(UnitAction.view, canView ? null : 'not_on_field'),
+        switch (store) {
+          StoredNow() || RecalledAfter() => const ActionSlot(UnitAction.store),
+          StoreNotPossible(:final reason) => ActionSlot(
+            UnitAction.store,
+            reason.code,
+          ),
+        },
+      ],
     ];
   }
-
-  /// The bar of the team's HQ, selected like a unit (HQ-09, decision 263):
-  /// Move, Heal and Hand over for its manager ([manages]), nothing for
-  /// another player. Heal is off while the HQ's AP now ([ap], when the
-  /// section is told it) cannot pay `hq.heal_ap` (decision 245); where a
-  /// move goes and whom a heal reaches are the preview's to say.
-  static List<ActionSlot> ofHq({
-    required bool manages,
-    required double? ap,
-    required OrderPreCheck preCheck,
-  }) => [
-    if (manages) ...[
-      const ActionSlot(UnitAction.move),
-      ActionSlot(
-        UnitAction.heal,
-        ap != null && ap < preCheck.hq.healAp
-            ? PreCheckRefusal.notEnoughAp.code
-            : null,
-      ),
-      const ActionSlot(UnitAction.transfer),
-    ],
-  ];
 
   static ActionSlot _slot(UnitAction action, PreChecked checked) =>
       switch (checked) {

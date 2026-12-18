@@ -77,8 +77,11 @@ void main() {
       'firing, outcome unknown',
       () async {
         final recorded = FakeHost.recorded('clear_s-1');
-        // A unit the section sees fires, and the section does not see at what.
-        final seen = recorded.view.units.firstWhere((u) => u.position != null);
+        // A unit of a section the section sees fires, and the section does
+        // not see at what.
+        final seen = recorded.view.units.firstWhere(
+          (u) => u.position != null && u.sectionId != null,
+        );
         final host = FakeHost(
           view: recorded.view,
           updates: [
@@ -87,7 +90,7 @@ void main() {
               fired: [
                 Fired(
                   attackerId: seen.unitId,
-                  sectionId: seen.sectionId,
+                  sectionId: seen.sectionId!,
                   weapon: 'rifle',
                   shots: 3,
                 ),

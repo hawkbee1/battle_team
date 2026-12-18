@@ -22,8 +22,7 @@ class PhoneOrderStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<BattleCubit>().state;
-    final id = state.selected?.unitId ?? state.selectedHq?.team;
-    final selected = id == null ? null : state.selectedId;
+    final selected = state.selected?.unitId;
     final notice = state.notice;
     final answered =
         notice != null && (selected == null || notice.unitId == selected);

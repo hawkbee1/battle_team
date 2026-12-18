@@ -15,11 +15,15 @@ import '../../helpers/fake_host.dart';
 import '../../helpers/helpers.dart';
 import '../../helpers/shop_cubit.dart';
 
-const _hq = HqView(
+/// The blue HQ, a unit its team owns (decision 265): the storage place of
+/// its sections (HQ-03).
+const _hq = UnitView(
+  unitId: 'hq-blue',
+  unitType: 'hq',
   team: 'blue',
   position: Position(50500, 5500, 3000),
-  hp: 1000,
-  maxHp: 1000,
+  hp: 200,
+  maxHp: 200,
 );
 
 /// A blue unit of [type] on the field next to the HQ.
@@ -41,8 +45,9 @@ BattleSnapshot _snapshot(
   Duration? lockedUntil,
   Roster? roster = shopRoster,
 }) => BattleSnapshot(
-  units: {for (final unit in units) unit.unitId: unit},
-  hqs: const [_hq],
+  units: {
+    for (final unit in [...units, _hq]) unit.unitId: unit,
+  },
   relics: const [],
   section: SectionPrivate(money: money, xp: 0, lockedUntil: lockedUntil),
   roster: roster,

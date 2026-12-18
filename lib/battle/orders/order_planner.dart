@@ -73,10 +73,6 @@ final class PendingAction extends Equatable {
   ];
 }
 
-/// The ID of [team]'s HQ as a target: in a fire order and in the impacts
-/// of a shot (COMBAT-15).
-String hqTargetId(String team) => 'hq-$team';
-
 /// {@template order_planner}
 /// Prepares what a chosen action does at what the player aimed at (M7 Issue
 /// 17): which order it would be, what it costs and whether the pre-check
@@ -92,15 +88,14 @@ final class OrderPlanner {
   /// What the client expects the host to refuse.
   final OrderPreCheck preCheck;
 
-  /// The order of [action] for [unit] aimed at [target] (a unit of the view),
-  /// [hq], [relic] or [place], at battle time [time]; null when [action] asks
-  /// for something else or none of them was given.
+  /// The order of [action] for [unit] aimed at [target] (a unit of the view,
+  /// an HQ among them), [relic] or [place], at battle time [time]; null when
+  /// [action] asks for something else or none of them was given.
   PendingAction? plan({
     required UnitView unit,
     required UnitAction action,
     required Duration time,
     UnitView? target,
-    HqView? hq,
     RelicView? relic,
     Position? place,
   }) {
@@ -136,15 +131,6 @@ final class OrderPlanner {
             preCheck.fire(shooter: unit, target: target, time: time),
           ),
         );
-      case UnitAction.fire when hq != null:
-        final id = hqTargetId(hq.team);
-        return pending(
-          Fire(unitId: unit.unitId, targetId: id),
-          targetId: id,
-          at: hq.position,
-          cost: weapon?.apPerShot,
-          refusal: _code(preCheck.fireAtHq(shooter: unit, hq: hq, time: time)),
-        );
       case UnitAction.pound when place != null:
         return pending(
           FireAtPosition(unitId: unit.unitId, target: place),
@@ -173,11 +159,20 @@ final class OrderPlanner {
           cost: preCheck.combat.push.contributionAp,
           refusal: _pushRefusal(unit, relic, time, from),
         );
-      case UnitAction.repair || UnitAction.heal when target?.position != null:
+      // The HQ heals as any healer does (decision 265).
+      case UnitAction.heal when target?.position != null:
         return pending(
-          action == UnitAction.repair
-              ? Repair(unitId: unit.unitId, targetId: target!.unitId)
-              : Heal(unitId: unit.unitId, targetId: target!.unitId),
+          Heal(unitId: unit.unitId, targetId: target!.unitId),
+          targetId: target.unitId,
+          at: target.position,
+          cost: preCheck.roleCostAp(unit, action.role!),
+          refusal: _code(
+            preCheck.heal(healer: unit, target: target, time: time),
+          ),
+        );
+      case UnitAction.repair when target?.position != null:
+        return pending(
+          Repair(unitId: unit.unitId, targetId: target!.unitId),
           targetId: target.unitId,
           at: target.position,
           cost: preCheck.roleCostAp(unit, action.role!),
@@ -185,7 +180,9 @@ final class OrderPlanner {
               _code(
                 preCheck.act(unit: unit, action: action.role!, time: time),
               ) ??
-              (target.team == unit.team ? null : 'target_not_friendly'),
+              (target.team != unit.team
+                  ? PreCheckRefusal.targetNotFriendly.code
+                  : _neverRepaired(target)),
         );
       case UnitAction.observe:
         return pending(
@@ -218,6 +215,13 @@ final class OrderPlanner {
     }
     return null;
   }
+
+  /// The refusal of a repair of [target] when its type is never repaired:
+  /// the HQ (decision 139).
+  String? _neverRepaired(UnitView target) =>
+      preCheck.units.unitTypes[target.unitType]?.life.healable == false
+      ? PreCheckRefusal.targetIsHq.code
+      : null;
 
   static String? _code(PreChecked checked) => switch (checked) {
     PreCheckPassed() => null,

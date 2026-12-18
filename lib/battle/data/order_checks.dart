@@ -29,7 +29,6 @@ Future<OrderPreCheck> loadOrderPreCheck(AssetBundle bundle) async {
     units: rules.UnitsData.parse(await bundle.loadString(unitsAsset)),
     storage: settings.storage,
     capture: settings.capture,
-    hq: settings.hq,
   );
 }
 

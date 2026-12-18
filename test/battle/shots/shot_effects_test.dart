@@ -20,6 +20,16 @@ UnitView _unit(String id, Position at, {String section = 's-blue'}) => UnitView(
   weapon: 'rifle',
 );
 
+/// The red HQ, a unit drawn as a building (decision 265).
+const _redHq = UnitView(
+  unitId: 'hq-red',
+  unitType: 'hq',
+  team: 'red',
+  hp: 200,
+  maxHp: 200,
+  position: _hqAt,
+);
+
 const _impact = Impact(
   targetId: 'r-1',
   targetType: 'soldier',
@@ -28,19 +38,21 @@ const _impact = Impact(
   result: ImpactResult.damaged,
 );
 
-/// The section's whole view: its shooter, two enemies and its team's HQ.
+/// The section's whole view: its shooter, two enemies, and the red HQ
+/// always.
 SectionView _whole({List<UnitView>? units}) => SectionView(
   weather: 'clear',
   at: const Duration(hours: 1),
   section: const SectionPrivate(money: 0, xp: 0),
-  units:
-      units ??
-      [
-        _unit('b-1', _shooterAt),
-        _unit('r-1', _targetAt, section: 's-red'),
-        _unit('r-2', _otherAt, section: 's-red'),
-      ],
-  hqs: const [HqView(team: 'red', position: _hqAt, hp: 1000, maxHp: 1000)],
+  units: [
+    ...?units,
+    if (units == null) ...[
+      _unit('b-1', _shooterAt),
+      _unit('r-1', _targetAt, section: 's-red'),
+      _unit('r-2', _otherAt, section: 's-red'),
+    ],
+    _redHq,
+  ],
   relics: const [],
   world: const [],
 );

@@ -87,7 +87,6 @@ void main() {
             _unit('b-2', _otherAt, type: 'tank'),
             _unit('r-1', _targetAt, section: 's-red'),
           ],
-          hqs: const [],
           relics: const [],
           world: const [],
         ),

@@ -144,13 +144,17 @@ final class AimOverlay extends Equatable {
                 AimTarget(relic.relicId, relic.position),
           ],
         );
+      // Friends, but never a type that is not healed nor repaired: the HQ
+      // (decision 139).
       case UnitAction.repair || UnitAction.heal:
         return overlay(
           targets: [
             for (final other in units)
               if (other.unitId != unit.unitId &&
                   other.team == unit.team &&
-                  other.position != null)
+                  other.position != null &&
+                  preCheck.units.unitTypes[other.unitType]?.life.healable !=
+                      false)
                 AimTarget(other.unitId, other.position!),
           ],
         );

@@ -14,15 +14,7 @@ import '../../helpers/pre_check.dart';
 import '../../helpers/real_cubit.dart';
 
 const _snapshot = BattleSnapshot(
-  units: {'c-1': blueCommander, 'r-1': redSoldier},
-  hqs: [
-    HqView(
-      team: 'blue',
-      position: Position(50500, 5500, 3000),
-      hp: 1000,
-      maxHp: 1000,
-    ),
-  ],
+  units: {'c-1': blueCommander, 'r-1': redSoldier, 'hq-blue': blueHq},
   relics: [
     RelicView(relicId: 'relic-1', position: Position(20500, 30500, 3000)),
   ],
@@ -86,15 +78,7 @@ void main() {
         const BattleState(status: BattleStatus.playing),
         const BattleState(
           status: BattleStatus.playing,
-          units: {'c-1': blueCommander, 'r-1': redSoldier},
-          hqs: [
-            HqView(
-              team: 'blue',
-              position: Position(50500, 5500, 3000),
-              hp: 1000,
-              maxHp: 1000,
-            ),
-          ],
+          units: {'c-1': blueCommander, 'r-1': redSoldier, 'hq-blue': blueHq},
           relics: [
             RelicView(
               relicId: 'relic-1',
@@ -120,7 +104,6 @@ void main() {
       snapshots.add(
         BattleSnapshot(
           units: _snapshot.units,
-          hqs: _snapshot.hqs,
           relics: _snapshot.relics,
           team: 'blue',
           sectionId: 's-blue',
@@ -262,7 +245,6 @@ void main() {
 
       BattleSnapshot withCommander(UnitView? commander) => BattleSnapshot(
         units: {'c-1': ?commander, 'r-1': redSoldier},
-        hqs: _snapshot.hqs,
         relics: _snapshot.relics,
         team: 'blue',
         sectionId: 's-blue',
@@ -344,7 +326,6 @@ void main() {
 
         BattleSnapshot seeing(List<UnitView> units) => BattleSnapshot(
           units: {for (final unit in units) unit.unitId: unit},
-          hqs: _snapshot.hqs,
           relics: _snapshot.relics,
           team: 'blue',
           sectionId: 's-blue',
@@ -447,7 +428,6 @@ void main() {
         snapshots.add(
           BattleSnapshot(
             units: const {'s-1': storedSoldier, 'r-1': redSoldier},
-            hqs: _snapshot.hqs,
             relics: _snapshot.relics,
             team: 'blue',
             sectionId: 's-blue',
@@ -507,7 +487,6 @@ void main() {
               's-1': storedSoldier,
               'r-1': redSoldier,
             },
-            hqs: _snapshot.hqs,
             relics: _snapshot.relics,
             team: 'blue',
             sectionId: 's-blue',
@@ -593,7 +572,8 @@ void main() {
       await play();
 
       // Another section's unit has no AP to show.
-      expect(cubit.state.ap, {'c-1': 30});
+      // The team's HQ, whose pool the section is told (decision 264), too.
+      expect(cubit.state.ap, {'c-1': 30, 'hq-blue': 30});
       verify(() => repository.apNow(blueCommander.private!.ap))
           .called(greaterThan(0));
     });
@@ -605,7 +585,7 @@ void main() {
       when(() => repository.apNow(any())).thenReturn(31);
       await Future<void>.delayed(const Duration(milliseconds: 1100));
 
-      expect(cubit.state.ap, {'c-1': 31});
+      expect(cubit.state.ap, {'c-1': 31, 'hq-blue': 31});
     });
 
     test('M7.1 selects only the units of its section', () async {
@@ -630,7 +610,6 @@ void main() {
             's-1': storedSoldier,
             'c-1': blueCommander,
           },
-          hqs: [],
           relics: [],
           team: 'blue',
           sectionId: 's-blue',

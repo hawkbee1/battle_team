@@ -15,9 +15,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template unit_action_bar}
-/// The bar of the selected own unit's actions (M7 Issue 17), or of the team's
-/// HQ when it is the selection ([unit] null; HQ-09, decision 263, its
-/// manager's only): its own actions only (`ActionBar`), each one icon with
+/// The bar of the selected unit's actions (M7 Issue 17): one of the
+/// section's, or the team's HQ (HQ-09, decision 263, its manager's only):
+/// its own actions only (`ActionBar`), each one icon with
 /// its name as a tooltip and as an accessibility label. An action the AP or
 /// the state cannot pay for is off, greyed, and its tooltip and label say why
 /// (decision 245, the host's own refusal codes). The one being aimed is
@@ -34,10 +34,16 @@ import 'package:material_ui/material_ui.dart';
 /// {@endtemplate}
 class UnitActionBar extends StatelessWidget {
   /// {@macro unit_action_bar}
-  const new({this.unit, this.aim, this.wrap = false, this.onChosen, super.key});
+  const new({
+    required this.unit,
+    this.aim,
+    this.wrap = false,
+    this.onChosen,
+    super.key,
+  });
 
-  /// The selected unit, one of the section's; null for the team's HQ.
-  final UnitView? unit;
+  /// The selected unit: one of the section's, or the team's HQ.
+  final UnitView unit;
 
   /// The direction the eyes look along, from first person; null from above.
   final Direction Function()? aim;
@@ -73,14 +79,9 @@ class UnitActionBar extends StatelessWidget {
         ];
         return Semantics(
           container: true,
-          label: l10n.battleActionBar(switch (unit) {
-            final unit? => unitLabel(
-              l10n,
-              context.watch<NamesCubit>().state.names,
-              unit,
-            ),
-            null => l10n.unitTypeName('hq'),
-          }),
+          label: l10n.battleActionBar(
+            unitLabel(l10n, context.watch<NamesCubit>().state.names, unit),
+          ),
           child: wrap
               ? Wrap(alignment: WrapAlignment.center, children: buttons)
               : Row(mainAxisSize: MainAxisSize.min, children: buttons),
@@ -93,7 +94,7 @@ class UnitActionBar extends StatelessWidget {
     switch (action) {
       case UnitAction.store:
         unawaited(
-          confirmStorageOrder(context, order: StorageOrder.store, unit: unit!),
+          confirmStorageOrder(context, order: StorageOrder.store, unit: unit),
         );
       case UnitAction.transfer:
         unawaited(transferHq(context));

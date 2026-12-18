@@ -12,11 +12,15 @@ import '../../helpers/fake_host.dart';
 import '../../helpers/helpers.dart';
 import '../../helpers/shop_cubit.dart';
 
-const _hq = HqView(
+/// The blue HQ, a unit its team owns (decision 265): the storage place of
+/// its sections (HQ-03).
+const _hq = UnitView(
+  unitId: 'hq-blue',
+  unitType: 'hq',
   team: 'blue',
   position: Position(50500, 5500, 3000),
-  hp: 1000,
-  maxHp: 1000,
+  hp: 200,
+  maxHp: 200,
 );
 
 /// A red soldier [metres] metres east of the HQ.
@@ -48,10 +52,11 @@ BattleSnapshot _snapshot(
   int money = 500,
   Duration? lockedUntil,
   Roster? roster = shopRoster,
-  List<HqView> hqs = const [_hq],
+  List<UnitView> hqs = const [_hq],
 }) => BattleSnapshot(
-  units: {for (final unit in units) unit.unitId: unit},
-  hqs: hqs,
+  units: {
+    for (final unit in [...units, ...hqs]) unit.unitId: unit,
+  },
   relics: const [],
   section: SectionPrivate(money: money, xp: 0, lockedUntil: lockedUntil),
   roster: roster,
@@ -86,7 +91,7 @@ void main() {
       int money = 500,
       Duration? lockedUntil,
       Roster? roster = shopRoster,
-      List<HqView> hqs = const [_hq],
+      List<UnitView> hqs = const [_hq],
     }) => snapshots.add(
       _snapshot(
         units,
@@ -113,7 +118,14 @@ void main() {
       see(
         [blueCommander],
         hqs: const [
-          HqView(team: 'red', position: Position(1, 1, 1), hp: 1, maxHp: 1),
+          UnitView(
+            unitId: 'hq-red',
+            unitType: 'hq',
+            team: 'red',
+            position: Position(1, 1, 1),
+            hp: 1,
+            maxHp: 1,
+          ),
         ],
       );
       expect(cubit.state.portal, isNull);
@@ -328,8 +340,7 @@ void main() {
       // The roster came, not the section's own state yet.
       snapshots.add(
         const BattleSnapshot(
-          units: {},
-          hqs: [_hq],
+          units: {'hq-blue': _hq},
           relics: [],
           roster: shopRoster,
           team: 'blue',

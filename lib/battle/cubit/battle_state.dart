@@ -134,7 +134,6 @@ class BattleState extends Equatable {
   const new({
     this.status = BattleStatus.connecting,
     this.units = const {},
-    this.hqs = const [],
     this.relics = const [],
     this.team,
     this.sectionId,
@@ -154,9 +153,7 @@ class BattleState extends Equatable {
     this.revision = 0,
     this.viewAt,
     this.recalls = const {},
-    this.hqArrivals = const {},
     this.ap = const {},
-    this.hqAp,
     this.storePlan,
     this.actionBar = const [],
     this.aimOverlay,
@@ -171,11 +168,9 @@ class BattleState extends Equatable {
   /// Where it stands.
   final BattleStatus status;
 
-  /// The units the section sees, by ID.
+  /// The units the section sees, by ID: its team's HQ among them (decision
+  /// 265).
   final Map<String, UnitView> units;
-
-  /// The HQs it sees.
-  final List<HqView> hqs;
 
   /// The relics.
   final List<RelicView> relics;
@@ -190,9 +185,9 @@ class BattleState extends Equatable {
   /// until the host's whole view came.
   final String? weather;
 
-  /// The selected unit, one of the section's, or the team's own HQ
-  /// ([ownHqId]), which every player of the team selects like a unit and
-  /// only its manager orders (HQ-09, decision 263).
+  /// The selected unit: one of the section's, or one its team owns (the
+  /// HQ), which every player of the team selects and only its manager
+  /// orders (HQ-09, decision 263).
   final String? selectedId;
 
   /// The unit the selected one would fire at: one the section sees, of
@@ -244,16 +239,9 @@ class BattleState extends Equatable {
   /// unit ID (HQ-32).
   final Map<String, Duration> recalls;
 
-  /// When each HQ the section saw start a move arrives, by team (HQ-10): the
-  /// world draws it gliding there (decision 236).
-  final Map<String, Duration> hqArrivals;
-
-  /// The AP of each of the section's units at the battle time now, by unit ID.
+  /// The AP at the battle time now of each unit whose pool the section is
+  /// told: its own units and those its team owns (the HQ), by unit ID.
   final Map<String, double> ap;
-
-  /// The AP of the HQ of the player's team at the battle time now, once the
-  /// section sees its pool.
-  final double? hqAp;
 
   /// What storing the selected unit would do at the battle time now (HQ-31,
   /// HQ-32): display only, sending it is `StorageCubit`'s.
@@ -292,32 +280,47 @@ class BattleState extends Equatable {
   /// The battle, once the host said it has ended: its log may be read.
   final String? battleId;
 
-  /// The HQ of the player's team, once the section sees it.
-  HqView? get ownHq => hqs.where((hq) => hq.team == team).firstOrNull;
+  /// The units the player's team owns, which no section does: its HQ
+  /// (decision 265), sent with no section.
+  List<UnitView> get teamUnits => [
+    for (final unit in units.values)
+      if (team != null && unit.team == team && unit.sectionId == null) unit,
+  ];
 
-  /// The ID the team's own HQ is selected and ordered by: its target ID.
-  String? get ownHqId => switch (team) {
-    final team? => hqTargetId(team),
-    null => null,
-  };
+  /// Whether the player selects [unit]: one of the section's, or one its
+  /// team owns (HQ-09, decision 263).
+  bool selects(UnitView unit) =>
+      (sectionId != null && unit.sectionId == sectionId) ||
+      (team != null && unit.team == team && unit.sectionId == null);
 
-  /// The team's own HQ, while it is the selection (HQ-09, decision 263).
-  HqView? get selectedHq =>
-      selectedId != null && selectedId == ownHqId ? ownHq : null;
+  /// Whether the player orders [unit]: one of the section's, or one its team
+  /// owns while the player manages the team's HQ (HQ-05, HQ-09).
+  bool orders(UnitView unit) =>
+      selects(unit) && (unit.sectionId != null || managesHq);
 
-  /// Where the unit or the HQ [id] stands, while the section sees it.
-  Position? positionOf(String? id) => units[id]?.position ?? hqOf(id)?.position;
+  /// Whether [unit] can act on an order of the player now: one the player
+  /// orders, alive and deployed on the field.
+  bool canAct(UnitView? unit) =>
+      unit != null &&
+      orders(unit) &&
+      unit.hp > 0 &&
+      unit.position != null &&
+      unit.private?.place == UnitPlace.deployed;
 
-  /// The AP of the section's unit or of its team's HQ [id] at the battle
-  /// time now.
-  double? apOf(String? id) =>
-      ap[id] ?? (id != null && id == ownHqId ? hqAp : null);
+  /// Where the unit [id] stands, while the section sees it.
+  Position? positionOf(String? id) => units[id]?.position;
+
+  /// The AP of the unit [id] at the battle time now, when the section is
+  /// told its pool.
+  double? apOf(String? id) => ap[id];
 
   /// The other sections of the player's team that one of the units the
   /// section sees belongs to, by ID: those the HQ can be handed to (HQ-51).
   List<String> get allySections => ({
     for (final unit in units.values)
-      if (unit.team == team && unit.sectionId != sectionId) unit.sectionId,
+      if (unit.sectionId case final section?
+          when unit.team == team && section != sectionId)
+        section,
   }.toList()..sort());
 
   /// The selected unit, while the section sees it.
@@ -339,15 +342,9 @@ class BattleState extends Equatable {
     _ => null,
   };
 
-  /// The HQ whose target ID (`hqTargetId`) is [id], while the section sees
-  /// it.
-  HqView? hqOf(String? id) =>
-      hqs.where((hq) => hqTargetId(hq.team) == id).firstOrNull;
-
-  /// The type of the unit [id] the section sees, or `hq` for an HQ it sees:
-  /// what a fire order at it names.
-  String? targetTypeOf(String? id) =>
-      units[id]?.unitType ?? (hqOf(id) == null ? null : 'hq');
+  /// The type of the unit [id] the section sees: what a fire order at it
+  /// names.
+  String? targetTypeOf(String? id) => units[id]?.unitType;
 
   /// The unit whose eyes the battle is seen through, while the section has
   /// it; null from above.
@@ -381,7 +378,6 @@ class BattleState extends Equatable {
   BattleState copyWith({
     BattleStatus? status,
     Map<String, UnitView>? units,
-    List<HqView>? hqs,
     List<RelicView>? relics,
     String? team,
     String? sectionId,
@@ -401,9 +397,7 @@ class BattleState extends Equatable {
     int? revision,
     Duration? viewAt,
     Map<String, Duration>? recalls,
-    Map<String, Duration>? hqArrivals,
     Map<String, double>? ap,
-    double? Function()? hqAp,
     StorePlan? Function()? storePlan,
     List<ActionSlot>? actionBar,
     AimOverlay? Function()? aimOverlay,
@@ -416,7 +410,6 @@ class BattleState extends Equatable {
   }) => BattleState(
     status: status ?? this.status,
     units: units ?? this.units,
-    hqs: hqs ?? this.hqs,
     relics: relics ?? this.relics,
     team: team ?? this.team,
     sectionId: sectionId ?? this.sectionId,
@@ -436,9 +429,7 @@ class BattleState extends Equatable {
     revision: revision ?? this.revision,
     viewAt: viewAt ?? this.viewAt,
     recalls: recalls ?? this.recalls,
-    hqArrivals: hqArrivals ?? this.hqArrivals,
     ap: ap ?? this.ap,
-    hqAp: hqAp == null ? this.hqAp : hqAp(),
     storePlan: storePlan == null ? this.storePlan : storePlan(),
     actionBar: actionBar ?? this.actionBar,
     aimOverlay: aimOverlay == null ? this.aimOverlay : aimOverlay(),
@@ -454,7 +445,6 @@ class BattleState extends Equatable {
   List<Object?> get props => [
     status,
     units,
-    hqs,
     relics,
     team,
     sectionId,
@@ -474,9 +464,7 @@ class BattleState extends Equatable {
     revision,
     viewAt,
     recalls,
-    hqArrivals,
     ap,
-    hqAp,
     storePlan,
     actionBar,
     aimOverlay,

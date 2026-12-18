@@ -14,7 +14,6 @@ BattleSnapshot _snapshot({
   bool whole = true,
 }) => BattleSnapshot(
   units: const {},
-  hqs: const [],
   relics: relics,
   hold: hold,
   section: whole ? const SectionPrivate(money: 0, xp: 0) : null,
