@@ -219,7 +219,7 @@ zero_hp:
   defection_share: 0.5
   only_when_final_blow_by: commander
   target: enemy # friendly fire never spares a unit (decision 131)
-  never_spared: [commander, encampment] # decision 149
+  never_spared: [commander, encampment, hq] # decisions 149, 265: the HQ is destroyed, never taken
 
 # Prisoners (decision 73): stored instantly in the captor section's storage.
 prisoners:
