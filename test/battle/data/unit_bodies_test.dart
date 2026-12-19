@@ -96,7 +96,7 @@ void main() {
       for (final MapEntry(key: id, value: type) in units.unitTypes.entries) {
         expect(
           bodies.isOnFoot(id),
-          equals(type.movementClass == 'foot'),
+          equals(type.movement.movementClass == 'foot'),
           reason: id,
         );
       }

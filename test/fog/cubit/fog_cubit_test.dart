@@ -85,6 +85,7 @@ void main() {
       BattleSnapshot withHqs({required bool manages}) => BattleSnapshot(
         units: {
           'hq-blue': UnitView(
+            sectionId: null,
             unitId: 'hq-blue',
             unitType: 'hq',
             team: 'blue',
@@ -102,6 +103,7 @@ void main() {
             ),
           ),
           'hq-red': UnitView(
+            sectionId: null,
             unitId: 'hq-red',
             unitType: 'hq',
             team: 'red',

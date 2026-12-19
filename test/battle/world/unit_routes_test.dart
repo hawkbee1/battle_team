@@ -74,6 +74,16 @@ void main() {
       expect(planner.asked.single.modes, isNot(contains('flying')));
     });
 
+    test('decision 265 the HQ glides along its path, searched with its '
+        'push profile (decision 177)', () {
+      expect(route(unitType: 'hq', from: (12, 13), to: (98, 7)), [
+        Position.metres(12, 13, 0),
+        Position.metres(55, 95, 0),
+        Position.metres(98, 7, 0),
+      ]);
+      expect(planner.asked.single.modes, equals(['push']));
+    });
+
     test('is straight for a flying unit, an unknown unit type, a move in '
         'one cell or off the map, or with no path', () {
       final straight = [Position.metres(12, 13, 0), Position.metres(98, 7, 0)];

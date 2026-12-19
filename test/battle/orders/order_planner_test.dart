@@ -222,6 +222,7 @@ void main() {
 
     test('decision 139 the HQ is never healed nor repaired', () {
       final hq = UnitView(
+        sectionId: null,
         unitId: 'hq-blue',
         unitType: 'hq',
         team: 'blue',
@@ -236,7 +237,7 @@ void main() {
           UnitAction.heal,
           target: hq,
         )!.refusal,
-        'target_is_hq',
+        'target_not_healable',
       );
       expect(
         plan(
@@ -244,7 +245,7 @@ void main() {
           UnitAction.repair,
           target: hq,
         )!.refusal,
-        'target_is_hq',
+        'target_not_healable',
       );
     });
 

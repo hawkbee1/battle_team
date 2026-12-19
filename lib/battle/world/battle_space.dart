@@ -51,15 +51,19 @@ double? rayEntersBox(
 
 /// Where to draw units that stand on the same spot: [placed] by ID, those
 /// within [near] metres of each other on a ring of [radius] metres around
-/// their middle, in ID order, so that each shows and can be tapped. Only
-/// the drawing moves; the battle keeps them where they are.
+/// their middle, in ID order, so that each shows and can be tapped. Those
+/// to [keep] (a building, the HQ, whose own spot the others deploy on)
+/// stay where they are and spread nothing. Only the drawing moves; the
+/// battle keeps them where they are.
 Map<String, Vector3> fanOut(
   Map<String, Vector3> placed, {
+  Set<String> keep = const {},
   double near = 1,
   double radius = 7,
 }) {
   final groups = <List<String>>[];
   for (final id in placed.keys.toList()..sort()) {
+    if (keep.contains(id)) continue;
     final at = placed[id]!;
     final group = groups.where(
       (group) => (placed[group.first]! - at).length < near,
@@ -71,6 +75,8 @@ Map<String, Vector3> fanOut(
     }
   }
   return {
+    for (final id in keep)
+      if (placed[id] case final at?) id: at.clone(),
     for (final group in groups)
       for (final (index, id) in group.indexed)
         id: group.length == 1
@@ -83,6 +89,33 @@ Map<String, Vector3> fanOut(
                   ),
   };
 }
+
+/// {@template unit_ring}
+/// A ring drawn round a unit: its inner radius, [innerM] metres, and how
+/// far beyond the unit's reach it goes, [marginM] metres.
+/// {@endtemplate}
+final class UnitRing {
+  /// {@macro unit_ring}
+  const new({required this.innerM, required this.marginM});
+
+  /// Its inner radius, in metres.
+  final double innerM;
+
+  /// How far beyond the unit's reach it goes, in metres.
+  final double marginM;
+
+  /// How much to widen the ring round a unit that reaches [reachM] metres
+  /// from its middle (`UnitBodies.reachOf`): 1 for a unit inside the ring,
+  /// more for one bigger than it (the HQ's 10 m square).
+  double scaleFor(double reachM) =>
+      math.max(1, (reachM + marginM) / innerM).toDouble();
+}
+
+/// The selection mark under the selected unit.
+const selectionRing = UnitRing(innerM: 3.3, marginM: 0.5);
+
+/// The target ring, just outside the selection mark.
+const targetRing = UnitRing(innerM: 4.4, marginM: 1.6);
 
 /// The colour each terrain type is drawn with; grey for any other.
 const terrainColors = <String, (double, double, double)>{

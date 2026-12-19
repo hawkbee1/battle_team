@@ -57,26 +57,38 @@ void main() {
       units = UnitsData.parse(File('plan/data/units.yaml').readAsStringSync());
     });
 
-    bool onFoot(String type) => units.unitTypes[type]!.movementClass == 'foot';
+    bool onFoot(String type) =>
+        units.unitTypes[type]!.movement.movementClass == 'foot';
 
-    test("decision 265 the HQ is drawn as its building, every team's", () {
-      for (final team in ['blue', 'red', 'team-3', null]) {
-        expect(
-          modelOf(team, 'hq', onFoot: false),
-          const BuildingModel('hq'),
-          reason: '$team',
-        );
-      }
-      expect(const BuildingModel('hq').name, 'building_hq');
-      expect(const BuildingModel('hq'), isNot(const BuildingModel('camp')));
-      expect(buildingKinds['hq'], hqKind);
+    group('decision 265 the HQ', () {
+      test("is drawn as its building, every team's", () {
+        for (final team in ['blue', 'red', 'team-3', null]) {
+          expect(
+            modelOf(team, 'hq', onFoot: false),
+            equals(const BuildingModel('hq')),
+            reason: '$team',
+          );
+        }
+      });
+
+      test('names its building after its type', () {
+        expect(const BuildingModel('hq').name, equals('building_hq'));
+      });
+
+      test("is another type's building than any other", () {
+        expect(const BuildingModel('hq'), isNot(const BuildingModel('camp')));
+      });
+
+      test('is the one type drawn as a building, with its own kind', () {
+        expect(buildingKinds, equals({'hq': hqKind}));
+      });
     });
 
     test('Q-SOC-20 every foot unit of every team is drawn as the toon '
         'soldier', () {
       final foot = [
         for (final MapEntry(:key, :value) in units.unitTypes.entries)
-          if (value.movementClass == 'foot') key,
+          if (value.movement.movementClass == 'foot') key,
       ];
 
       expect(foot, containsAll(['commander', 'soldier', 'mortar', 'medic']));

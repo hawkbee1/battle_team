@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:battle_map/battle_map.dart';
@@ -100,6 +101,49 @@ void main() {
       expect(drawn['c'], Vector3(50, 0, 0));
       expect((drawn['a']! - drawn['b']!).length, closeTo(14.5, 1e-5));
       expect(drawn['a']!.x, closeTo(7.5, 1e-5));
+    });
+
+    test('keeps a building on its spot and spreads the others around it', () {
+      final placed = {
+        'hq': Vector3(0, 0, 0),
+        'b': Vector3(0, 0, 0),
+        'a': Vector3(0.5, 0, 0),
+      };
+
+      final drawn = fanOut(placed, keep: {'hq', 'gone'});
+
+      expect(drawn['hq'], equals(Vector3(0, 0, 0)));
+      expect(drawn.keys, unorderedEquals(['hq', 'a', 'b']));
+      expect((drawn['a']! - drawn['b']!).length, closeTo(14.5, 1e-5));
+    });
+  });
+
+  group(UnitRing, () {
+    test("leaves the ring as it is round a unit inside it, a soldier's", () {
+      expect(selectionRing.scaleFor(0.5), equals(1));
+      expect(targetRing.scaleFor(0.5), equals(1));
+    });
+
+    test("widens it round the HQ's 10 m square, 7.07 m from its middle", () {
+      final reach = math.sqrt(50);
+
+      expect(
+        selectionRing.scaleFor(reach) * selectionRing.innerM,
+        closeTo(reach + 0.5, 1e-9),
+      );
+      expect(
+        targetRing.scaleFor(reach) * targetRing.innerM,
+        closeTo(reach + 1.6, 1e-9),
+      );
+    });
+
+    test('puts the target ring outside the selection mark', () {
+      for (final reach in [0.0, 2.0, math.sqrt(50)]) {
+        expect(
+          targetRing.scaleFor(reach) * targetRing.innerM,
+          greaterThan(selectionRing.scaleFor(reach) * selectionRing.innerM),
+        );
+      }
     });
   });
 

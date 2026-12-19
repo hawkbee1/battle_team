@@ -16,7 +16,7 @@ Applied to Dart:
 - **Liskov substitution.** Every implementation of a port passes the same contract tests. The in-memory and the Appwrite-backed snapshot store run one shared suite.
 - **Interface segregation.** Small ports, each used by few clients: `Clock`, `SeededRandom`, `CommandSink`, `SnapshotStore`, `LogSink`, `WriteAheadLog`, `ErrorReporter` (Sentry, stack decision 6), `AccountCheck` (sign-in), `ClientSocket` (the endpoints, M6) and `Transport` (`battle_client`'s socket, M6). A class depends only on the ports it calls.
 - **Dependency inversion.** Rules depend on ports. Hosts inject the implementations through constructors, and the app wires them with `RepositoryProvider` (layered-architecture skill).
-- **Sealed types for variants.** Commands, events, unit states and the variants of a unit's component are sealed classes matched with an exhaustive `switch`. The compiler then lists every case left unhandled when a variant is added.
+- **Sealed types for variants.** Commands, events, unit states and the variants of a unit's component are sealed classes, or enums when the variants hold no values, matched with an exhaustive `switch`. The compiler then lists every case left unhandled when a variant is added.
 - **No global mutable state.** Singletons are not used in rules or host code: they break determinism (stack decision 1) and test isolation.
 
 ## Patterns (Gang of Four)

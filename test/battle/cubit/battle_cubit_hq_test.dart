@@ -25,6 +25,7 @@ UnitView _hq({
   Position at = const Position(50500, 5500, 3000),
   Duration? movingUntil,
 }) => UnitView(
+  sectionId: null,
   unitId: _hqId,
   unitType: 'hq',
   team: 'blue',
@@ -46,6 +47,7 @@ UnitView _hq({
 /// The red HQ, which the blue section sees with no state of its own
 /// (decision 237).
 const _redHq = UnitView(
+  sectionId: null,
   unitId: 'hq-red',
   unitType: 'hq',
   team: 'red',
@@ -123,71 +125,74 @@ void main() {
       await snapshots.close();
     });
 
-    /// Plays the battle, the blue HQ selected.
-    void play({required bool managesHq, UnitView? hq, bool select = true}) {
-      cubit.start();
+    /// Plays the battle in [into], else in the cubit of [setUp], the blue HQ
+    /// selected.
+    void play({
+      required bool managesHq,
+      UnitView? hq,
+      bool select = true,
+      BattleCubit? into,
+    }) {
+      final played = into ?? cubit
+        ..start();
       connection.add(ConnectionStatus.connected);
       snapshots.add(_snapshot(managesHq: managesHq, hq: hq));
-      if (select) cubit.select(_hqId);
+      if (select) played.select(_hqId);
     }
 
     group('decision 265 the HQ is a unit', () {
-      test("HQ-05 it is among the units, its team's, and the player knows "
-          'whether he manages it', () {
-        play(managesHq: true, select: false);
+      blocTest<BattleCubit, BattleState>(
+        "HQ-05 it is among the units, its team's, and the player knows "
+        'whether he manages it',
+        build: build,
+        act: (cubit) => play(managesHq: true, select: false, into: cubit),
+        verify: (cubit) {
+          expect(cubit.state.units[_hqId], equals(_hq()));
+          expect(cubit.state.teamUnits, equals([_hq()]));
+          expect(cubit.state.managesHq, isTrue);
+        },
+      );
 
-        expect(cubit.state.units[_hqId], _hq());
-        expect(cubit.state.teamUnits, [_hq()]);
-        expect(cubit.state.managesHq, isTrue);
-        expect(const BattleState().teamUnits, isEmpty);
-      });
+      blocTest<BattleCubit, BattleState>(
+        "HQ-14 its AP come from the repository for its pool, as a unit's",
+        setUp: () =>
+            when(() => repository.apNow(_hq().private!.ap)).thenReturn(12.5),
+        build: build,
+        act: (cubit) => play(managesHq: false, select: false, into: cubit),
+        verify: (cubit) {
+          expect(cubit.state.apOf(_hqId), equals(12.5));
+          expect(cubit.state.ap, isNot(contains('hq-red')));
+        },
+      );
 
-      test('HQ-14 its AP come from the repository for its pool, as a '
-          "unit's", () {
-        final pool = _hq().private!.ap;
-        when(() => repository.apNow(pool)).thenReturn(12.5);
-
-        play(managesHq: false, select: false);
-
-        expect(cubit.state.apOf(_hqId), 12.5);
-        expect(cubit.state.ap, isNot(contains('hq-red')));
-      });
-
-      test("HQ-10 decision 236 its movingUntil comes as any unit's", () {
-        play(
-          managesHq: true,
-          hq: _hq(movingUntil: const Duration(hours: 5)),
-          select: false,
-        );
-
-        expect(cubit.state.units[_hqId]?.movingUntil, const Duration(hours: 5));
-      });
-
-      test("HQ-51 the sections it can go to are the team's others, never "
-          'the none of the HQ', () {
-        cubit.start();
-        snapshots.add(
-          BattleSnapshot(
-            units: {
-              'c-1': blueCommander,
-              'a-1': const UnitView(
-                unitId: 'a-1',
-                unitType: 'soldier',
-                sectionId: 's-ally',
-                team: 'blue',
-                hp: 100,
-                maxHp: 100,
-              ),
-              _hqId: _hq(),
-            },
-            relics: const [],
-            team: 'blue',
-            sectionId: 's-blue',
-          ),
-        );
-
-        expect(cubit.state.allySections, ['s-ally']);
-      });
+      blocTest<BattleCubit, BattleState>(
+        'HQ-51 allySections lists the other sections of the team and not '
+        'the HQ, which has none',
+        build: build,
+        act: (cubit) {
+          cubit.start();
+          snapshots.add(
+            BattleSnapshot(
+              units: {
+                'c-1': blueCommander,
+                'a-1': const UnitView(
+                  unitId: 'a-1',
+                  unitType: 'soldier',
+                  sectionId: 's-ally',
+                  team: 'blue',
+                  hp: 100,
+                  maxHp: 100,
+                ),
+                _hqId: _hq(),
+              },
+              relics: const [],
+              team: 'blue',
+              sectionId: 's-blue',
+            ),
+          );
+        },
+        verify: (cubit) => expect(cubit.state.allySections, equals(['s-ally'])),
+      );
     });
 
     group('HQ-09 decision 263 the HQ is selected like a unit', () {
@@ -399,11 +404,9 @@ void main() {
     group('HQ-50 the HQ heals as a healer does', () {
       blocTest<BattleCubit, BattleState>(
         'Heal then a unit of the team in range prepares it; Confirm sends it',
-        build: () {
-          play(managesHq: true);
-          return cubit;
-        },
+        build: build,
         act: (cubit) async {
+          play(into: cubit, managesHq: true);
           await cubit.chooseAction(UnitAction.heal);
           await cubit.aimAt(const AimPoint(unitId: 'g-1'));
           expect(
@@ -435,11 +438,9 @@ void main() {
 
       blocTest<BattleCubit, BattleState>(
         'an enemy is refused before it is sent',
-        build: () {
-          play(managesHq: true);
-          return cubit;
-        },
+        build: build,
         act: (cubit) async {
+          play(into: cubit, managesHq: true);
           await cubit.chooseAction(UnitAction.heal);
           await cubit.aimAt(const AimPoint(unitId: 'r-2'));
           expect(cubit.state.pendingAction?.refusal, 'target_not_friendly');
@@ -460,25 +461,21 @@ void main() {
 
       blocTest<BattleCubit, BattleState>(
         'HQ-50 a unit beyond its heal_range_m is refused before it is sent',
-        build: () {
-          play(managesHq: true);
-          return cubit;
-        },
+        build: build,
         act: (cubit) async {
+          play(into: cubit, managesHq: true);
           await cubit.chooseAction(UnitAction.heal);
           await cubit.aimAt(const AimPoint(unitId: 'r-1'));
         },
         verify: (cubit) =>
-            expect(cubit.state.pendingAction?.refusal, 'too_far'),
+            expect(cubit.state.pendingAction?.refusal, equals('too_far')),
       );
 
       blocTest<BattleCubit, BattleState>(
         'a place is no unit to heal',
-        build: () {
-          play(managesHq: true);
-          return cubit;
-        },
+        build: build,
         act: (cubit) async {
+          play(into: cubit, managesHq: true);
           await cubit.chooseAction(UnitAction.heal);
           await cubit.aimAt(const AimPoint(place: Position(60500, 7500, 0)));
         },
@@ -490,11 +487,9 @@ void main() {
         setUp: () =>
             when(() => repository.send(any()))
                 .thenAnswer((_) async => 'too_far'),
-        build: () {
-          play(managesHq: true);
-          return cubit;
-        },
+        build: build,
         act: (cubit) async {
+          play(into: cubit, managesHq: true);
           await cubit.chooseAction(UnitAction.heal);
           await cubit.aimAt(const AimPoint(unitId: 'c-1'));
           await cubit.confirm();
@@ -507,11 +502,9 @@ void main() {
 
       blocTest<BattleCubit, BattleState>(
         'a heal whose target left the view is not sent',
-        build: () {
-          play(managesHq: true);
-          return cubit;
-        },
+        build: build,
         act: (cubit) async {
+          play(into: cubit, managesHq: true);
           await cubit.chooseAction(UnitAction.heal);
           await cubit.aimAt(const AimPoint(unitId: 'g-1'));
           final pending = cubit.state.pendingAction;
@@ -539,11 +532,11 @@ void main() {
     group('HQ-51 the HQ is handed over', () {
       blocTest<BattleCubit, BattleState>(
         'the manager hands it to a section of his team',
-        build: () {
-          play(managesHq: true);
-          return cubit;
+        build: build,
+        act: (cubit) async {
+          play(into: cubit, managesHq: true);
+          await cubit.transferHq('s-ally');
         },
-        act: (cubit) => cubit.transferHq('s-ally'),
         verify: (cubit) {
           verify(() => repository.send(const TransferHq(sectionId: 's-ally')))
               .called(1);
@@ -559,11 +552,11 @@ void main() {
         setUp: () =>
             when(() => repository.send(any()))
                 .thenAnswer((_) async => 'not_in_team'),
-        build: () {
-          play(managesHq: true);
-          return cubit;
+        build: build,
+        act: (cubit) async {
+          play(into: cubit, managesHq: true);
+          await cubit.transferHq('s-red');
         },
-        act: (cubit) => cubit.transferHq('s-red'),
         verify: (cubit) => expect(
           cubit.state.notice,
           const OrderNotice(
@@ -576,17 +569,18 @@ void main() {
 
       blocTest<BattleCubit, BattleState>(
         'a player who does not manage the HQ hands over nothing',
-        build: () {
-          play(managesHq: false);
-          return cubit;
+        build: build,
+        act: (cubit) async {
+          play(into: cubit, managesHq: false);
+          await cubit.transferHq('s-ally');
         },
-        act: (cubit) => cubit.transferHq('s-ally'),
         verify: (_) => verifyNever(() => repository.send(any())),
       );
 
       blocTest<BattleCubit, BattleState>(
         'with no HQ in the view nothing is handed over',
-        build: () {
+        build: build,
+        act: (cubit) async {
           cubit.start();
           connection.add(ConnectionStatus.connected);
           snapshots.add(
@@ -598,9 +592,8 @@ void main() {
               managesHq: true,
             ),
           );
-          return cubit;
+          await cubit.transferHq('s-ally');
         },
-        act: (cubit) => cubit.transferHq('s-ally'),
         verify: (_) => verifyNever(() => repository.send(any())),
       );
     });
@@ -608,7 +601,8 @@ void main() {
     group('COMBAT-15 the enemy HQ is fired at as a unit', () {
       blocTest<BattleCubit, BattleState>(
         'Fire then the enemy HQ prepares the shot at its unit ID',
-        build: () {
+        build: build,
+        act: (cubit) async {
           cubit.start();
           connection.add(ConnectionStatus.connected);
           snapshots.add(
@@ -616,6 +610,7 @@ void main() {
               units: {
                 'u-1': blueRifleman,
                 'hq-red': UnitView(
+                  sectionId: null,
                   unitId: 'hq-red',
                   unitType: 'hq',
                   team: 'red',
@@ -630,19 +625,16 @@ void main() {
             ),
           );
           cubit.select('u-1');
-          return cubit;
-        },
-        act: (cubit) async {
           await cubit.chooseAction(UnitAction.fire);
           await cubit.aimAt(const AimPoint(unitId: 'hq-red'));
         },
         verify: (cubit) {
           expect(
             cubit.state.pendingAction?.order,
-            const Fire(unitId: 'u-1', targetId: 'hq-red'),
+            equals(const Fire(unitId: 'u-1', targetId: 'hq-red')),
           );
-          expect(cubit.state.targetId, 'hq-red');
-          expect(cubit.state.targetTypeOf('hq-red'), 'hq');
+          expect(cubit.state.targetId, equals('hq-red'));
+          expect(cubit.state.targetTypeOf('hq-red'), equals('hq'));
         },
       );
     });

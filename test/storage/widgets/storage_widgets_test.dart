@@ -22,6 +22,7 @@ import '../../helpers/storage_cubit.dart';
 /// The blue HQ, a unit its team owns (decision 265): the storage place of
 /// its sections (HQ-03).
 const _hq = UnitView(
+  sectionId: null,
   unitId: 'hq-blue',
   unitType: 'hq',
   team: 'blue',
@@ -77,7 +78,11 @@ UnitView _red(double metres) => UnitView(
 
 BattleSnapshot _snapshot(
   List<UnitView> units, {
-  SectionPrivate section = const SectionPrivate(money: 0, xp: 0),
+  SectionPrivate section = const SectionPrivate(
+    storagePlaceId: 'hq-blue',
+    money: 0,
+    xp: 0,
+  ),
   Map<String, Duration> recalls = const {},
   List<UnitView> hqs = const [_hq],
 }) => BattleSnapshot(
@@ -241,6 +246,7 @@ void main() {
           snapshot: _snapshot(
             [_stored('s-1')],
             section: const SectionPrivate(
+              storagePlaceId: 'hq-blue',
               money: 0,
               xp: 0,
               lockedUntil: Duration(hours: 24, minutes: 30),
@@ -272,6 +278,7 @@ void main() {
           snapshot: _snapshot(
             [_stored('s-1')],
             section: const SectionPrivate(
+              storagePlaceId: 'hq-blue',
               money: 0,
               xp: 0,
               lockedUntil: Duration(hours: 3),
@@ -436,6 +443,7 @@ void main() {
           snapshot: _snapshot(
             [_stored('s-1')],
             section: const SectionPrivate(
+              storagePlaceId: 'hq-blue',
               money: 0,
               xp: 0,
               prisoners: [
@@ -471,6 +479,7 @@ void main() {
           snapshot: _snapshot(
             [_stored('s-1')],
             section: const SectionPrivate(
+              storagePlaceId: 'hq-blue',
               money: 0,
               xp: 0,
               prisoners: [JoinedUnit(unitId: 'r-8', unitType: 'sniper')],
@@ -507,6 +516,7 @@ void main() {
           snapshot: _snapshot(
             [_stored('s-1'), _red(5)],
             section: const SectionPrivate(
+              storagePlaceId: 'hq-blue',
               money: 0,
               xp: 0,
               lockedUntil: Duration(hours: 5),
@@ -726,6 +736,7 @@ void main() {
           _snapshot(
             [_stored('s-1')],
             section: const SectionPrivate(
+              storagePlaceId: 'hq-blue',
               money: 0,
               xp: 0,
               lockedUntil: Duration(hours: 24),

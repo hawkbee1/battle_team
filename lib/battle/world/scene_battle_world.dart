@@ -168,7 +168,19 @@ class SceneBattleWorld implements BattleWorld {
         if (unit.position case final position?)
           unit.unitId: _onGround(position),
     };
-    final spread = fanOut(placed);
+    // A building stands on its own spot, where the others deploy.
+    final spread = fanOut(
+      placed,
+      keep: {
+        for (final unit in units)
+          if (modelOf(
+            unit.team,
+            unit.unitType,
+            onFoot: bodies.isOnFoot(unit.unitType),
+          ) is BuildingModel)
+            unit.unitId,
+      },
+    );
     for (final unit in units) {
       final to = spread[unit.unitId];
       if (to == null) continue;
@@ -317,7 +329,7 @@ class SceneBattleWorld implements BattleWorld {
       final ring = Node(
         mesh: Mesh(
           // Just outside the target mark, which then shows inside it.
-          RingGeometry(innerRadius: _targetInnerM, outerRadius: 4.9),
+          RingGeometry(innerRadius: targetRing.innerM, outerRadius: 4.9),
           targetMaterial,
         ),
       );
@@ -462,8 +474,7 @@ class SceneBattleWorld implements BattleWorld {
     if (unit == null) return;
     mark.localTransform = _ringAt(
       _drawnAt(unit)..y += 0.35,
-      inner: _markInnerM,
-      reachM: unit.reachM + 0.5,
+      selectionRing.scaleFor(unit.reachM),
     );
   }
 
@@ -475,28 +486,13 @@ class SceneBattleWorld implements BattleWorld {
     final at = unit == null ? _onGround(target.position) : _drawnAt(unit);
     ring.localTransform = _ringAt(
       at..y += 0.4,
-      inner: _targetInnerM,
-      // Just outside the selection mark.
-      reachM: (unit?.reachM ?? 0) + 1.6,
+      targetRing.scaleFor(unit?.reachM ?? 0),
     );
   }
 
-  /// A ring whose inner radius is [inner] metres placed at [at], widened
-  /// to go round [reachM] metres: the hit volume of a unit bigger than the
-  /// ring (the HQ's 10 m square).
-  static Matrix4 _ringAt(
-    Vector3 at, {
-    required double inner,
-    required double reachM,
-  }) {
-    final scale = math.max(1, reachM / inner).toDouble();
-    return Matrix4.translation(at)..scaleByDouble(scale, 1, scale, 1);
-  }
-
-  /// The inner radius of the selection mark and of the target ring, in
-  /// metres.
-  static const _markInnerM = 3.3;
-  static const _targetInnerM = 4.4;
+  /// A ring placed at [at], widened [scale] times across.
+  static Matrix4 _ringAt(Vector3 at, double scale) =>
+      Matrix4.translation(at)..scaleByDouble(scale, 1, scale, 1);
 
   /// Fades each shot on screen with its age, and swells its hit mark.
   void _fadeShots() {
@@ -606,7 +602,7 @@ class SceneBattleWorld implements BattleWorld {
   /// A ring around a unit's disc, for the selected unit and for the target.
   static Node _mark(Vector4 color) => Node(
     mesh: Mesh(
-      RingGeometry(innerRadius: _markInnerM, outerRadius: 3.8),
+      RingGeometry(innerRadius: selectionRing.innerM, outerRadius: 3.8),
       UnlitMaterial()
         ..baseColorFactor = color
         ..doubleSided = true,

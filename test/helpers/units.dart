@@ -60,6 +60,7 @@ UnitView redUnit(
 /// The HQ of [team] at [x] and [y] metres: a unit its team owns, of no
 /// section (decision 265), as an enemy section sees it.
 UnitView hqUnit(String team, {double x = 200, double y = 100}) => UnitView(
+  sectionId: null,
   unitId: 'hq-$team',
   unitType: 'hq',
   team: team,

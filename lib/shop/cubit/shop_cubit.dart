@@ -66,11 +66,8 @@ class ShopCubit extends Cubit<ShopState> {
         units: snapshot.units,
         team: team,
         sectionId: snapshot.sectionId,
-        portal: () => storagePlaceOf(
-          snapshot.units.values,
-          snapshot.team,
-          _preCheck.units,
-        ),
+        portal: () =>
+            storagePlaceOf(snapshot.section?.storagePlaceId, snapshot.units),
         revision: state.revision + 1,
       ),
     );

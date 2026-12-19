@@ -1,7 +1,6 @@
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/widgets/aim_hint_label.dart';
-import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/l10n.dart';
 import '../../helpers/names.dart';
+import '../../helpers/pump_app.dart';
 
 class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit;
 
@@ -31,18 +31,14 @@ void main() {
       );
     });
 
-    Future<void> pump(WidgetTester tester, AimHint hint) => tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: MultiBlocProvider(
-            providers: [
-              BlocProvider<BattleCubit>.value(value: cubit),
-              BlocProvider<NamesCubit>.value(value: namesCubit()),
-            ],
-            child: AimHintLabel(hint: hint),
-          ),
+    Future<void> pump(WidgetTester tester, AimHint hint) => tester.pumpApp(
+      Scaffold(
+        body: MultiBlocProvider(
+          providers: [
+            BlocProvider<BattleCubit>.value(value: cubit),
+            BlocProvider<NamesCubit>.value(value: namesCubit()),
+          ],
+          child: AimHintLabel(hint: hint),
         ),
       ),
     );

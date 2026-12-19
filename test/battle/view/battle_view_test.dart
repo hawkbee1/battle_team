@@ -1064,6 +1064,7 @@ void main() {
       /// The HQ of [team] at [at]; its own state when [told] (decision 264).
       UnitView hqAt(Position at, {String team = 'blue', bool told = true}) =>
           UnitView(
+            sectionId: null,
             unitId: 'hq-$team',
             unitType: 'hq',
             team: team,

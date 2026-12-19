@@ -100,6 +100,7 @@ void main() {
       /// The blue HQ, whose own state every section of its team is told:
       /// its sight range among it.
       UnitView hq({double x = 5}) => UnitView(
+        sectionId: null,
         unitId: 'hq-blue',
         unitType: 'hq',
         team: 'blue',

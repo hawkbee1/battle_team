@@ -211,6 +211,13 @@ void main() {
         expect(find.text(tester.l10n.unitTypeName('hq')), findsOneWidget);
         expect(find.text(tester.l10n.hqCardOtherManages), findsOneWidget);
         expect(find.text('HP 200 / 200'), findsOneWidget);
+        // Q-HQ-19: no section names it; its section's name stays.
+        expect(
+          find.byWidgetPredicate(
+            (widget) => widget is RenameButton && widget.unitId != null,
+          ),
+          findsNothing,
+        );
 
         await tester.tap(find.byTooltip(tester.l10n.unitsCentreOn('HQ')));
         expect(centred.single.x, 505);

@@ -146,6 +146,7 @@ class BattleState extends Equatable {
     this.pendingAction,
     this.arrivalNote,
     this.storedWeapons = const [],
+    this.storagePlaceId,
     this.viewMode = const TopDownMode(),
     this.notice,
     this.problem,
@@ -216,6 +217,10 @@ class BattleState extends Equatable {
   /// The section's spare weapons (decision 151).
   final List<String> storedWeapons;
 
+  /// The unit that is the section's storage place, as the host says: its
+  /// guild's camp, else its team's HQ (HQ-03, HQ-27).
+  final String? storagePlaceId;
+
   /// How the battle is seen.
   final ViewMode viewMode;
 
@@ -284,19 +289,19 @@ class BattleState extends Equatable {
   /// (decision 265), sent with no section.
   List<UnitView> get teamUnits => [
     for (final unit in units.values)
-      if (team != null && unit.team == team && unit.sectionId == null) unit,
+      if (team != null && unit.team == team && unit.isTeamOwned) unit,
   ];
 
   /// Whether the player selects [unit]: one of the section's, or one its
   /// team owns (HQ-09, decision 263).
   bool selects(UnitView unit) =>
       (sectionId != null && unit.sectionId == sectionId) ||
-      (team != null && unit.team == team && unit.sectionId == null);
+      (team != null && unit.team == team && unit.isTeamOwned);
 
   /// Whether the player orders [unit]: one of the section's, or one its team
   /// owns while the player manages the team's HQ (HQ-05, HQ-09).
   bool orders(UnitView unit) =>
-      selects(unit) && (unit.sectionId != null || managesHq);
+      selects(unit) && (!unit.isTeamOwned || managesHq);
 
   /// Whether [unit] can act on an order of the player now: one the player
   /// orders, alive and deployed on the field.
@@ -390,6 +395,7 @@ class BattleState extends Equatable {
     PendingAction? Function()? pendingAction,
     ArrivalNote? Function()? arrivalNote,
     List<String>? storedWeapons,
+    String? Function()? storagePlaceId,
     ViewMode? viewMode,
     OrderNotice? Function()? notice,
     String? problem,
@@ -422,6 +428,9 @@ class BattleState extends Equatable {
     pendingAction: pendingAction == null ? this.pendingAction : pendingAction(),
     arrivalNote: arrivalNote == null ? this.arrivalNote : arrivalNote(),
     storedWeapons: storedWeapons ?? this.storedWeapons,
+    storagePlaceId: storagePlaceId == null
+        ? this.storagePlaceId
+        : storagePlaceId(),
     viewMode: viewMode ?? this.viewMode,
     notice: notice == null ? this.notice : notice(),
     problem: problem ?? this.problem,
@@ -457,6 +466,7 @@ class BattleState extends Equatable {
     pendingAction,
     arrivalNote,
     storedWeapons,
+    storagePlaceId,
     viewMode,
     notice,
     problem,

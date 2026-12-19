@@ -25,7 +25,7 @@ class UnitBodies {
     },
     onFoot: {
       for (final MapEntry(:key, :value) in units.unitTypes.entries)
-        if (value.movementClass == footClass) key,
+        if (value.movement.movementClass == footClass) key,
     },
     reaches: {
       for (final MapEntry(:key, :value) in units.unitTypes.entries)

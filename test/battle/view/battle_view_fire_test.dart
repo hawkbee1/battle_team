@@ -86,6 +86,7 @@ final _withRedHq = SectionView(
   units: [
     ..._view.units,
     const UnitView(
+      sectionId: null,
       unitId: 'hq-red',
       unitType: 'hq',
       team: 'red',

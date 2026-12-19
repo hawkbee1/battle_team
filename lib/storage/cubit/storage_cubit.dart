@@ -61,11 +61,8 @@ class StorageCubit extends Cubit<StorageState> {
       state.copyWith(
         units: snapshot.units,
         sectionId: snapshot.sectionId,
-        portal: () => storagePlaceOf(
-          snapshot.units.values,
-          snapshot.team,
-          _preCheck.units,
-        ),
+        portal: () =>
+            storagePlaceOf(snapshot.section?.storagePlaceId, snapshot.units),
         section: () => section,
         lockedUntil: () => section?.lockedUntil,
         capacity: () => switch (section) {

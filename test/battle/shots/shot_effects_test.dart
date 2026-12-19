@@ -22,6 +22,7 @@ UnitView _unit(String id, Position at, {String section = 's-blue'}) => UnitView(
 
 /// The red HQ, a unit drawn as a building (decision 265).
 const _redHq = UnitView(
+  sectionId: null,
   unitId: 'hq-red',
   unitType: 'hq',
   team: 'red',

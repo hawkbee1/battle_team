@@ -77,7 +77,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
         ? l10n.activeUnitNone
         : unitLabel(l10n, names, unit);
     // A unit its team owns (the HQ) has its own card, and no name.
-    final teamOwned = unit != null && unit.sectionId == null;
+    final teamOwned = unit?.isTeamOwned ?? false;
     return widget.panel(
       Column(
         mainAxisSize: MainAxisSize.min,

@@ -68,7 +68,7 @@ abstract final class ActionBar {
         unit.weapon != null || (type?.weapons.allowed.isNotEmpty ?? false);
     // A weapon fires at a unit, or, when it is indirect, pounds a place.
     final pounds = weapon?.indirectFire ?? false;
-    final teamOwned = unit.sectionId == null;
+    final teamOwned = unit.isTeamOwned;
     return [
       const ActionSlot(UnitAction.move),
       if (armed)

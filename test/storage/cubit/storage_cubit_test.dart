@@ -16,6 +16,7 @@ import '../../helpers/storage_cubit.dart';
 /// The blue HQ, a unit its team owns (decision 265): the storage place of
 /// its sections (HQ-03).
 const _hq = UnitView(
+  sectionId: null,
   unitId: 'hq-blue',
   unitType: 'hq',
   team: 'blue',
@@ -69,7 +70,11 @@ const _tiredCommander = UnitView(
 
 BattleSnapshot _snapshot(
   List<UnitView> units, {
-  SectionPrivate section = const SectionPrivate(money: 0, xp: 0),
+  SectionPrivate section = const SectionPrivate(
+    storagePlaceId: 'hq-blue',
+    money: 0,
+    xp: 0,
+  ),
   Map<String, Duration> recalls = const {},
   List<UnitView> hqs = const [_hq],
 }) => BattleSnapshot(
@@ -108,7 +113,11 @@ void main() {
     /// The section sees [units] next to its HQ.
     void see(
       List<UnitView> units, {
-      SectionPrivate section = const SectionPrivate(money: 0, xp: 0),
+      SectionPrivate section = const SectionPrivate(
+        storagePlaceId: 'hq-blue',
+        money: 0,
+        xp: 0,
+      ),
       Map<String, Duration> recalls = const {},
       List<UnitView> hqs = const [_hq],
     }) => snapshots.add(
@@ -119,6 +128,7 @@ void main() {
       see(
         [storedSoldier],
         section: const SectionPrivate(
+          storagePlaceId: 'hq-blue',
           money: 0,
           xp: 0,
           lockedUntil: Duration(hours: 5),
@@ -170,6 +180,7 @@ void main() {
         [storedSoldier],
         hqs: const [
           UnitView(
+            sectionId: null,
             unitId: 'hq-red',
             unitType: 'hq',
             team: 'red',
@@ -285,6 +296,7 @@ void main() {
       see(
         [storedSoldier],
         section: const SectionPrivate(
+          storagePlaceId: 'hq-blue',
           money: 0,
           xp: 0,
           lockedUntil: Duration(hours: 25),
@@ -315,6 +327,7 @@ void main() {
       see(
         [storedSoldier],
         section: const SectionPrivate(
+          storagePlaceId: 'hq-blue',
           money: 0,
           xp: 0,
           lockedUntil: Duration(minutes: 30),

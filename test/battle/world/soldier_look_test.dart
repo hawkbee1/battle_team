@@ -54,7 +54,7 @@ void main() {
       );
       final weapons = {
         for (final type in units.unitTypes.values)
-          if (type.movementClass == 'foot') ...[
+          if (type.movement.movementClass == 'foot') ...[
             ?type.weapons.defaultWeapon,
             ...type.weapons.allowed,
           ],

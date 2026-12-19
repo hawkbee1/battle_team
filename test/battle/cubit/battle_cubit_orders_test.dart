@@ -34,6 +34,7 @@ SectionView _view({
     ...extra,
     // The team's HQ, its storage place (HQ-03).
     const UnitView(
+      sectionId: null,
       unitId: 'hq-blue',
       unitType: 'hq',
       team: 'blue',

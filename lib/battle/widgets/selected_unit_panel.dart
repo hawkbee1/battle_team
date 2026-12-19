@@ -75,9 +75,9 @@ class SelectedUnitPanel extends StatelessWidget {
               child: panel(card),
             ),
             const SizedBox(width: 8),
-            // The HQ's bar is its manager's only (HQ-09).
-            if (unit.sectionId != null || state.actionBar.isNotEmpty)
-              panel(bar),
+            // The bar is for a unit the player orders: the HQ's is its
+            // manager's only (HQ-09).
+            if (state.orders(unit)) panel(bar),
           ],
         ),
       ],

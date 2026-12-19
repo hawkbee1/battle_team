@@ -18,6 +18,7 @@ import '../../helpers/shop_cubit.dart';
 /// The blue HQ, a unit its team owns (decision 265): the storage place of
 /// its sections (HQ-03).
 const _hq = UnitView(
+  sectionId: null,
   unitId: 'hq-blue',
   unitType: 'hq',
   team: 'blue',
@@ -49,7 +50,12 @@ BattleSnapshot _snapshot(
     for (final unit in [...units, _hq]) unit.unitId: unit,
   },
   relics: const [],
-  section: SectionPrivate(money: money, xp: 0, lockedUntil: lockedUntil),
+  section: SectionPrivate(
+    storagePlaceId: 'hq-blue',
+    money: money,
+    xp: 0,
+    lockedUntil: lockedUntil,
+  ),
   roster: roster,
   team: 'blue',
   sectionId: 's-blue',

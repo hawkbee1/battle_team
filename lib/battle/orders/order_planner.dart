@@ -220,7 +220,7 @@ final class OrderPlanner {
   /// the HQ (decision 139).
   String? _neverRepaired(UnitView target) =>
       preCheck.units.unitTypes[target.unitType]?.life.healable == false
-      ? PreCheckRefusal.targetIsHq.code
+      ? PreCheckRefusal.targetNotHealable.code
       : null;
 
   static String? _code(PreChecked checked) => switch (checked) {

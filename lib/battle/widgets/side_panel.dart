@@ -225,10 +225,9 @@ class _UnitsTab extends StatelessWidget {
 }
 
 /// A unit the player's team owns, its HQ (decision 265): its hit points and
-/// AP. A tap on it selects
-/// it like a unit (HQ-09, decision 263): its card and, for its manager, its
-/// actions show where a unit's do; a button centres the view on it, and
-/// selects it too.
+/// AP. A tap on it selects it like a unit (HQ-09, decision 263): its card
+/// and, for its manager, its actions show where a unit's do; a button
+/// centres the view on it, and selects it too.
 class _HqRow extends StatelessWidget {
   const new({
     required this.hq,

@@ -45,5 +45,15 @@ void main() {
         equals('${drawnUnitName('u-2')} (Soldier)'),
       );
     });
+
+    test('Q-HQ-19 a unit no section owns, the HQ, is its type alone', () {
+      expect(unitLabel(l10n, names, hqUnit('blue')), equals('HQ'));
+    });
+
+    test('Q-HQ-19 is its type alone in French', () async {
+      final fr = await AppLocalizations.delegate.load(const Locale('fr'));
+
+      expect(unitLabel(fr, names, hqUnit('red')), equals('QG'));
+    });
   });
 }

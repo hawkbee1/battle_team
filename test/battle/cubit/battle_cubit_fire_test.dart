@@ -193,6 +193,7 @@ void main() {
       /// The red HQ, a unit (decision 265), 140 m south of the rifleman:
       /// within the rifle's reach.
       const redHq = UnitView(
+        sectionId: null,
         unitId: 'hq-red',
         unitType: 'hq',
         team: 'red',

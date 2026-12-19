@@ -130,6 +130,7 @@ class BattleCubit extends Cubit<BattleState> {
       units: snapshot.units,
       relics: snapshot.relics,
       storedWeapons: snapshot.section?.storedWeapons,
+      storagePlaceId: () => snapshot.section?.storagePlaceId,
       team: snapshot.team,
       sectionId: snapshot.sectionId,
       weather: snapshot.weather,
@@ -878,10 +879,9 @@ class BattleCubit extends Cubit<BattleState> {
         storage: _storageOf(from),
       );
 
-  /// The position of the section's storage place in [from], its team's HQ
-  /// (HQ-03).
+  /// The position of the section's storage place in [from] (HQ-03, HQ-27).
   Position? _storageOf(BattleState from) =>
-      storagePlaceOf(from.units.values, from.team, _preCheck.units);
+      storagePlaceOf(from.storagePlaceId, from.units);
 
   Position? get _storage => _storageOf(state);
 

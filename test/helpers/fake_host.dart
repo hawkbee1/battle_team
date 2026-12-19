@@ -104,6 +104,7 @@ const storedSoldier = UnitView(
 /// The blue team's HQ, a unit its team owns and no section does (decision
 /// 265): every section of the team is told its own state (decision 264).
 const blueHq = UnitView(
+  sectionId: null,
   unitId: 'hq-blue',
   unitType: 'hq',
   team: 'blue',
@@ -144,7 +145,7 @@ const storedCommander = UnitView(
 const blueView = SectionView(
   weather: 'clear',
   at: Duration(hours: 1),
-  section: SectionPrivate(money: 0, xp: 0),
+  section: SectionPrivate(storagePlaceId: 'hq-blue', money: 0, xp: 0),
   units: [blueCommander, redSoldier, blueHq],
   relics: [
     RelicView(relicId: 'relic-1', position: Position(20500, 30500, 3000)),
@@ -157,7 +158,12 @@ const blueView = SectionView(
 const armedView = SectionView(
   weather: 'clear',
   at: Duration(hours: 1),
-  section: SectionPrivate(money: 0, xp: 0, storedWeapons: ['machine_gun']),
+  section: SectionPrivate(
+    storagePlaceId: 'hq-blue',
+    money: 0,
+    xp: 0,
+    storedWeapons: ['machine_gun'],
+  ),
   units: [blueCommander, blueRifleman, blueGun, redSoldier, blueHq],
   relics: [],
   world: [],
