@@ -22,7 +22,9 @@ abstract interface class BattleWorld {
   /// Shows what the section sees, its team's HQ among the [units] (decision
   /// 265), with the [selected] unit and the [target] it would fire at
   /// marked. A unit that moved glides along its route to where it is by its
-  /// `movingUntil` (decision 236).
+  /// `movingUntil` (decision 236); one first shown during its move glides
+  /// from its `movingFrom`, as far along as the time since its
+  /// `movingSince`.
   void show({
     required Iterable<UnitView> units,
     required Iterable<RelicView> relics,

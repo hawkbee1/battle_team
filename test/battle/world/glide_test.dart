@@ -37,6 +37,24 @@ void main() {
       expect(glide.to, near(Vector3(30, 6, 10)));
     });
 
+    test('decision 236 a glide started before now, for a unit first seen '
+        'during its move, is as far along as the time gone', () {
+      // Set off 2 s before the clock's 0 for a 4 s move of 40 m east.
+      final glide = Glide(Vector3.zero())
+        ..retarget(
+          [Vector3.zero(), Vector3(20, 0, 0), Vector3(40, 0, 0)],
+          now: -2,
+          seconds: 4,
+        );
+
+      expect(glide.at(0), near(Vector3(20, 0, 0)));
+      expect(glide.isMovingAt(0), isTrue);
+      expect(glide.at(1), near(Vector3(30, 0, 0)));
+      expect(glide.at(2), near(Vector3(40, 0, 0)));
+      expect(glide.isMovingAt(2), isFalse);
+      expect(glide.to, near(Vector3(40, 0, 0)));
+    });
+
     test("the route's length is counted on the ground, not up a slope", () {
       final glide = Glide(Vector3.zero())
         ..retarget(

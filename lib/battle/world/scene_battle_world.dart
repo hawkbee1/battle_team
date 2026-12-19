@@ -187,7 +187,12 @@ class SceneBattleWorld implements BattleWorld {
       to.y = surface.heightAt(to.x, to.z);
       // Only units with a position are spread.
       final position = unit.position!;
-      final drawn = _units[unit.unitId] ??= _unit(unit, to, position);
+      final drawn = _units[unit.unitId] ??= _unit(
+        unit,
+        to,
+        position,
+        battleTime,
+      );
       if (drawn.glide.to != to) {
         final until = unit.movingUntil;
         final seconds = until != null && battleTime != null
@@ -219,10 +224,15 @@ class SceneBattleWorld implements BattleWorld {
     tick(0);
   }
 
-  /// A unit drawn for [unit], standing at [to], where the host has it at
-  /// [position]: an instance of its model, or, for a building (the HQ), the
-  /// building whole with its team's ring and flag.
-  _Unit _unit(UnitView unit, Vector3 to, Position position) {
+  /// A unit drawn for [unit], going to [to], where the host has it at
+  /// [position] at [battleTime]: an instance of its model, or, for a
+  /// building (the HQ), the building whole with its team's ring and flag.
+  _Unit _unit(
+    UnitView unit,
+    Vector3 to,
+    Position position,
+    Duration? battleTime,
+  ) {
     final model = modelOf(
       unit.team,
       unit.unitType,
@@ -234,7 +244,7 @@ class SceneBattleWorld implements BattleWorld {
       bodies.drawScaleOf(unit.unitType),
       unit.team,
       color,
-      Glide(to),
+      _glideOf(unit, to, battleTime),
       position,
       reachM: bodies.reachOf(unit.unitType) ?? 0,
       building: model is BuildingModel
@@ -242,6 +252,32 @@ class SceneBattleWorld implements BattleWorld {
           : null,
     );
   }
+
+  /// The glide of [unit] when it is first drawn, going to [to]: standing
+  /// there, or, seen first during its move (a section that signs in, a unit
+  /// that comes in sight), on its route from where its move started, as far
+  /// along as the time gone since at [battleTime], to arrive when the host
+  /// says (decision 236). A take-off or a landing starts where it stands.
+  Glide _glideOf(UnitView unit, Vector3 to, Duration? battleTime) {
+    final UnitView(:movingFrom, :movingSince, :movingUntil) = unit;
+    if (movingFrom == null ||
+        movingSince == null ||
+        movingUntil == null ||
+        battleTime == null ||
+        movingUntil <= battleTime ||
+        movingFrom == unit.position) {
+      return Glide(to);
+    }
+    final start = _onGround(movingFrom);
+    return Glide(start)..retarget(
+      _route(unit, movingFrom, start, to),
+      now: _clock - _secondsOf(battleTime - movingSince),
+      seconds: _secondsOf(movingUntil - movingSince),
+    );
+  }
+
+  static double _secondsOf(Duration duration) =>
+      duration.inMicroseconds / Duration.microsecondsPerSecond;
 
   @override
   void useCamera(BattleCamera camera) {
