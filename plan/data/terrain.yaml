@@ -24,7 +24,8 @@ slope:
 
 # Vision (decision 59)
 # effective_vision = vision_range * weather.vision_factor * terrain[observer].vision_factor
-#                    + height_bonus ; then hard line-of-sight blockers apply.
+#                    + height_bonus - an enemy target's camouflage_m (data/units.yaml, never below 0);
+#                    then forest concealment and hard line-of-sight blockers apply (MAP-51).
 vision:
   height_bonus_m_per_m: 2.0     # extra vision metres per metre the observer stands above the target
   height_bonus_max_m: 150
