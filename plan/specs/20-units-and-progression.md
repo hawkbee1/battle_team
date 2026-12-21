@@ -73,7 +73,7 @@ XP belongs to the unit and persists across the battles of a **war**. A section (
 - **UNIT-15** **Section XP sets the commander level.** The level sets the **section size cap** and the **storage capacity** (UNIT-39, UNIT-40).
 - **UNIT-16** Section XP **cannot be spent on stats**, not even the commander's.
 - **UNIT-17** Level table: `progression.commander_levels` in `data/units.yaml`; cap rule: `progression.section_size`.
-- **UNIT-47** **Unit level** (decision 268): every unit has a level (`level` in `data/units.yaml`), the HQ excepted. A section cannot buy a unit whose level is above its commander level (UNIT-15).
+- **UNIT-47** **Unit level** (decision 268): every unit has a level (`level` in `data/units.yaml`), the HQ excepted. A section never receives a unit whose level is above its commander level (UNIT-15): it cannot buy it, and the unit does not defect to it (COMBAT-38).
 - **UNIT-39** **Section size cap** (decision 127): the number of **active** units (on the field), the commander included. **5** at commander level 1, **+1 every 5 commander levels** (levels 1–5: 5, levels 6–10: 6, ...), up to **16** at level **60**, the maximum (decision 144).
 - **UNIT-40** A section owns at most **2 × cap** units (active + stored). Its **storage capacity is 2 × cap**, so all its units always fit in storage. The guild camp and the HQ do not count toward the cap and cannot be stored (decision 127).
 - **UNIT-41** A new section starts with its **commander** and its starting money (SOC-15); the player buys his first units with it (decision 128).

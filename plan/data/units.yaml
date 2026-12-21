@@ -38,8 +38,8 @@ common_stats: [hp, ap_max, ap_per_m, attack, defense, move_speed, vision_range, 
 #   role.heal, heal_ap, heal_range_m: HP one heal restores, its AP, and how far the healed unit may stand.
 #   camouflage_m: metres taken off the sight of an enemy that looks at it, after weather, terrain and
 #     height, never below 0 (MAP-51, decision 267); absent: 0. Never evolves. Placeholder values (Q-UNIT-35).
-#   level: the unit's level, 1 or more (UNIT-47, decision 268); the HQ has none. A section buys no unit whose
-#     level is above its commander level. Placeholder values (Q-UNIT-36).
+#   level: the unit's level, 1 or more (UNIT-47, decision 268); the HQ has none. A section receives no unit
+#     (bought or defecting) whose level is above its commander level. Placeholder values (Q-UNIT-36).
 
 units:
   commander:

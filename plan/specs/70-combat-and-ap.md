@@ -90,13 +90,13 @@ Each weapon has, besides damage, range and AP per shot:
 - **COMBAT-37** **Only a commander can take a prisoner or cause a defection**, and only when he **deals the final blow himself**. When any other unit brings the target to 0 HP, it simply dies. The target must be an **enemy**: friendly fire never takes a prisoner or causes a defection (decision 131). An enemy commander or a guild camp is never spared (decision 149).
 - **COMBAT-38** When a **commander** brings it to 0 HP, there are **odds of another outcome**:
   - the unit is **taken prisoner**;
-  - the unit **switches side**: if the attacking section has room under its cap (UNIT-39, UNIT-40), the unit **joins the attacker's section**. The owner loses the unit and the attacker gains it.
+  - the unit **switches side**: if the attacking section has room under its cap (UNIT-39, UNIT-40) and the level the unit needs (UNIT-47), the unit **joins the attacker's section**. The owner loses the unit and the attacker gains it.
 - **COMBAT-39** The odds depend on the unit's **morale** and its **AP**: **low morale and low AP raise the odds of surrender (prisoner) or defection**. A fresh, confident unit fights to death. (Decision 72)
 
   `p(spared) = k × ((100 − morale)/100 + (1 − AP/ap_max)) / 2`, with k = 0.6.
 
   Example: morale 20 and AP at 10 % → 0.6 × (0.8 + 0.9) / 2 = 51 %. Morale 50 and full AP → 15 %.
-  A spared unit **defects** or becomes a **prisoner**, 50/50. Defection needs room in the attacking section; without room it becomes a prisoner.
+  A spared unit **defects** or becomes a **prisoner**, 50/50. Defection needs room and the unit's level in the attacking section; without either it becomes a prisoner.
 - **COMBAT-40** A unit that **switches side keeps everything** (XP, evolution and its weapon). The attacker gains an evolved unit.
 - **COMBAT-41** A **defector is an ordinary unit** of its new section: it can be killed, captured, or defect again under the same rules. Statistics count a defection for the captor and a loss for the previous owner. (Decision 74)
 - **COMBAT-42** **No extra limit on defections** (snowball): limiting them to commanders is considered enough; to watch in playtests. (Decision 75)

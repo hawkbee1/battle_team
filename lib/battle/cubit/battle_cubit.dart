@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_rules/battle_rules.dart' show SectionLevel;
 import 'package:battle_team/battle/data/battle_repository.dart';
 import 'package:battle_team/battle/data/battle_snapshot.dart';
 import 'package:battle_team/battle/data/connection_status.dart';
@@ -131,6 +132,12 @@ class BattleCubit extends Cubit<BattleState> {
       relics: snapshot.relics,
       storedWeapons: snapshot.section?.storedWeapons,
       storagePlaceId: () => snapshot.section?.storagePlaceId,
+      sectionLevel: () => switch (snapshot.section) {
+        final section? => SectionLevel(
+          _preCheck.units.progression,
+        ).levelFor(section.xp),
+        null => null,
+      },
       team: snapshot.team,
       sectionId: snapshot.sectionId,
       weather: snapshot.weather,

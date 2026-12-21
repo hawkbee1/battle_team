@@ -21,7 +21,13 @@ import '../../helpers/real_cubit.dart';
 SectionView _view({List<UnitView> extra = const []}) => SectionView(
   weather: 'clear',
   at: armedView.at,
-  section: armedView.section,
+  // 1,500 section XP: level 3 (UNIT-15).
+  section: const SectionPrivate(
+    storagePlaceId: 'hq-blue',
+    money: 0,
+    xp: 1500,
+    storedWeapons: ['machine_gun'],
+  ),
   units: [
     blueCommander,
     ownUnit('u-1', x: 505, y: 60, xp: 12.5),
@@ -101,6 +107,7 @@ void main() {
 
         expect(find.text('saint_lo_1km - blue'), findsOneWidget);
         expect(find.textContaining('Toto - '), findsOneWidget);
+        expect(find.text('Section level 3'), findsOneWidget);
         expect(find.text('Guild: The Owls'), findsOneWidget);
         expect(find.text('${drawnUnitName('u-1')} (Soldier)'), findsOneWidget);
         expect(find.text('Position 505 m, 60 m'), findsOneWidget);

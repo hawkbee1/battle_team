@@ -162,6 +162,7 @@ class BattleState extends Equatable {
     this.magazine,
     this.camouflage,
     this.level,
+    this.sectionLevel,
     this.pots = const {},
     this.hint,
     this.placeOptions = const [],
@@ -283,6 +284,10 @@ class BattleState extends Equatable {
   /// null without a selection, for the HQ, or for a type the bundled data
   /// does not have.
   final int? level;
+
+  /// The section's level, its commander level from its XP (UNIT-15); null
+  /// before the host sent the section.
+  final int? sectionLevel;
 
   /// The capture pots of the section's team, by relic ID: only the pots the
   /// host sent, which are the team's own (Q-REL-17).
@@ -431,6 +436,7 @@ class BattleState extends Equatable {
     int? Function()? magazine,
     double? Function()? camouflage,
     int? Function()? level,
+    int? Function()? sectionLevel,
     Map<String, RelicPot>? pots,
     AimHint? Function()? hint,
     List<PlaceOption>? placeOptions,
@@ -470,6 +476,7 @@ class BattleState extends Equatable {
     magazine: magazine == null ? this.magazine : magazine(),
     camouflage: camouflage == null ? this.camouflage : camouflage(),
     level: level == null ? this.level : level(),
+    sectionLevel: sectionLevel == null ? this.sectionLevel : sectionLevel(),
     pots: pots ?? this.pots,
     hint: hint == null ? this.hint : hint(),
     placeOptions: placeOptions ?? this.placeOptions,
@@ -510,6 +517,7 @@ class BattleState extends Equatable {
     magazine,
     camouflage,
     level,
+    sectionLevel,
     pots,
     hint,
     placeOptions,

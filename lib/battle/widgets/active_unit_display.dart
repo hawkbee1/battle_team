@@ -11,12 +11,13 @@ import 'package:material_ui/material_ui.dart';
 /// {@template active_unit_display}
 /// What a phone shows of the player and of the selected unit, in the top left
 /// corner, and can fold: the battle and the team, the player and the section,
-/// the guild when the player has one, then the selected unit by its name
-/// and type (decisions 260, 261, each with a rename button) with its place
-/// on the map (or whether it is stored, carried or a prisoner), its HP, its
-/// AP, its morale, its level (UNIT-47) and the XP it has earned, or the
-/// team's HQ when it is the selection (`HqCard`, HQ-09, decision 263).
-/// Folded, it keeps the first line and the unit's type.
+/// the section's level (UNIT-15), the guild when the player has one, then
+/// the selected unit by its name and type (decisions 260, 261, each with a
+/// rename button) with its place on the map (or whether it is stored,
+/// carried or a prisoner), its HP, its AP, its morale, its level (UNIT-47)
+/// and the XP it has earned, or the team's HQ when it is the selection
+/// (`HqCard`, HQ-09, decision 263). Folded, it keeps the first line and the
+/// unit's type.
 ///
 /// Holds no rule: it shows what the section's view says, and only of the
 /// section's own unit (decision 237). [panel] puts a child in the view's panel
@@ -127,6 +128,8 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
                   ),
                 ],
               ),
+            if (state.sectionLevel case final level?)
+              Text(l10n.activeUnitSectionLevel(level)),
             if (guild != null) Text(l10n.activeUnitGuild(guild)),
             const SizedBox(height: 6),
             Row(
