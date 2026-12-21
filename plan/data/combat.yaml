@@ -2,7 +2,7 @@
 # damage = weapon.base_damage * multipliers[weapon_type][target.armor_type]
 #          * weapon.airborne_factor   (only when the target is flying)
 # Unit `attack` and `defense` do NOT change damage: they change the chance to hit (see hit_chance).
-version: 15
+version: 16
 
 armor_types: [infantry, light_vehicle, heavy_vehicle, structure, hq, relic]
 # Every unit declares one armor_type (data/units.yaml).
@@ -35,8 +35,8 @@ weapon_types:
   rifle:
     {
       base_damage: 12,
-      range_m: 400,
-      ap_per_shot: 2,
+      range_m: 30,            # decision 266, Q-CBT-45: placeholder
+      ap_per_shot: 5,         # decision 266: a basic shot costs 5 AP
       base_accuracy: 0.70,
       rate_of_fire_rpm: 40,
       magazine_capacity: 10,

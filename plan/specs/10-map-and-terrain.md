@@ -67,16 +67,17 @@ Rules:
 - **MAP-30** **A unit fires only at what it sees itself** (decision 59). Shared vision is for awareness, not for aiming.
 
 ### Effective vision (decision 59)
-Vision is reduced by weather and terrain and extended by height:
+Vision is reduced by weather and terrain, extended by height, and reduced by the target's camouflage:
 
-`effective vision = (vision_range + observe bonus) × weather factor × terrain factor + height bonus`
+`effective vision = max(0, (vision_range + observe bonus) × weather factor × terrain factor + height bonus − target camouflage)`
 
-The observe bonus is a scout's while it observes (UNIT-34, decision 184), 0 otherwise.
+The observe bonus is a scout's while it observes (UNIT-34, decision 184), 0 otherwise. The target camouflage is the camouflage of an enemy unit looked at (MAP-51), 0 for a friend and for the ground.
 
 - **MAP-31** **Weather factor**: weather is a state of the battle (clear, rain, fog, snow) that **changes randomly, per map**. Each state has a vision factor. **There is no day/night: it is always day.** (Decision 90)
 - **MAP-32** **Terrain factor**: the terrain where the observer stands (for example a forest lowers it).
 - **MAP-33** **Height bonus**: an observer standing higher than the target sees farther, up to a cap.
 - **MAP-34** Then forest concealment applies, and hard blockers (mountains, buildings) still block.
+- **MAP-51** **Camouflage** (decision 267): every unit type has a camouflage in metres (`camouflage_m` in `data/units.yaml`, 0 when absent). It comes off the effective vision of an **enemy** observer once weather, terrain and height are counted, never below 0, before forest concealment (MAP-27, MAP-34): a camouflaged unit stays hidden even close. A unit is never hidden from its own team, and the ground it stands on is seen as before (decision 246). Moving, firing and observing do not change it, and it does not evolve. Since a unit fires only at what it sees (MAP-30), camouflage also keeps it from being fired at.
 - **MAP-35** Values in `data/terrain.yaml` (`vision`, `weather`, `vision_factor` per terrain).
 
 ## 6. Terrain types
