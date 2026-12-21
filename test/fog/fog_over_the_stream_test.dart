@@ -142,12 +142,22 @@ void main() {
         'seen, and an enemy that leaves sight light nothing and leave no '
         'mark', () async {
       const own = blueCommander;
+      // A red soldier 145 m from the commander: past its sight.
+      const farEnemy = UnitView(
+        unitId: 'r-1',
+        unitType: 'soldier',
+        sectionId: 's-red',
+        team: 'red',
+        hp: 100,
+        maxHp: 100,
+        position: Position(50500, 20000, 3000),
+      );
       final host = FakeHost(
         view: SectionView(
           weather: 'clear',
           at: blueView.at,
           section: blueView.section,
-          units: const [own, redSoldier],
+          units: const [own, farEnemy],
           relics: blueView.relics,
           world: blueView.world,
         ),
@@ -200,7 +210,7 @@ void main() {
       expect(states, hasLength(1));
       expect(battle.state.units.containsKey('r-1'), isFalse);
       final model = fog.state.model;
-      final enemy = redSoldier.position!;
+      final enemy = farEnemy.position!;
       expect(
         model.levelAt(enemy.x, enemy.y),
         FogLevel.never,

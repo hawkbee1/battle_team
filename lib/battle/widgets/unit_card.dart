@@ -13,7 +13,8 @@ import 'package:material_ui/material_ui.dart';
 /// {@template unit_card}
 /// The short card of the selected own unit (M7 Issue 17): its name, which
 /// the player renames there (decision 260), its type, its hit
-/// points and its AP as bars, its weapon with its rounds (`WeaponPanel`), the
+/// points and its AP as bars, its sight with its camouflage beside it
+/// (MAP-51, decision 267), its weapon with its rounds (`WeaponPanel`), the
 /// orders of it that wait for its weapon and until when (`UnitPrivate.waiting`,
 /// Q-CBT-41: no order waits for AP, decision 245), and the host's answer to its
 /// last order. Holds no rule: it shows what the section's view and the host
@@ -79,6 +80,8 @@ class UnitCard extends StatelessWidget {
           value: ap == null || max == null || max <= 0 ? 0 : ap / max,
           color: const Color(0xFF82AEE8),
         ),
+        if (unit.private case final private?)
+          _Sight(sightM: private.sightRangeM, camouflageM: state.camouflage),
         WeaponPanel(unit: unit),
         _Waiting(unit: unit),
         for (final line in answers) Text(line),
@@ -86,6 +89,41 @@ class UnitCard extends StatelessWidget {
     );
   }
 }
+
+/// The unit's sight and, when it has some, its camouflage, in metres: one
+/// line, read whole by a screen reader.
+class _Sight extends StatelessWidget {
+  const new({required this.sightM, required this.camouflageM});
+
+  final double sightM;
+
+  final double? camouflageM;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final sight = _metres(sightM);
+    final camouflage = switch (camouflageM) {
+      final metres? when metres > 0 => _metres(metres),
+      _ => null,
+    };
+    return Semantics(
+      label: camouflage == null
+          ? l10n.unitCardSightLabel(sight)
+          : l10n.unitCardSightCamouflageLabel(sight, camouflage),
+      excludeSemantics: true,
+      child: Text(
+        camouflage == null
+            ? l10n.unitCardSight(sight)
+            : l10n.unitCardSightCamouflage(sight, camouflage),
+      ),
+    );
+  }
+}
+
+/// [metres] with one decimal, or none when whole.
+String _metres(double metres) =>
+    metres.toStringAsFixed(metres % 1 == 0 ? 0 : 1);
 
 /// The orders of the unit that wait for its weapon, each with when it runs.
 class _Waiting extends StatelessWidget {

@@ -190,14 +190,14 @@ void main() {
     });
 
     group('an HQ', () {
-      /// The red HQ, a unit (decision 265), 140 m south of the rifleman:
-      /// within the rifle's reach.
+      /// The red HQ, a unit (decision 265), 25 m east of the rifleman:
+      /// within the rifle's 30 m (decision 266).
       const redHq = UnitView(
         sectionId: null,
         unitId: 'hq-red',
         unitType: 'hq',
         team: 'red',
-        position: Position(50500, 20000, 3000),
+        position: Position(53000, 6000, 3000),
         hp: 200,
         maxHp: 200,
       );
@@ -353,7 +353,7 @@ void main() {
         );
         await cubit.chooseAction(UnitAction.fire);
 
-        // 2 AP a shot, 0.5 held.
+        // 5 AP a shot, 0.5 held.
         expect(fire.refusal, 'not_enough_ap');
         expect(cubit.state.aiming, isNull);
         expect(cubit.state.notice?.refusal, 'not_enough_ap');

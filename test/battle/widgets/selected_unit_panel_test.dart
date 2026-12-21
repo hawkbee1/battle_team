@@ -22,7 +22,7 @@ import '../../helpers/move_previewer.dart';
 import '../../helpers/real_cubit.dart';
 
 /// The blue section with a rifleman 5 m from its HQ, a mortar, a scout, a
-/// medic, an engineer, a radio and an enemy 135 m off, and a relic.
+/// medic, an engineer, a radio and an enemy 29.5 m off, and a relic.
 SectionView _view({
   double ap = 30,
   List<WaitingOrder> waiting = const [],
@@ -140,6 +140,43 @@ void main() {
       expect(find.text('Rifle · Rounds 10/10'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
       expect(find.text('Orders waiting'), findsNothing);
+    });
+
+    group('MAP-51 decision 267 the sight and the camouflage', () {
+      testWidgets('the card of an own soldier shows its 10 m of camouflage '
+          'beside its sight, read whole by a screen reader', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pump(tester);
+
+        expect(find.text('Sight 60 m · camouflage 10 m'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('Sight 60 metres, camouflage 10 metres'),
+          findsOneWidget,
+        );
+        handle.dispose();
+      });
+
+      testWidgets("a tank's card shows its sight and no camouflage", (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await pump(
+          tester,
+          view: _view(extra: [ownUnit('t-1', type: 'tank', x: 505, y: 70)]),
+          select: 't-1',
+        );
+
+        expect(find.text('Sight 60 m'), findsOneWidget);
+        expect(find.textContaining('camouflage'), findsNothing);
+        expect(find.bySemanticsLabel('Sight 60 metres'), findsOneWidget);
+        handle.dispose();
+      });
+
+      testWidgets('in French', (tester) async {
+        await pump(tester, locale: const Locale('fr'));
+
+        expect(find.text('Vue 60 m · camouflage 10 m'), findsOneWidget);
+      });
     });
 
     testWidgets('Q-CBT-41 an order waiting for its weapon shows, and until '

@@ -28,7 +28,10 @@ const blueCommander = UnitView(
   ),
 );
 
-/// A red soldier the blue section sees.
+/// A red soldier the blue section sees, 29.5 m south-west of
+/// [blueRifleman]: within the rifle's 30 m (decision 266), and just outside
+/// the 30 m around a relic 1 m north-east of the rifleman and the 20 m
+/// around the blue HQ that block a capture and a deployment.
 const redSoldier = UnitView(
   unitId: 'r-1',
   unitType: 'soldier',
@@ -36,11 +39,11 @@ const redSoldier = UnitView(
   team: 'red',
   hp: 100,
   maxHp: 100,
-  position: Position(50500, 20000, 3000),
+  position: Position(48414, 3914, 3000),
 );
 
 /// A blue rifleman 5 m from the HQ, with 30 AP at 1 AP an hour and a loaded
-/// rifle: it fires at [redSoldier], 135 m away, and may swap its weapon.
+/// rifle: it fires at [redSoldier], 29.5 m away, and may swap its weapon.
 const blueRifleman = UnitView(
   unitId: 'u-1',
   unitType: 'soldier',

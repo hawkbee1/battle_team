@@ -990,6 +990,48 @@
       }
     }
   },
+  "unitCardSight": "Sight {sight} m",
+  "@unitCardSight": {
+    "description": "The sight of the selected unit, in metres, in its card",
+    "placeholders": {
+      "sight": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCardSightCamouflage": "Sight {sight} m · camouflage {camouflage} m",
+  "@unitCardSightCamouflage": {
+    "description": "The sight and the camouflage of the selected unit, in metres, in its card (MAP-51)",
+    "placeholders": {
+      "sight": {
+        "type": "String"
+      },
+      "camouflage": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCardSightLabel": "Sight {sight} metres",
+  "@unitCardSightLabel": {
+    "description": "What a screen reader says of the selected unit's sight",
+    "placeholders": {
+      "sight": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCardSightCamouflageLabel": "Sight {sight} metres, camouflage {camouflage} metres",
+  "@unitCardSightCamouflageLabel": {
+    "description": "What a screen reader says of the selected unit's sight and camouflage",
+    "placeholders": {
+      "sight": {
+        "type": "String"
+      },
+      "camouflage": {
+        "type": "String"
+      }
+    }
+  },
   "unitCardWaiting": "Orders waiting",
   "@unitCardWaiting": {
     "description": "Title of the orders of the selected unit that wait for its weapon (Q-CBT-41)"

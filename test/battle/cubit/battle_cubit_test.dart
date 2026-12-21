@@ -89,6 +89,8 @@ void main() {
           sectionId: 's-blue',
           selectedId: 'c-1',
           revision: 1,
+          // The commander's camouflage, from the bundled data (MAP-51).
+          camouflage: 10,
         ),
       ],
       verify: (_) {

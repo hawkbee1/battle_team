@@ -280,7 +280,8 @@ class BattleCubit extends Cubit<BattleState> {
   Stream<List<SoundCue>> get sounds => _repository.sounds;
 
   /// Emits [state] with what it gives at the battle time now: the AP, the
-  /// action bar, the aim overlay, the weapon swaps and the capture pots;
+  /// action bar, the aim overlay, the weapon swaps, the selected unit's
+  /// camouflage and the capture pots;
   /// nothing when that is the state already.
   @override
   void emit(BattleState state) {
@@ -317,6 +318,10 @@ class BattleCubit extends Cubit<BattleState> {
                   : _swapCheck(state, unit, weapon),
         },
         magazine: () => _preCheck.weaponType(unit?.weapon)?.magazineCapacity,
+        camouflage: () => switch (unit) {
+          final unit? => _preCheck.units.unitTypes[unit.unitType]?.camouflageM,
+          null => null,
+        },
         pots: {
           for (final relic in state.relics)
             relic.relicId: ?RelicPot.of(

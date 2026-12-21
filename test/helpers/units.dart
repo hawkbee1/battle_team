@@ -38,11 +38,12 @@ UnitView ownUnit(
   ),
 );
 
-/// A red unit the blue section sees at [x] and [y] metres.
+/// A red unit the blue section sees at [x] and [y] metres: by default 20 m
+/// east of [ownUnit]'s, within the rifle's 30 m (decision 266).
 UnitView redUnit(
   String id, {
   String type = 'soldier',
-  double x = 200,
+  double x = 120,
   double y = 100,
   bool flying = false,
 }) => UnitView(
@@ -57,9 +58,10 @@ UnitView redUnit(
   weapon: 'rifle',
 );
 
-/// The HQ of [team] at [x] and [y] metres: a unit its team owns, of no
-/// section (decision 265), as an enemy section sees it.
-UnitView hqUnit(String team, {double x = 200, double y = 100}) => UnitView(
+/// The HQ of [team] at [x] and [y] metres, by default 20 m east of
+/// [ownUnit]'s: a unit its team owns, of no section (decision 265), as an
+/// enemy section sees it.
+UnitView hqUnit(String team, {double x = 120, double y = 100}) => UnitView(
   sectionId: null,
   unitId: 'hq-$team',
   unitType: 'hq',

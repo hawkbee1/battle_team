@@ -29,7 +29,8 @@ SectionView _view({
           ownUnit('e-1', type: 'engineer', x: 135, y: 105),
           ownUnit('g-1', type: 'mortar', weapon: 'mortar', rounds: 1),
           ownUnit('r-1', type: 'radio', weapon: null, x: 145, y: 105),
-          redUnit('x-1', x: 205, y: 105),
+          // 20 m from the rifleman: within the rifle's 30 m (decision 266).
+          redUnit('x-1', x: 105, y: 125),
         ]),
     ...extra,
     // The team's HQ, its storage place (HQ-03).
@@ -465,7 +466,7 @@ void main() {
         final hint = hintAt(cubit, const AimPoint(unitId: 'x-1'));
 
         expect(hint?.targetType, 'soldier');
-        expect(hint?.distanceM, 100);
+        expect(hint?.distanceM, 20);
         expect(hint?.costAp, isNotNull);
         expect(hint?.refusal, isNull);
         // Nothing is prepared by a hover.

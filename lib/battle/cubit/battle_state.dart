@@ -160,6 +160,7 @@ class BattleState extends Equatable {
     this.aimOverlay,
     this.swaps = const {},
     this.magazine,
+    this.camouflage,
     this.pots = const {},
     this.hint,
     this.placeOptions = const [],
@@ -269,6 +270,11 @@ class BattleState extends Equatable {
   /// The rounds a magazine of the selected unit's weapon holds; null without a
   /// selection or a weapon.
   final int? magazine;
+
+  /// The camouflage of the selected unit's type, in metres: what it takes off
+  /// an enemy's sight (`camouflage_m`, MAP-51, decision 267); null without a
+  /// selection or for a type the bundled data does not have.
+  final double? camouflage;
 
   /// The capture pots of the section's team, by relic ID: only the pots the
   /// host sent, which are the team's own (Q-REL-17).
@@ -409,6 +415,7 @@ class BattleState extends Equatable {
     AimOverlay? Function()? aimOverlay,
     Map<String, PreChecked>? swaps,
     int? Function()? magazine,
+    double? Function()? camouflage,
     Map<String, RelicPot>? pots,
     AimHint? Function()? hint,
     List<PlaceOption>? placeOptions,
@@ -444,6 +451,7 @@ class BattleState extends Equatable {
     aimOverlay: aimOverlay == null ? this.aimOverlay : aimOverlay(),
     swaps: swaps ?? this.swaps,
     magazine: magazine == null ? this.magazine : magazine(),
+    camouflage: camouflage == null ? this.camouflage : camouflage(),
     pots: pots ?? this.pots,
     hint: hint == null ? this.hint : hint(),
     placeOptions: placeOptions ?? this.placeOptions,
@@ -480,6 +488,7 @@ class BattleState extends Equatable {
     aimOverlay,
     swaps,
     magazine,
+    camouflage,
     pots,
     hint,
     placeOptions,

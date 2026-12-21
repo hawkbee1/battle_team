@@ -105,7 +105,7 @@ void main() {
 
       final near = optionsOf(
         shooter,
-        Position.metres(200, 100, 0),
+        Position.metres(120, 100, 0),
         unitAt: redUnit('r-1'),
         actions: [UnitAction.fire],
       );

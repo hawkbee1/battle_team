@@ -217,7 +217,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Distance 20 m'), findsOneWidget);
-      expect(find.textContaining('Cost 2 AP (30 now)'), findsOneWidget);
+      expect(find.textContaining('Cost 5 AP (30 now)'), findsOneWidget);
       expect(host.orders, isEmpty);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));

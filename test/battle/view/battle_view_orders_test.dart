@@ -331,7 +331,7 @@ void main() {
         await tester.pump();
         expect(
           find.text(
-            '${drawnUnitName('r-near')} (Soldier) · Distance 20 m · 2 AP',
+            '${drawnUnitName('r-near')} (Soldier) · Distance 20 m · 5 AP',
           ),
           findsOneWidget,
         );

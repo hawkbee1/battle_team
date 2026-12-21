@@ -16,7 +16,7 @@ void main() {
         final check = await loadOrderPreCheck(rootBundle);
 
         // The plan's own files, not copies of their numbers (decision 3).
-        expect(check.weaponType('rifle')?.rangeM, 400);
+        expect(check.weaponType('rifle')?.rangeM, 30);
         expect(check.units.unitTypes, contains('soldier'));
         expect(check.storeRadiusM, 10);
         expect(check.storage.recallS, 21600);

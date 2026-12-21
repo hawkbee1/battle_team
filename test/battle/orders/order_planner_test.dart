@@ -41,7 +41,7 @@ void main() {
 
       expect(pending!.order, const Fire(unitId: 'u-1', targetId: 'r-1'));
       expect(pending.targetId, 'r-1');
-      expect(pending.distanceM, 100);
+      expect(pending.distanceM, 20);
       expect(pending.costAp, preCheck.weaponType('rifle')!.apPerShot);
       expect(pending.isAllowed, isTrue);
     });
@@ -56,7 +56,7 @@ void main() {
 
       expect(pending!.order, const Fire(unitId: 'u-1', targetId: 'hq-red'));
       expect(pending.targetId, 'hq-red');
-      expect(pending.place, Position.metres(200, 100, 0));
+      expect(pending.place, Position.metres(120, 100, 0));
       expect(pending.costAp, preCheck.weaponType('rifle')!.apPerShot);
       expect(pending.isAllowed, isTrue);
     });
