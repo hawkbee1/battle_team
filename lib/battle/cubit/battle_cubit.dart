@@ -132,6 +132,7 @@ class BattleCubit extends Cubit<BattleState> {
       relics: snapshot.relics,
       storedWeapons: snapshot.section?.storedWeapons,
       storagePlaceId: () => snapshot.section?.storagePlaceId,
+      sharing: () => snapshot.roster?.sharing ?? state.sharing,
       sectionLevel: () => switch (snapshot.section) {
         final section? => SectionLevel(
           _preCheck.units.progression,
@@ -329,10 +330,7 @@ class BattleCubit extends Cubit<BattleState> {
           final unit? => _preCheck.units.unitTypes[unit.unitType]?.camouflageM,
           null => null,
         },
-        level: () => switch (unit) {
-          final unit? => _preCheck.units.unitTypes[unit.unitType]?.buyLevel,
-          null => null,
-        },
+        shareWith: () => _shareWith(state),
         pots: {
           for (final relic in state.relics)
             relic.relicId: ?RelicPot.of(
@@ -352,6 +350,26 @@ class BattleCubit extends Cubit<BattleState> {
     null => null,
   };
 
+  /// The selected teammate commander when the section's own commander
+  /// stands within reach of him on the field: the player may share with him
+  /// (decision 270).
+  String? _shareWith(BattleState from) {
+    final other = from.selected;
+    final sharing = from.sharing;
+    if (other == null ||
+        sharing == null ||
+        !from.isTeammate(other) ||
+        !_leads(other)) {
+      return null;
+    }
+    final own = from.sectionUnits.where(_leads).firstOrNull;
+    return _preCheck.withinReach(own, other, sharing) ? other.unitId : null;
+  }
+
+  /// Whether [unit]'s type leads its section: a commander (decision 250).
+  bool _leads(UnitView unit) =>
+      _preCheck.units.unitTypes[unit.unitType]?.life.leadsSection ?? false;
+
   /// What a store order for the field unit [unit] of [from] would do at
   /// [time]: stored at once next to the portal, or a recall from afar (HQ-31,
   /// HQ-32). Sending it is `StorageCubit`'s.
@@ -364,13 +382,16 @@ class BattleCubit extends Cubit<BattleState> {
         recalledUntil: from.recalls[unit.unitId],
       );
 
-  /// Selects [unitId] when it is one of the section's units or one its team
-  /// owns (the HQ, HQ-09, decision 263); anything else clears the
-  /// selection. Selecting another unit than the one the battle is seen from
-  /// goes back to the overview.
+  /// Selects [unitId] when it is one of the section's units, one its team
+  /// owns (the HQ, HQ-09, decision 263) or a teammate's, to see it
+  /// (decision 270); anything else clears the selection. Selecting another
+  /// unit than the one the battle is seen from goes back to the overview.
   void select(String? unitId) {
     final unit = state.units[unitId];
-    final selected = unit != null && state.selects(unit) ? unitId : null;
+    final selected =
+        unit != null && (state.selects(unit) || state.isTeammate(unit))
+        ? unitId
+        : null;
     final mode = state.viewMode;
     final leaves = mode is FirstPersonMode && mode.unitId != selected;
     if (leaves) _log.info('first person ended: the selection changed');

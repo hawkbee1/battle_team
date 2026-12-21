@@ -463,15 +463,21 @@ class _BattleViewState extends State<BattleView> {
     }
   }
 
-  /// A right-click or a long press: the actions the selected unit can do at
-  /// the place [at] (M7 Issue 17), at [global] on the screen. Taking one aims
-  /// it there, ready to confirm.
+  /// A right-click or a long press: on a teammate's unit, selects it to see
+  /// it (decision 270); elsewhere, the actions the selected unit can do at
+  /// the place [at] (M7 Issue 17), at [global] on the screen. Taking one
+  /// aims it there, ready to confirm.
   Future<void> _openMenu(Offset at, Offset global) async {
     final cubit = context.read<BattleCubit>();
-    final unit = cubit.state.selected;
-    final ground = _pick(at).ground;
-    if (unit == null || ground == null) return;
     final hit = _pick(at);
+    if (cubit.state.units[hit.unitId] case final pressed?
+        when cubit.state.isTeammate(pressed)) {
+      cubit.select(pressed.unitId);
+      return;
+    }
+    final unit = cubit.state.selected;
+    final ground = hit.ground;
+    if (unit == null || ground == null || !cubit.state.orders(unit)) return;
     // Fire aims at enemies only: a friend beside one must not hide it.
     final enemy = _pick(at, enemiesOnly: true);
     cubit.openPlaceMenu(

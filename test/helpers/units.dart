@@ -15,6 +15,7 @@ UnitView ownUnit(
   int rounds = 10,
   double ap = 30,
   double xp = 0,
+  int? level = 1,
   UnitPlace place = UnitPlace.deployed,
   String sectionId = 's-blue',
   List<WaitingOrder> waiting = const [],
@@ -27,6 +28,7 @@ UnitView ownUnit(
   maxHp: 100,
   position: place == UnitPlace.deployed ? Position.metres(x, y, 0) : null,
   weapon: weapon,
+  level: level,
   private: UnitPrivate(
     sightRangeM: 60,
     place: place,

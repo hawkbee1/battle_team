@@ -7,6 +7,9 @@ import 'package:battle_team/battle/orders/relic_pot.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/order_preview.dart';
 import 'package:battle_team/battle/widgets/selected_unit_panel.dart';
+import 'package:battle_team/battle/widgets/teammate_card.dart';
+import 'package:battle_team/battle/widgets/unit_action_bar.dart';
+import 'package:battle_team/battle/widgets/unit_card.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
@@ -140,6 +143,37 @@ void main() {
       expect(find.text('Rifle · Rounds 10/10'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
       expect(find.text('Orders waiting'), findsNothing);
+    });
+
+    testWidgets('UNIT-48 the card shows the level of an own unit', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      expect(find.text(tester.l10n.activeUnitLevel(1)), findsOneWidget);
+    });
+
+    testWidgets("decision 270 a teammate's unit has its own card and no "
+        'action bar', (tester) async {
+      const mate = UnitView(
+        unitId: 'm-1',
+        unitType: 'soldier',
+        sectionId: 's-green',
+        team: 'blue',
+        hp: 100,
+        maxHp: 100,
+        position: Position(50600, 6000, 3000),
+        level: 5,
+      );
+      await pump(
+        tester,
+        view: _view(extra: const [mate]),
+        select: 'm-1',
+      );
+
+      expect(find.byType(TeammateCard), findsOneWidget);
+      expect(find.byType(UnitCard), findsNothing);
+      expect(find.byType(UnitActionBar), findsNothing);
     });
 
     group('MAP-51 decision 267 the sight and the camouflage', () {

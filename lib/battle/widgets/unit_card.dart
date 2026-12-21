@@ -64,6 +64,7 @@ class UnitCard extends StatelessWidget {
           ],
         ),
         Text(l10n.unitTypeName(unit.unitType)),
+        if (unit.level case final level?) Text(l10n.activeUnitLevel(level)),
         UnitMeter(
           label: l10n.unitCardHp(
             unit.hp.toStringAsFixed(0),

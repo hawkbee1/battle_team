@@ -91,7 +91,6 @@ void main() {
           revision: 1,
           // The commander's camouflage, from the bundled data (MAP-51).
           camouflage: 10,
-          level: 1,
           battleId: 'b-1',
         ),
       ],

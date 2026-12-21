@@ -161,8 +161,9 @@ class BattleState extends Equatable {
     this.swaps = const {},
     this.magazine,
     this.camouflage,
-    this.level,
     this.sectionLevel,
+    this.sharing,
+    this.shareWith,
     this.pots = const {},
     this.hint,
     this.placeOptions = const [],
@@ -280,14 +281,17 @@ class BattleState extends Equatable {
   /// selection or for a type the bundled data does not have.
   final double? camouflage;
 
-  /// The selected unit's level (UNIT-47, decision 268): its type's buy level
-  /// (`buy_level`), as no rule raises it yet (Q-UNIT-36); null without a
-  /// selection, for the HQ, or for a type the bundled data does not have.
-  final int? level;
-
   /// The section's level, its commander level from its XP (UNIT-15); null
   /// before the host sent the section.
   final int? sectionLevel;
+
+  /// How commanders share, from the host's roster (decision 270); null
+  /// before the host sent it.
+  final RosterSharing? sharing;
+
+  /// The selected teammate commander the player's own commander may share
+  /// with now, within reach (decision 270); null otherwise.
+  final String? shareWith;
 
   /// The capture pots of the section's team, by relic ID: only the pots the
   /// host sent, which are the team's own (Q-REL-17).
@@ -322,6 +326,15 @@ class BattleState extends Equatable {
   bool selects(UnitView unit) =>
       (sectionId != null && unit.sectionId == sectionId) ||
       (team != null && unit.team == team && unit.isTeamOwned);
+
+  /// Whether [unit] is a teammate's: of another section of the player's
+  /// team. The player selects it to see it, and never orders it
+  /// (decision 270).
+  bool isTeammate(UnitView unit) =>
+      team != null &&
+      unit.team == team &&
+      unit.sectionId != null &&
+      unit.sectionId != sectionId;
 
   /// Whether the player orders [unit]: one of the section's, or one its team
   /// owns while the player manages the team's HQ (HQ-05, HQ-09).
@@ -435,8 +448,9 @@ class BattleState extends Equatable {
     Map<String, PreChecked>? swaps,
     int? Function()? magazine,
     double? Function()? camouflage,
-    int? Function()? level,
     int? Function()? sectionLevel,
+    RosterSharing? Function()? sharing,
+    String? Function()? shareWith,
     Map<String, RelicPot>? pots,
     AimHint? Function()? hint,
     List<PlaceOption>? placeOptions,
@@ -475,7 +489,8 @@ class BattleState extends Equatable {
     swaps: swaps ?? this.swaps,
     magazine: magazine == null ? this.magazine : magazine(),
     camouflage: camouflage == null ? this.camouflage : camouflage(),
-    level: level == null ? this.level : level(),
+    sharing: sharing == null ? this.sharing : sharing(),
+    shareWith: shareWith == null ? this.shareWith : shareWith(),
     sectionLevel: sectionLevel == null ? this.sectionLevel : sectionLevel(),
     pots: pots ?? this.pots,
     hint: hint == null ? this.hint : hint(),
@@ -516,8 +531,9 @@ class BattleState extends Equatable {
     swaps,
     magazine,
     camouflage,
-    level,
     sectionLevel,
+    sharing,
+    shareWith,
     pots,
     hint,
     placeOptions,

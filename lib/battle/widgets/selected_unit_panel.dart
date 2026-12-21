@@ -3,6 +3,7 @@ import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/widgets/hq_card.dart';
 import 'package:battle_team/battle/widgets/order_notice_text.dart';
 import 'package:battle_team/battle/widgets/pending_order.dart';
+import 'package:battle_team/battle/widgets/teammate_card.dart';
 import 'package:battle_team/battle/widgets/unit_action_bar.dart';
 import 'package:battle_team/battle/widgets/unit_card.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -50,6 +51,8 @@ class SelectedUnitPanel extends StatelessWidget {
     final showsPreview = state.hasPendingOrder;
     // A unit its team owns (the HQ) has a card of its own (decision 265).
     final card = switch (unit.sectionId) {
+      // A teammate's unit is seen, never ordered (decision 270).
+      _ when state.isTeammate(unit) => TeammateCard(unit: unit),
       final section? => UnitCard(unit: unit, sectionId: section),
       null => HqCard(unit: unit),
     };

@@ -1,6 +1,7 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/cubit/battle_cubit.dart';
 import 'package:battle_team/battle/widgets/hq_card.dart';
+import 'package:battle_team/battle/widgets/teammate_card.dart';
 import 'package:battle_team/battle/widgets/unit_meter.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -79,6 +80,8 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
         : unitLabel(l10n, names, unit);
     // A unit its team owns (the HQ) has its own card, and no name.
     final teamOwned = unit?.isTeamOwned ?? false;
+    // A teammate's unit is seen, never ordered nor renamed (decision 270).
+    final teammate = unit != null && state.isTeammate(unit);
     return widget.panel(
       Column(
         mainAxisSize: MainAxisSize.min,
@@ -140,7 +143,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                if (unit != null && !teamOwned && section != null)
+                if (unit != null && !teamOwned && !teammate && section != null)
                   RenameButton(
                     sectionId: section,
                     unitId: unit.unitId,
@@ -159,6 +162,8 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
             if (unit != null)
               if (teamOwned)
                 HqCard(unit: unit, titled: false)
+              else if (teammate)
+                TeammateCard(unit: unit, titled: false)
               else
                 ..._unit(l10n, state, unit),
           ],
@@ -206,7 +211,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
           value: morale / 100,
           color: const Color(0xFFE0B25A),
         ),
-      if (state.level case final level?) Text(l10n.activeUnitLevel(level)),
+      if (unit.level case final level?) Text(l10n.activeUnitLevel(level)),
       if (xp != null)
         Text(l10n.activeUnitXp(formatAp(double.parse(xp.toStringAsFixed(1))))),
     ];

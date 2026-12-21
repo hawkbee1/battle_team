@@ -7,6 +7,8 @@ import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/active_unit_display.dart';
 import 'package:battle_team/battle/widgets/phone_button.dart';
 import 'package:battle_team/battle/widgets/phone_order_status.dart';
+import 'package:battle_team/battle/widgets/teammate_card.dart';
+import 'package:battle_team/battle/widgets/unit_meter.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -54,8 +56,12 @@ void main() {
       bool started = true,
       BattleNames names = const BattleNames(),
       String? manager,
+      List<UnitView> extra = const [],
     }) async {
-      host = FakeHost(view: _view(), manager: manager);
+      host = FakeHost(
+        view: _view(extra: extra),
+        manager: manager,
+      );
       cubit = realCubit(host, previewer: testMovePreviewer());
       addTearDown(cubit.close);
       if (started) {
@@ -117,6 +123,27 @@ void main() {
         expect(find.text('Level 1'), findsOneWidget);
         expect(find.text('XP earned 12.5'), findsOneWidget);
         expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
+      });
+
+      testWidgets("decision 270 shows a teammate's unit with its level, and "
+          'neither its meters nor a rename button', (tester) async {
+        const mate = UnitView(
+          unitId: 'm-1',
+          unitType: 'soldier',
+          sectionId: 's-green',
+          team: 'blue',
+          hp: 100,
+          maxHp: 100,
+          position: Position(50600, 6000, 3000),
+          level: 5,
+        );
+        await pump(tester, display(), select: 'm-1', extra: const [mate]);
+
+        expect(find.byType(TeammateCard), findsOneWidget);
+        expect(find.text(tester.l10n.activeUnitLevel(5)), findsOneWidget);
+        expect(find.byType(UnitMeter), findsNothing);
+        // Only the player's own section has its rename button.
+        expect(find.byType(RenameButton), findsOneWidget);
       });
 
       testWidgets('has no guild line without a guild, and only the section '

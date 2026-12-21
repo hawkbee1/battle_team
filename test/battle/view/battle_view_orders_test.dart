@@ -134,6 +134,40 @@ void main() {
     // On the ground, clear of the side panel and of the card of the unit.
     const ground = Offset(100, 250);
 
+    testWidgets("decision 270 a right-click on a teammate's unit selects it, "
+        'with no menu and no order', (tester) async {
+      const mate = UnitView(
+        unitId: 'm-near',
+        unitType: 'soldier',
+        sectionId: 's-green',
+        team: 'blue',
+        hp: 100,
+        maxHp: 100,
+        position: Position(48500, 6000, 3000),
+        level: 2,
+      );
+      await play(
+        tester,
+        SectionView(
+          weather: 'clear',
+          at: armedView.at,
+          section: armedView.section,
+          units: const [blueCommander, blueRifleman, blueGun, mate],
+          relics: armedView.relics,
+          world: armedView.world,
+        ),
+      );
+      cubit.select('u-1');
+      await settle(tester);
+
+      await rightClick(tester, onScreen(tester, 'm-near'));
+
+      expect(cubit.state.selectedId, equals('m-near'));
+      expect(find.text(tester.l10n.placeMenuClose), findsNothing);
+      expect(find.text(tester.l10n.activeUnitLevel(2)), findsOneWidget);
+      expect(host.orders, isEmpty);
+    });
+
     testWidgets('M7.17 a right-click lists what the chosen unit can do at '
         'that place, with the cost of each', (tester) async {
       await play(tester);

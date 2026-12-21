@@ -26,6 +26,7 @@ import 'package:battle_team/fog/model/fog_tracker.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/loading/loading.dart';
 import 'package:battle_team/names/names.dart';
+import 'package:battle_team/share/cubit/share_cubit.dart';
 import 'package:battle_team/shop/cubit/shop_cubit.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -212,6 +213,12 @@ class _BattlePageState extends State<BattlePage> {
                 lazy: false,
                 create: (_) =>
                     ShopCubit(repository: repository, preCheck: data.preCheck)
+                      ..start(),
+              ),
+              BlocProvider(
+                lazy: false,
+                create: (_) =>
+                    ShareCubit(repository: repository, preCheck: data.preCheck)
                       ..start(),
               ),
               BlocProvider(

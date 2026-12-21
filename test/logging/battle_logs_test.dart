@@ -16,16 +16,16 @@ void main() {
     tearDown(() => log.cancel());
 
     test('decision 237 logs nothing the section does not see', () async {
-      // Section 2 in clear weather, and in fog: fog hides some of what the
-      // host showed it.
-      final clear = FakeHost.recorded('clear_s-2_host').view;
+      // Section 2 in fog: the units of section 1 it does not see.
+      final own = FakeHost.recorded('fog_s-1_host').view;
       final fog = FakeHost.recorded('fog_s-2_host').view;
       final seen = {for (final unit in fog.units) unit.unitId};
       final hidden = {
-        for (final unit in clear.units)
-          if (!seen.contains(unit.unitId)) unit.unitId,
+        for (final unit in own.units)
+          if (unit.sectionId == 's-1' && !seen.contains(unit.unitId))
+            unit.unitId,
       };
-      expect(hidden, isNotEmpty, reason: 'the recordings must differ');
+      expect(hidden, isNotEmpty, reason: 'section 2 must miss some');
 
       // No recording holds an unseen hit: a unit the section sees takes one
       // from a shooter it does not see (COMBAT-57).
