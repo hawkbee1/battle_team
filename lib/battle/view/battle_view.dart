@@ -123,7 +123,14 @@ class BattleView extends StatefulWidget {
 }
 
 class _BattleViewState extends State<BattleView> {
-  static const _compactWidth = 600.0;
+  /// Under this shorter side, a screen is a phone's, held either way
+  /// (Material's compact width): a phone turned sideways keeps the phone's
+  /// layout, which a tablet or a desktop window, wider both ways, does not
+  /// take.
+  static const _phoneShortestSide = 600.0;
+
+  /// The widest a phone's units sheet and actions sheet are.
+  static const _phoneSheetWidth = 420.0;
   static const _toolbarExtent = 56.0;
   static final _log = Logger('battle_team.BattleView');
 
@@ -679,6 +686,19 @@ class _BattleViewState extends State<BattleView> {
   Widget _compactOverlays(BuildContext context, String help) {
     final l10n = context.l10n;
     final size = MediaQuery.sizeOf(context);
+    // The units and actions sheets take the whole width of a phone held
+    // upright, and no more than the wide screen's side panel and a bit when
+    // it is held sideways, on the right: the active unit display keeps its
+    // corner.
+    final sheetWidth = math.min(_phoneSheetWidth, size.width - 24);
+    // What a sheet under the top row may take down to the action button:
+    // on a phone held sideways, less than its share of the screen.
+    final room = math.max<double>(
+      0,
+      size.height -
+          MediaQuery.paddingOf(context).vertical -
+          2 * (12 + PhoneButton.size + 8),
+    );
     final sheet = _sheet;
     final aim = switch (_firstPerson) {
       final inside? => () => directionOf(inside.forward),
@@ -735,7 +755,9 @@ class _BattleViewState extends State<BattleView> {
             right: 12,
             width: math.min(300, size.width - 24),
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: size.height * 0.6),
+              constraints: BoxConstraints(
+                maxHeight: math.min(size.height * 0.6, room),
+              ),
               child: PhoneMenu(
                 help: help,
                 credits: widget.map.spec.attribution,
@@ -749,17 +771,18 @@ class _BattleViewState extends State<BattleView> {
               ),
             ),
           ),
+        // Under the settings button it came from.
         if (sheet == _PhoneSheet.units)
           Positioned(
             top: 12 + PhoneButton.size + 8,
-            left: 12,
             right: 12,
-            child: _sidePanel(size.height * 0.5),
+            width: sheetWidth,
+            child: _sidePanel(math.min(size.height * 0.5, room)),
           ),
         Positioned(
-          left: 12,
           right: 12,
           bottom: 12,
+          width: sheetWidth,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -815,10 +838,10 @@ class _BattleViewState extends State<BattleView> {
 
   @override
   Widget build(BuildContext context) {
-    // A phone has two buttons in its corners, a desktop or a browser the
-    // toolbar along the right.
+    // A phone has two buttons in its corners, held either way; a tablet, a
+    // desktop or a browser has the toolbar along the right.
     final media = MediaQuery.of(context);
-    final compact = media.size.width < _compactWidth;
+    final compact = media.size.shortestSide < _phoneShortestSide;
     final keys = context.select<SettingsCubit, KeyBindings>(
       (settings) => settings.state.keys,
     );

@@ -50,8 +50,18 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  # Poppins Black, the loading screen's bar: bundled, so that the first
+  # screen has it from its first frame, offline too (its licence is the OFL
+  # of assets/licenses/poppins).
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Black.ttf
+          weight: 900
   assets:
     - assets/licenses/poppins/
+    # The loading screen's picture (assets/images/SOURCES.md).
+    - assets/images/loading_screen.jpg
     # The pictures of the buttons a phone's battle screen carries.
     - assets/icons/
     - assets/3d_models/

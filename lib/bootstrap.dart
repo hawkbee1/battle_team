@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:appwrite_api_client/appwrite_api_client.dart';
 import 'package:battle_team/gen/assets.gen.dart';
+import 'package:battle_team/loading/loading.dart';
 import 'package:battle_team/logging/logging.dart';
 import 'package:bloc/bloc.dart';
 import 'package:flutter/foundation.dart';
@@ -21,6 +22,7 @@ Future<void> bootstrap(
 }) async {
   // The Appwrite client reads the documents directory as soon as it is built.
   WidgetsFlutterBinding.ensureInitialized();
+  holdFirstFrameForLoadingPicture(WidgetsBinding.instance);
 
   configureLogging(release: kReleaseMode);
   FlutterError.onError = logFlutterError;

@@ -20,6 +20,18 @@
   "@battleTitle": {
     "description": "Title of the app"
   },
+  "loadingStarting": "Loading…",
+  "@loadingStarting": {
+    "description": "Shown on the loading screen while the app starts and reads the session of the last run"
+  },
+  "loadingBattle": "Loading the battle…",
+  "@loadingBattle": {
+    "description": "Shown on the loading screen while the map, the units and the 3D of a battle load"
+  },
+  "loadingTagline": "Join a team. Fight together. Win!",
+  "@loadingTagline": {
+    "description": "The game's motto, under the bar of the loading screen"
+  },
   "battleStatus": "{status, select, connecting{Finding the host…} playing{In battle} lost{Host lost, coming back…} stopped{Stopped} other{ }}",
   "@battleStatus": {
     "description": "Where the battle screen stands",

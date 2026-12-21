@@ -18,6 +18,9 @@
 
     <meta charset="UTF-8">
     <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+    <!-- The one Flutter puts in when it starts: the loading screen before it
+         has a phone's width too. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="description" content="Battle Team, a Flame game backed by the shared Hawkbee Appwrite project.">
 
     <!-- iOS meta tags & icons -->
@@ -32,22 +35,160 @@
     <title>Battle Team</title>
     <link rel="manifest" href="manifest.json">
 
+    <!-- The loading screen's picture and letters, the app's own assets. -->
+    <link rel="preload" href="assets/assets/images/loading_screen.jpg" as="image" fetchpriority="high">
+    <link rel="preload" href="assets/assets/fonts/Poppins-Black.ttf" as="font" type="font/ttf" crossorigin>
     <style type="text/css">
-      body {
+      @font-face {
+        font-family: 'Battle Team Black';
+        src: url('assets/assets/fonts/Poppins-Black.ttf') format('truetype');
+        font-weight: 900;
+        font-display: block;
+      }
+
+      html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #1C76D2;
+      }
+
+      /* The copy of the app's loading screen (lib/loading/), over the app
+         until it has drawn its own: see loading_screen.js. */
+      #loading-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+      }
+
+      /* LoadingPicture: on a tall screen, the picture's sky above it and its
+         ground below it (loading_screen.js sets where), into which its edges
+         fade. */
+      #loading-fill,
+      #loading-shade {
+        position: absolute;
+        inset: 0;
+      }
+
+      #loading-fill {
+        display: none;
+      }
+
+      .loading-tall #loading-fill {
+        display: block;
+      }
+
+      #loading-picture {
+        position: absolute;
+      }
+
+      .loading-tall #loading-picture {
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 2%, #000 90%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 2%, #000 90%, transparent 100%);
+      }
+
+      /* The shade under the bar's text. */
+      #loading-shade {
+        background: linear-gradient(to bottom, rgba(11, 26, 51, 0) 0, rgba(11, 26, 51, 0) 60%, rgba(11, 26, 51, 0.7) 100%);
+      }
+
+      .loading-column {
+        position: absolute;
+        inset: 0;
+        box-sizing: border-box;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+      }
+
+      .loading-bar-block {
+        width: 100%;
+        max-width: 640px;
+        text-align: center;
+      }
+
+      #loading-label {
+        margin-bottom: 10px;
+        /* Flutter's line: Poppins's ascent and descent, 1.4 em. */
+        font: 900 20px/1.4 'Battle Team Black', sans-serif;
+        color: #FFFFFF;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      }
+
+      .loading-bar-row {
         display: flex;
         align-items: center;
-        justify-content: center;
-        height: 100vh;
       }
-   </style>
+
+      .loading-bar-row::before,
+      .loading-bar-row::after {
+        content: '';
+        flex: 0 0 64px;
+      }
+
+      .loading-frame {
+        flex: 1;
+        padding: 3px;
+        background: #14213D;
+        border: 2px solid rgba(255, 255, 255, 0.8);
+        border-radius: 13px;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+      }
+
+      .loading-track {
+        position: relative;
+        height: 14px;
+        overflow: hidden;
+        border-radius: 8px;
+        background: #2C3E66;
+      }
+
+      /* Nothing tells how far the engine is: the bar sweeps, as the app's
+         does at its start. */
+      .loading-sweep {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 40%;
+        border-radius: 8px;
+        background: #F6C344;
+        animation: loading-sweep 1.8s ease-in-out infinite;
+      }
+
+      @keyframes loading-sweep {
+        from { left: -40%; }
+        to { left: 100%; }
+      }
+
+      #loading-motto {
+        margin-top: 10px;
+        font: 500 14px/1.4 sans-serif;
+        color: rgba(255, 255, 255, 0.9);
+        text-align: center;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      }
+    </style>
   </head>
   <body>
-    <div>
-      <div id="progress-bar" style="border: 1px solid blue; width: 250px; height: 50px;">
-          <div id="progress-indicator" style="background-color: blue; height: 100%; width: 0%;"></div>
+    <div id="loading-screen" role="progressbar" aria-busy="true" aria-labelledby="loading-label">
+      <div id="loading-fill"></div>
+      <img id="loading-picture" src="assets/assets/images/loading_screen.jpg" alt="Battle Team">
+      <div id="loading-shade"></div>
+      <div class="loading-column">
+        <div class="loading-bar-block">
+          <div id="loading-label">Loading…</div>
+          <div class="loading-bar-row">
+            <div class="loading-frame">
+              <div class="loading-track"><div class="loading-sweep"></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="loading-motto">Join a team. Fight together. Win!</div>
       </div>
-      <div id="progress-text" width="100%" style="padding-top: 0.5rem; text-align: center;">Initializing</div>
-      </div>
+    </div>
+    <script src="loading_screen.js"></script>
     <!-- SoLoud, the audio engine of the battle's sounds. -->
     <script src="assets/packages/flutter_soloud/web/init_soloud.js" defer></script>
     <script src="flutter_bootstrap.js" async></script>

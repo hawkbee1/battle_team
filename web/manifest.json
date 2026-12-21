@@ -3,10 +3,10 @@
     "short_name": "Battle Team",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#1C76D2",
+    "theme_color": "#1C76D2",
     "description": "A Very Good Project created by Very Good CLI.",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

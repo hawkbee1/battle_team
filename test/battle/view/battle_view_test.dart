@@ -14,7 +14,11 @@ import 'package:battle_team/battle/data/unit_bodies.dart';
 import 'package:battle_team/battle/orders/action_bar.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:battle_team/battle/widgets/active_unit_display.dart';
+import 'package:battle_team/battle/widgets/phone_menu.dart';
 import 'package:battle_team/battle/widgets/phone_order_status.dart';
+import 'package:battle_team/battle/widgets/side_panel.dart';
+import 'package:battle_team/battle/widgets/unit_action_bar.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/first_person_camera.dart';
@@ -639,6 +643,65 @@ void main() {
         expect(find.text('Units'), findsNothing);
         expect(find.textContaining('In battle'), findsNothing);
         expect(find.textContaining('Drag to pan'), findsNothing);
+      });
+
+      testWidgets('held sideways, keeps its buttons in the corners, and its '
+          'sheets no wider than 420, clear of the active unit display', (
+        tester,
+      ) async {
+        // A Pixel 6 turned sideways: wider than 600, but not a tablet.
+        tester.view.physicalSize = const Size(915, 412);
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = const FakeViewPadding(top: 24, left: 32);
+        addTearDown(tester.view.reset);
+        when(() => cubit.state).thenReturn(_fromAbove);
+        cubit.slots = _slots;
+        await pump(tester);
+
+        final settings = tester.getRect(find.byTooltip('Settings'));
+        final actions = tester.getRect(find.byTooltip('Actions'));
+        expect(settings.right, 915 - 12);
+        expect(actions.right, 915 - 12);
+        expect(actions.bottom, 412 - 12);
+        expect(find.byTooltip('Credits'), findsNothing);
+        expect(find.byTooltip('Unit view'), findsNothing);
+
+        await tester.tap(find.byTooltip('Actions'));
+        await tester.pump();
+        final display = tester.getRect(find.byType(ActiveUnitDisplay));
+        final bar = tester.getRect(find.byType(UnitActionBar));
+        expect(bar.left, greaterThanOrEqualTo(915 - 12 - 420));
+        expect(bar.left, greaterThan(display.right));
+        await tester.tap(find.byTooltip(tester.l10n.battleActionsClose));
+        await tester.pump();
+
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pump();
+        // The menu stops above the action button.
+        expect(
+          tester.getRect(find.byType(PhoneMenu)).bottom,
+          lessThanOrEqualTo(actions.top),
+        );
+        await tester.tap(find.text(tester.l10n.battleMenuUnits));
+        await tester.pump();
+
+        final sheet = tester.getRect(find.byType(SidePanel));
+        expect(sheet.right, lessThanOrEqualTo(915 - 12));
+        expect(sheet.width, lessThanOrEqualTo(420));
+        expect(sheet.left, greaterThan(display.right));
+        expect(sheet.bottom, lessThanOrEqualTo(actions.top));
+      });
+
+      testWidgets('a tablet held upright has the toolbar along the right', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(800, 1280);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pump(tester);
+
+        expect(find.byTooltip('Credits'), findsOneWidget);
+        expect(find.byTooltip('Actions'), findsNothing);
       });
 
       testWidgets('the active unit display shows the selected unit', (

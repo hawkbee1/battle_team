@@ -6,6 +6,7 @@ import 'package:battle_team/app/app.dart';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
+import 'package:battle_team/loading/loading.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/player_settings.dart';
@@ -77,7 +78,7 @@ void main() {
 
       await tester.pumpWidget(app());
       expect(find.byType(AppView), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LoadingScreen), findsOneWidget);
       expect(find.byType(SignInPage), findsNothing);
 
       session.complete(null);

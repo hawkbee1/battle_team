@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:appwrite_api_client/appwrite_api_client.dart';
 import 'package:battle_team/authentication/authentication.dart';
+import 'package:battle_team/loading/loading.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -47,7 +48,10 @@ void main() {
       ) async {
         await pumpGate(tester);
 
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(
+          find.widgetWithText(LoadingScreen, tester.l10n.loadingStarting),
+          findsOneWidget,
+        );
         expect(find.byType(SignInPage), findsNothing);
         expect(find.textContaining('signed in as'), findsNothing);
       });
@@ -150,7 +154,7 @@ void main() {
         when(apiClient.currentAccount).thenAnswer((_) async => _account);
         when(apiClient.signOut).thenAnswer((_) async {});
         await pumpGate(tester);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(LoadingScreen), findsOneWidget);
 
         unawaited(cubit.start());
         await tester.pump();

@@ -23,6 +23,8 @@ import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/fog/cubit/fog_cubit.dart';
 import 'package:battle_team/fog/data/ground_sight_loader.dart';
 import 'package:battle_team/fog/model/fog_tracker.dart';
+import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/loading/loading.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:battle_team/shop/cubit/shop_cubit.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
@@ -32,9 +34,11 @@ import 'package:material_ui/material_ui.dart';
 
 /// {@template battle_page}
 /// Opens the battle of the [BattleRepository] in the tree as its player:
-/// loads the map, the unit types' bodies and what the order pre-check reads,
-/// finds the battle's host and plays. Its map, its 3D world and its scene are
-/// built by the functions it is given, so that tests run without a GPU.
+/// loads the map, the unit types' bodies and what the order pre-check
+/// reads, finds the battle's host and plays. While it loads, the loading
+/// screen shows the share of the loads done (`LoadingScreen`). Its map, its
+/// 3D world and its scene are built by the functions it is given, so that
+/// tests run without a GPU.
 /// {@endtemplate}
 class BattlePage extends StatefulWidget {
   /// {@macro battle_page}
@@ -116,6 +120,19 @@ class BattlePage extends StatefulWidget {
 }
 
 class _BattlePageState extends State<BattlePage> {
+  /// The loading's steps: the nine loads of `_ready`.
+  static const _steps = 9;
+
+  /// How many of the loading's steps are done, for the loading screen's bar.
+  final _done = ValueNotifier<int>(0);
+
+  /// [load], counted as one step done when it ends.
+  Future<T> _step<T>(Future<T> load) async {
+    final result = await load;
+    if (mounted) _done.value++;
+    return result;
+  }
+
   late final Future<
     ({
       MapData map,
@@ -129,16 +146,16 @@ class _BattlePageState extends State<BattlePage> {
   _ready = () async {
     final bundle = DefaultAssetBundle.of(context);
     final mapId = context.read<BattleRepository>().mapId;
-    final map = await widget.loadMap(bundle, mapId);
-    final bodies = await widget.loadBodies(bundle);
-    final preCheck = await widget.loadPreCheck(bundle);
-    final previewer = await widget.loadMovePreviewer(bundle, mapId);
-    final sight = await widget.loadSight(bundle, mapId);
-    await widget.initialize();
+    final map = await _step(widget.loadMap(bundle, mapId));
+    final bodies = await _step(widget.loadBodies(bundle));
+    final preCheck = await _step(widget.loadPreCheck(bundle));
+    final previewer = await _step(widget.loadMovePreviewer(bundle, mapId));
+    final sight = await _step(widget.loadSight(bundle, mapId));
+    await _step(widget.initialize());
     // After initialize: the models are imported on the GPU.
-    final trees = await widget.loadTrees(bundle);
-    final units = await widget.loadUnits(bundle);
-    final ground = await widget.loadGround(map);
+    final trees = await _step(widget.loadTrees(bundle));
+    final units = await _step(widget.loadUnits(bundle));
+    final ground = await _step(widget.loadGround(map));
     return (
       map: map,
       bodies: bodies,
@@ -231,10 +248,22 @@ class _BattlePageState extends State<BattlePage> {
             ),
           ),
           AsyncSnapshot(:final Object error) => Center(child: Text('$error')),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => ValueListenableBuilder(
+            valueListenable: _done,
+            builder: (context, done, _) => LoadingScreen(
+              label: context.l10n.loadingBattle,
+              progress: done / _steps,
+            ),
+          ),
         },
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _done.dispose();
+    super.dispose();
   }
 }
 

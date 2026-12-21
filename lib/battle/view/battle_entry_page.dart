@@ -9,6 +9,7 @@ import 'package:battle_team/battle/data/map_assets.dart';
 import 'package:battle_team/battle/view/battle_page.dart';
 import 'package:battle_team/battle_log/view/battle_logs_page.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/loading/loading.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +29,9 @@ bool _anyMap(String mapId) => true;
 /// Switch battle, which comes back here): a battle he is in is entered, one he
 /// is not is joined after he confirms (SOC-30: a new section in its war) and
 /// then entered. Or it says there is none or why the search failed, with a
-/// button to look again and one to log out. Its "Battle logs" button lists
+/// button to look again and one to log out. While it looks or joins, the
+/// loading screen shows (`LoadingScreen`), with its log-out button. Its
+/// "Battle logs" button lists
 /// the ended battles, whose logs the player reads (M7.18). The battle's
 /// screen is built by [pageBuilder], so that tests run without a GPU.
 ///
@@ -69,11 +72,7 @@ class _BattleEntryPageState extends State<BattleEntryPage> {
       future: _maps,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return _Waiting(
-            accountId: widget.accountId,
-            state: const BattleEntryLocating(),
-            mapAvailable: _anyMap,
-          );
+          return _Loading(label: context.l10n.battleEntryLooking);
         }
         // Without the list of maps, none is refused: the battle's page says
         // if a map is missing.
@@ -119,6 +118,12 @@ class _Entry extends StatelessWidget {
                 context.read<BattleRepositoryFactory>().create(assignment),
             dispose: (repository) => unawaited(repository.close()),
             child: Builder(builder: pageBuilder),
+          ),
+          BattleEntryLocating() => _Loading(
+            label: context.l10n.battleEntryLooking,
+          ),
+          BattleEntryJoining() => _Loading(
+            label: context.l10n.battleEntryJoining,
           ),
           _ => _Waiting(
             accountId: accountId,
@@ -175,12 +180,6 @@ class _Waiting extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   switch (state) {
-                    BattleEntryLocating() => _Progress(
-                      label: l10n.battleEntryLooking,
-                    ),
-                    BattleEntryJoining() => _Progress(
-                      label: l10n.battleEntryJoining,
-                    ),
                     BattleEntryChoosing(:final battles, :final problem) =>
                       _Battles(
                         battles: battles,
@@ -189,18 +188,15 @@ class _Waiting extends StatelessWidget {
                       ),
                     _ => Text(message, textAlign: TextAlign.center),
                   },
-                  if (state is! BattleEntryLocating &&
-                      state is! BattleEntryJoining) ...[
-                    const SizedBox(height: 16),
-                    Center(
-                      child: FilledButton(
-                        onPressed: state is BattleEntryChoosing
-                            ? context.read<BattleEntryCubit>().choose
-                            : context.read<BattleEntryCubit>().locate,
-                        child: Text(l10n.battleEntryRetry),
-                      ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: FilledButton(
+                      onPressed: state is BattleEntryChoosing
+                          ? context.read<BattleEntryCubit>().choose
+                          : context.read<BattleEntryCubit>().locate,
+                      child: Text(l10n.battleEntryRetry),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -211,19 +207,16 @@ class _Waiting extends StatelessWidget {
   }
 }
 
-class _Progress extends StatelessWidget {
+/// The loading screen, while the battle is looked for or joined: the app's
+/// start goes on until the battle loads. The player can log out meanwhile.
+class _Loading extends StatelessWidget {
   const new({required this.label});
 
   final String label;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const CircularProgressIndicator(),
-      const SizedBox(height: 16),
-      Text(label),
-    ],
+  Widget build(BuildContext context) => Scaffold(
+    body: LoadingScreen(label: label, action: const LogOutButton(icon: true)),
   );
 }
 

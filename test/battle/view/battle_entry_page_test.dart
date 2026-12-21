@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
+import 'package:battle_team/loading/loading.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -110,6 +111,8 @@ void main() {
         authenticationCubit: authentication,
         navigator: navigator,
       );
+      // The list of maps, then the search, which finds none.
+      await tester.pump();
       await tester.pump();
 
       await tester.tap(find.byTooltip('Battle logs'));
@@ -136,8 +139,10 @@ void main() {
 
       await pumpPage(tester);
 
-      expect(find.text('Looking for your battle…'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(
+        find.widgetWithText(LoadingScreen, 'Looking for your battle…'),
+        findsOneWidget,
+      );
       verify(() => locator.locate('a-1')).called(1);
       verifyNever(() => factory.create(any()));
     });
@@ -297,7 +302,10 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Joining the war…'), findsOneWidget);
+      expect(
+        find.widgetWithText(LoadingScreen, 'Joining the war…'),
+        findsOneWidget,
+      );
       verify(() => locator.join('w-2')).called(1);
       verifyNever(() => factory.create(any()));
 
@@ -537,6 +545,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Cette guerre est terminée.'), findsOneWidget);
+    });
+
+    testWidgets('M7.12 offers to log out on the loading screen while it looks '
+        'for the battles', (tester) async {
+      when(() => locator.locate('a-1'))
+          .thenAnswer((_) => Completer<List<AccountBattle>>().future);
+      await pumpPage(tester);
+      expect(find.byType(LoadingScreen), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Log out'));
+
+      verify(() => authentication.logOut(onFailure: any(named: 'onFailure')))
+          .called(1);
     });
 
     testWidgets('M7.12 offers to log out while it waits, and when there is '
