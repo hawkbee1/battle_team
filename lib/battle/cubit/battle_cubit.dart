@@ -281,7 +281,7 @@ class BattleCubit extends Cubit<BattleState> {
 
   /// Emits [state] with what it gives at the battle time now: the AP, the
   /// action bar, the aim overlay, the weapon swaps, the selected unit's
-  /// camouflage and the capture pots;
+  /// camouflage and level, and the capture pots;
   /// nothing when that is the state already.
   @override
   void emit(BattleState state) {
@@ -320,6 +320,10 @@ class BattleCubit extends Cubit<BattleState> {
         magazine: () => _preCheck.weaponType(unit?.weapon)?.magazineCapacity,
         camouflage: () => switch (unit) {
           final unit? => _preCheck.units.unitTypes[unit.unitType]?.camouflageM,
+          null => null,
+        },
+        level: () => switch (unit) {
+          final unit? => _preCheck.units.unitTypes[unit.unitType]?.level,
           null => null,
         },
         pots: {

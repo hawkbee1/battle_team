@@ -24,7 +24,7 @@ SectionView _view({List<UnitView> extra = const []}) => SectionView(
   section: armedView.section,
   units: [
     blueCommander,
-    ownUnit('u-1', x: 505, y: 60),
+    ownUnit('u-1', x: 505, y: 60, xp: 12.5),
     ownUnit('g-1', type: 'mortar', weapon: 'mortar', rounds: 1, x: 505, y: 60),
     ownUnit('s-1', type: 'scout', place: UnitPlace.stored),
     redSoldier,
@@ -95,9 +95,8 @@ void main() {
 
     group(ActiveUnitDisplay, () {
       testWidgets('shows the battle, the team, the player, the section, the '
-          'guild, and the selected unit with its place, HP, AP and morale', (
-        tester,
-      ) async {
+          'guild, and the selected unit with its place, HP, AP, morale, '
+          'level and XP earned', (tester) async {
         await pump(tester, display(), select: 'u-1');
 
         expect(find.text('saint_lo_1km - blue'), findsOneWidget);
@@ -108,6 +107,8 @@ void main() {
         expect(find.text('HP 100 / 100'), findsOneWidget);
         expect(find.text('AP 30 / 30'), findsOneWidget);
         expect(find.text('Morale 50 / 100'), findsOneWidget);
+        expect(find.text('Level 1'), findsOneWidget);
+        expect(find.text('XP earned 12.5'), findsOneWidget);
         expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
       });
 

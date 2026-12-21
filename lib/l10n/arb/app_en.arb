@@ -1491,6 +1491,24 @@
       }
     }
   },
+  "activeUnitLevel": "Level {level}",
+  "@activeUnitLevel": {
+    "description": "The level of the selected unit, in the active unit panel",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "activeUnitXp": "XP earned {xp}",
+  "@activeUnitXp": {
+    "description": "The XP the selected unit has earned, in the active unit panel",
+    "placeholders": {
+      "xp": {
+        "type": "String"
+      }
+    }
+  },
   "activeUnitMorale": "Morale {morale} / 100",
   "@activeUnitMorale": {
     "description": "The morale of the selected unit",

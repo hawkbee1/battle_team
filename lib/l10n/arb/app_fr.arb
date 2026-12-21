@@ -302,6 +302,8 @@
   "activeUnitNone": "Aucune unité sélectionnée",
   "activeUnitPosition": "Position {x}, {y}",
   "activeUnitPlace": "{place, select, carried{Portée par un transport} stored{Rangée} prisoner{Prisonnière} other{Hors du terrain}}",
+  "activeUnitLevel": "Niveau {level}",
+  "activeUnitXp": "XP gagnés {xp}",
   "activeUnitMorale": "Moral {morale} / 100",
   "activeUnitCollapse": "Replier l’unité active",
   "activeUnitExpand": "Déplier l’unité active",

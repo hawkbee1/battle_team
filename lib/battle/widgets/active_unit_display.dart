@@ -13,10 +13,10 @@ import 'package:material_ui/material_ui.dart';
 /// corner, and can fold: the battle and the team, the player and the section,
 /// the guild when the player has one, then the selected unit by its name
 /// and type (decisions 260, 261, each with a rename button) with its place
-/// on the map (or whether it is stored, carried or a prisoner), its HP, its AP
-/// and its morale, or the team's HQ when it is the selection (`HqCard`,
-/// HQ-09, decision 263). Folded, it keeps the first line and the unit's
-/// type.
+/// on the map (or whether it is stored, carried or a prisoner), its HP, its
+/// AP, its morale, its level (UNIT-47) and the XP it has earned, or the
+/// team's HQ when it is the selection (`HqCard`, HQ-09, decision 263).
+/// Folded, it keeps the first line and the unit's type.
 ///
 /// Holds no rule: it shows what the section's view says, and only of the
 /// section's own unit (decision 237). [panel] puts a child in the view's panel
@@ -178,6 +178,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
     final ap = state.ap[unit.unitId];
     final apMax = unit.private?.ap.max;
     final morale = unit.private?.morale;
+    final xp = unit.private?.xpEarned;
     return [
       Text(_where(l10n, unit)),
       UnitMeter(
@@ -202,6 +203,9 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
           value: morale / 100,
           color: const Color(0xFFE0B25A),
         ),
+      if (state.level case final level?) Text(l10n.activeUnitLevel(level)),
+      if (xp != null)
+        Text(l10n.activeUnitXp(formatAp(double.parse(xp.toStringAsFixed(1))))),
     ];
   }
 
