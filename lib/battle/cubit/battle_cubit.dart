@@ -58,7 +58,9 @@ class BattleCubit extends Cubit<BattleState> {
   /// {@macro battle_cubit}
   new({required this._repository, required this._preCheck, this._movePreviewer})
     : _planner = OrderPlanner(_preCheck),
-      super(const BattleState());
+      // The battle is known from the start, so its log can be opened while it
+      // runs (M7.18, decision 249).
+      super(BattleState(battleId: _repository.battleId));
 
   /// Where the battle's data comes from.
   final BattleRepository _repository;
@@ -99,9 +101,7 @@ class BattleCubit extends Cubit<BattleState> {
       ..add(
         _repository.ended.listen((_) {
           _log.info('the battle has ended');
-          emit(
-            state.copyWith(ended: true, battleId: () => _repository.battleId),
-          );
+          emit(state.copyWith(ended: true));
         }),
       );
     _repository.start();

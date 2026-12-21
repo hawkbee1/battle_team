@@ -21,6 +21,7 @@ class MockBackendStatusCubit extends MockCubit<BackendStatusState>
 /// A repository that sends no order unless a test says so.
 class MockBattleRepository extends Mock implements BattleRepository {
   new() {
+    when(() => battleId).thenReturn('b-1');
     when(() => sentOrders).thenAnswer((_) => const Stream.empty());
     when(() => refusedOrders).thenAnswer((_) => const Stream.empty());
   }

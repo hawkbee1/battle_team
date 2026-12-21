@@ -59,7 +59,7 @@ void main() {
     }
 
     test('M7.1 starts connecting, nothing shown', () {
-      expect(cubit.state, const BattleState());
+      expect(cubit.state, const BattleState(battleId: 'b-1'));
       expect(cubit.state.status, BattleStatus.connecting);
     });
 
@@ -74,8 +74,8 @@ void main() {
         snapshots.add(_snapshot);
       },
       expect: () => [
-        const BattleState(),
-        const BattleState(status: BattleStatus.playing),
+        const BattleState(battleId: 'b-1'),
+        const BattleState(status: BattleStatus.playing, battleId: 'b-1'),
         const BattleState(
           status: BattleStatus.playing,
           units: {'c-1': blueCommander, 'r-1': redSoldier, 'hq-blue': blueHq},
@@ -91,6 +91,7 @@ void main() {
           revision: 1,
           // The commander's camouflage, from the bundled data (MAP-51).
           camouflage: 10,
+          battleId: 'b-1',
         ),
       ],
       verify: (_) {
@@ -719,6 +720,8 @@ void main() {
       );
       addTearDown(cubit.close);
       expect(cubit.state.ended, isFalse);
+      // The log can be opened while the battle runs.
+      expect(cubit.state.battleId, 'b-1');
 
       cubit.start();
       await pumpEventQueue(times: 500);
