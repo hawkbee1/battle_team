@@ -330,7 +330,7 @@ class BattleCubit extends Cubit<BattleState> {
           null => null,
         },
         level: () => switch (unit) {
-          final unit? => _preCheck.units.unitTypes[unit.unitType]?.level,
+          final unit? => _preCheck.units.unitTypes[unit.unitType]?.buyLevel,
           null => null,
         },
         pots: {

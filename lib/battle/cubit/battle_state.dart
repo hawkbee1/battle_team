@@ -280,9 +280,9 @@ class BattleState extends Equatable {
   /// selection or for a type the bundled data does not have.
   final double? camouflage;
 
-  /// The level of the selected unit's type (`level`, UNIT-47, decision 268);
-  /// null without a selection, for the HQ, or for a type the bundled data
-  /// does not have.
+  /// The selected unit's level (UNIT-47, decision 268): its type's buy level
+  /// (`buy_level`), as no rule raises it yet (Q-UNIT-36); null without a
+  /// selection, for the HQ, or for a type the bundled data does not have.
   final int? level;
 
   /// The section's level, its commander level from its XP (UNIT-15); null
