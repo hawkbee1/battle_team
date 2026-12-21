@@ -14,6 +14,7 @@ import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/relic_pot.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/view/browser_context_menu.dart';
+import 'package:battle_team/battle/view/immersive_mode.dart';
 import 'package:battle_team/battle/widgets/active_unit_display.dart';
 import 'package:battle_team/battle/widgets/aim_hint_label.dart';
 import 'package:battle_team/battle/widgets/battle_dialogs.dart';
@@ -167,6 +168,8 @@ class _BattleViewState extends State<BattleView> {
     _shots = cubit.shots.listen(widget.world.showShots);
     // A right-click opens the place menu, not the browser's.
     disableBrowserContextMenu();
+    // The battle takes the whole screen: no bar around it.
+    unawaited(enterImmersiveMode());
     _show(cubit.state, centreOnUnits: true);
   }
 
@@ -176,6 +179,7 @@ class _BattleViewState extends State<BattleView> {
   @override
   void dispose() {
     enableBrowserContextMenu();
+    unawaited(leaveImmersiveMode());
     unawaited(_shots.cancel());
     _pointer.dispose();
     _frame.dispose();
