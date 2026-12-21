@@ -29,6 +29,10 @@ final class StraightPlanner implements PathPlanner {
       Position.metres(cell.x * 10 + 5, cell.y * 10 + 5, 0);
 
   @override
+  String? terrainAt(Position position) =>
+      cellAt(position) == null ? null : 'grass';
+
+  @override
   PlannedPath? find({
     required rules.Mover mover,
     required nav.CellRef from,

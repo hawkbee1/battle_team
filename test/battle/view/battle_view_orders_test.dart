@@ -146,6 +146,12 @@ void main() {
         find.text('${drawnUnitName('g-1')} (Mortar) · AP 30'),
         findsOneWidget,
       );
+      // The second line is where the press was, the third the ground there.
+      expect(
+        find.textContaining(RegExp(r'^Position \d+ m, \d+ m$')),
+        findsOneWidget,
+      );
+      expect(find.text('Grass'), findsOneWidget);
       expect(find.text('Go here'), findsOneWidget);
       expect(find.text('Pound here'), findsOneWidget);
       // Both have a cost; the mortar has a capture it cannot do here.

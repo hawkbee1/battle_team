@@ -164,6 +164,8 @@ class BattleState extends Equatable {
     this.pots = const {},
     this.hint,
     this.placeOptions = const [],
+    this.placeAt,
+    this.placeTerrain,
     this.battleId,
   });
 
@@ -287,6 +289,12 @@ class BattleState extends Equatable {
   /// What the selected unit can do at the place the player pressed
   /// (`openPlaceMenu`), until the menu closes.
   final List<PlaceOption> placeOptions;
+
+  /// The place the menu of `placeOptions` was opened at.
+  final Position? placeAt;
+
+  /// The type of ground at `placeAt`, when the map says.
+  final String? placeTerrain;
 
   /// The battle, once the host said it has ended: its log may be read.
   final String? battleId;
@@ -419,6 +427,8 @@ class BattleState extends Equatable {
     Map<String, RelicPot>? pots,
     AimHint? Function()? hint,
     List<PlaceOption>? placeOptions,
+    Position? Function()? placeAt,
+    String? Function()? placeTerrain,
     String? Function()? battleId,
   }) => BattleState(
     status: status ?? this.status,
@@ -455,6 +465,8 @@ class BattleState extends Equatable {
     pots: pots ?? this.pots,
     hint: hint == null ? this.hint : hint(),
     placeOptions: placeOptions ?? this.placeOptions,
+    placeAt: placeAt == null ? this.placeAt : placeAt(),
+    placeTerrain: placeTerrain == null ? this.placeTerrain : placeTerrain(),
     battleId: battleId == null ? this.battleId : battleId(),
   );
 
@@ -492,6 +504,8 @@ class BattleState extends Equatable {
     pots,
     hint,
     placeOptions,
+    placeAt,
+    placeTerrain,
     battleId,
   ];
 }

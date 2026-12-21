@@ -27,6 +27,9 @@ final class _DetourPlanner implements PathPlanner {
       _cells.pointOf(cell, flying: flying);
 
   @override
+  String? terrainAt(Position position) => _cells.terrainAt(position);
+
+  @override
   PlannedPath? find({
     required rules.Mover mover,
     required nav.CellRef from,

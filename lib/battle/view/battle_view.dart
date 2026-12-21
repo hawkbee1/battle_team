@@ -490,6 +490,8 @@ class _BattleViewState extends State<BattleView> {
       unit: unit,
       ap: cubit.state.ap[unit.unitId],
       options: options,
+      place: cubit.state.placeAt,
+      terrain: cubit.state.placeTerrain,
     );
     if (!mounted) return;
     if (chosen == null) {

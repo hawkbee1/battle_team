@@ -776,11 +776,19 @@ class BattleCubit extends Cubit<BattleState> {
         enemyAt: enemyAt,
         relicAt: relicAt,
       ),
+      placeAt: () => place,
+      placeTerrain: () => _movePreviewer?.terrainAt(place),
     ),
   );
 
   /// The place menu closed with nothing taken.
-  void closePlaceMenu() => emit(state.copyWith(placeOptions: const []));
+  void closePlaceMenu() => emit(
+    state.copyWith(
+      placeOptions: const [],
+      placeAt: () => null,
+      placeTerrain: () => null,
+    ),
+  );
 
   List<PlaceOption> _placeOptions(
     Position place, {

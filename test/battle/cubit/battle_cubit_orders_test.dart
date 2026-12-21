@@ -360,6 +360,14 @@ void main() {
         expect(options.first.isOn, isTrue);
         // Not the team's relic: pushing it is refused, and says so.
         expect(options.last.refusal, 'not_owner');
+        // The menu knows where it was opened and the ground there.
+        expect(cubit.state.placeAt, const Position(11000, 10500, 0));
+        expect(cubit.state.placeTerrain, isNotNull);
+
+        cubit.closePlaceMenu();
+
+        expect(cubit.state.placeAt, isNull);
+        expect(cubit.state.placeTerrain, isNull);
       });
 
       test('M7.17 the menu of the mortar offers Pound with its cost', () async {

@@ -1,4 +1,4 @@
-import 'package:battle_protocol/battle_protocol.dart' show UnitView;
+import 'package:battle_protocol/battle_protocol.dart' show Position, UnitView;
 import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/widgets/action_icons.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
@@ -18,6 +18,8 @@ Future<PlaceOption?> showPlaceMenu({
   required UnitView unit,
   required double? ap,
   required List<PlaceOption> options,
+  Position? place,
+  String? terrain,
 }) {
   final l10n = context.l10n;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
@@ -43,6 +45,23 @@ Future<PlaceOption?> showPlaceMenu({
           ),
         ),
       ),
+      if (place != null)
+        PopupMenuItem<PlaceOption>(
+          enabled: false,
+          height: 32,
+          child: Text(
+            l10n.activeUnitPosition(
+              '${place.x.round()} m',
+              '${place.y.round()} m',
+            ),
+          ),
+        ),
+      if (terrain != null)
+        PopupMenuItem<PlaceOption>(
+          enabled: false,
+          height: 32,
+          child: Text(l10n.terrainName(terrain)),
+        ),
       for (final option in options)
         PopupMenuItem<PlaceOption>(
           value: option,

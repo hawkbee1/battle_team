@@ -66,6 +66,7 @@
   "storageStoreUnit": "Mettre {type} en réserve",
   "storageNotInSight": "Le portail n’est pas en vue",
   "unitTypeName": "{type, select, soldier{Soldat} engineer{Ingénieur} scout{Éclaireur} medic{Médecin} mortar{Mortier} radio{Radio} jeep{Jeep} tank{Char} truck{Camion} helicopter{Hélicoptère} boat{Bateau} test_unit{Unité de test} commander{Commandant} hq{QG} other{{type}}}",
+  "terrainName": "{type, select, grass{Herbe} forest_floor{Forêt} sand{Sable} mud{Boue} rock{Roche} road{Route} town_street{Rue} mountain{Montagne} river{Rivière} lake{Lac} floating_island_ground{Île flottante} other{{type}}}",
   "shopOpen": "Boutique",
   "shopWaiting": "En attente de la liste de l’hôte…",
   "shopMoney": "Argent : {amount} w€",
