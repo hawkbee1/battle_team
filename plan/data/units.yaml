@@ -251,7 +251,7 @@ progression:
   xp_sources:                     # placeholders
     hit: 2
     kill: 20
-    role_action: 5                # per completed build, repair, heal, spotting report
+    action: { default: 1 }        # fixed XP per special action: build, repair, heal, observe, push (decision 269)
     capture: 50                   # shared by the AP each unit put into the pot, on success (decision 179)
     hq_hit: 2                     # per hit on an enemy HQ, not scaled by target XP (decision 224)
     hq_destruction: 10            # the shot that destroys an enemy HQ earns hq_hit too (decision 224)

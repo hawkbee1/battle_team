@@ -424,6 +424,20 @@ Acceptance criteria:
 - A balance sheet (a test or a tool) lists, per unit: the metres it covers for 10 AP on flat grass, the shots of 30 AP with its default weapon, its sight, its range and its camouflage. It is checked in, so the designer reads the ratios after each change.
 - English and French where the app shows a value.
 
+## Issue 32: Unit levels from XP, commanders share money and units
+Rules: decisions 268, 269 and 270 (designer, 2026-12-21), Q-UNIT-38, Q-ECO-07; UNIT-06, UNIT-47, UNIT-48, ECO-08, ECO-23 to ECO-25.
+Packages: `battle_team` (plan, data, app), `battle_rules`, `battle_protocol`, `battle_host`, `battle_client`.
+Depends on: decision 268's buy level (done 2026-12-21).
+
+- Designer, 2026-12-21: *a unit gets its own XP the same way as the commander, and special actions have a fixed XP gain (1 XP by default). Sending money and units is done from one commander to another in a 10 m radius. A user long-presses a teammate unit to see its name and level; if it is a commander in the 10 m radius, a button opens the share menu, which sends money and units. The sender pays 10 w€ per level of the unit he sends. Stored units need room in the receiver's storage, active units room for them on his field.*
+
+Acceptance criteria:
+- A unit's level grows with the XP it earns, on the commander's level table; the selected-unit panel shows it, and a teammate sees it.
+- A build, repair, heal, observation or push earns 1 XP (data), the section taking its share.
+- A long press on a teammate's unit selects it: the panel shows its name and level and no order. For a commander within 10 m of the player's own, a button opens the share menu.
+- The share menu sends money (ECO-08) and units: each unit with its fee, 10 w€ per level. The host refuses a send without the money, out of 10 m, without the receiver's room or level; a refused send costs nothing.
+- English and French.
+
 ---
 
 Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. 29 runs after M7.28. 30 runs after 29, 31 after 30; the hosts and the app are rebuilt after each. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.

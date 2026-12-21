@@ -57,7 +57,7 @@ Stats in `data/units.yaml` are placeholders, tuned in playtests.
 ## 5. XP
 Sources (decision 199):
 - **UNIT-05** hits and kills; the shot that kills earns both (decision 201). A final blow that takes its target prisoner or turns it earns the kill's XP (decision 223). Hits on an enemy HQ and its destruction earn XP too (decision 224),
-- **UNIT-06** role actions (engineers building and repairing, medics healing, scouts spotting enemies),
+- **UNIT-06** special actions: each build, repair, heal, observation and push earns a **fixed XP**, 1 by default (`xp_sources.action`, decision 269),
 - **UNIT-07** capturing and objectives,
 
 XP belongs to the unit and persists across the battles of a **war**. A section (and all its units, XP and evolution) is created when the player enters a war and is **lost at the end of the war** (see `specs/40-newcomers-and-social.md`).
@@ -69,6 +69,7 @@ XP belongs to the unit and persists across the battles of a **war**. A section (
 - **UNIT-13** No catch-up mechanism for late joiners: placement in the weakest team (decision 47) is the only compensation. (Decision 82)
 
 ### Section XP and commander level (decision 79)
+- **UNIT-48** **A unit's level** comes from the XP it has earned, spent or not, on the commander's level table (`progression.commander_levels`), as the commander level comes from section XP (decision 269). The level is shown to the unit's team.
 - **UNIT-14** A **share of every XP point** a unit earns (20 %, placeholder) is **moved to the section's XP**; the unit keeps the rest.
 - **UNIT-15** **Section XP sets the commander level.** The level sets the **section size cap** and the **storage capacity** (UNIT-39, UNIT-40).
 - **UNIT-16** Section XP **cannot be spent on stats**, not even the commander's.
