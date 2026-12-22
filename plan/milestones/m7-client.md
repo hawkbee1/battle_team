@@ -508,7 +508,7 @@ Rules: decision 271, Q-HQ-23; HQ-01, MAP-03, RELIC-02.
 Packages: `battle_team` (plan, data), `battle_rules` (the setting), `battle_map`, `battle_host`.
 Depends on: none.
 
-- Designer, 2026-12-22 (ticket "mvp battle team"): *more random HQ positions at the start of a map: a random point in an area which is not a circle but more a rectangle along a side of the map, up to 4 teams, one side each; a circle area for more than 4 teams.*
+- Designer, 2026-12-22 (ticket "mvp battle team"): *more random HQ positions at the start of a map: a random point in an area which is not a circle but more a rectangle along a side of the map, up to 4 teams, one side each; a circle area for more than 4 teams.* Then: *a tenth of the map deep and all the side length.*
 - Decision 271 and Q-HQ-23 say what is assumed of the area and of a valid place.
 
 Acceptance criteria:
@@ -523,12 +523,12 @@ Rules: decision 272, Q-MAP-32; MAP-02, MAP-03, MAP-52; stack decision 5 (authori
 Packages: `battle_map` (import, the new map), `battle_team` (app: the bundled map), the hosts' compose files.
 Depends on: Issue 37 (both change `battle_map`).
 
-- Designer, 2026-12-22 (ticket "mvp battle team"): *take the map centred on Voiteur, 10 × 10 km, and divide everything by 10 to make a 1 × 1 km map of it.* Asked about heights and widths: *real heights, real road and river widths.*
+- Designer, 2026-12-22 (ticket "mvp battle team"): *take the map centred on Voiteur, 10 × 10 km, and divide everything by 10 to make a 1 × 1 km map of it.* Asked about heights and widths: *real road and river widths*; then, for the heights: *divide by 3.*
 - Q-MAP-32 says what is assumed of the rest.
 
 Acceptance criteria:
-- An import file takes a shrink factor: the area fetched is the map's times the factor, every position on the ground is divided by it, heights stay real, and roads and rivers keep their real width in the map's metres.
-- `voiteur` is 500 × 500 cells of 2 m, centred on the village of Voiteur, with its starting points for two teams checked by `check_starts`.
+- An import file takes a shrink factor: the area fetched is the map's times the factor, every position on the ground is divided by it, heights are divided by their own factor (3 for Voiteur), and roads and rivers keep their real width in the map's metres.
+- `voiteur` is 500 × 500 cells of 2 m, centred on the village of Voiteur, its heights a third of the real ones, with its starting points for two teams checked by `check_starts`.
 - Its section of `maps/README.md` gives its area, its data dates, its heights (lowest, highest) and what the ground left (where pushed relics cannot go).
 - The app bundles it and a battle runs on it.
 

@@ -78,7 +78,7 @@ The observe bonus is a scout's while it observes (UNIT-34, decision 184), 0 othe
 - **MAP-33** **Height bonus**: an observer standing higher than the target sees farther, up to a cap.
 - **MAP-34** Then forest concealment applies, and hard blockers (mountains, buildings) still block.
 - **MAP-51** **Camouflage** (decision 267): every unit type has a camouflage in metres (`camouflage_m` in `data/units.yaml`, 0 when absent). It comes off the effective vision of an **enemy** observer once weather, terrain and height are counted, never below 0, before forest concealment (MAP-27, MAP-34): a camouflaged unit stays hidden even close. A unit is never hidden from its own team, and the ground it stands on is seen as before (decision 246). Moving, firing and observing do not change it, and it does not evolve. Since a unit fires only at what it sees (MAP-30), camouflage also keeps it from being fired at.
-- **MAP-52** **A shrunk map** (decision 272): a map can be made from a real area shrunk by a factor (10 for the Voiteur map: 10 × 10 km on 1 × 1 km). Every distance on the ground is divided by the factor; the heights stay real, and so do the widths of roads and rivers.
+- **MAP-52** **A shrunk map** (decision 272): a map can be made from a real area shrunk: every distance on the ground is divided by one factor and every height by another (10 and 3 for the Voiteur map: 10 × 10 km on 1 × 1 km). The widths of roads and rivers stay real.
 - **MAP-35** Values in `data/terrain.yaml` (`vision`, `weather`, `vision_factor` per terrain).
 
 ## 6. Terrain types

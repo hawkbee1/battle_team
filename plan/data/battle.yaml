@@ -29,7 +29,7 @@ teams:
 # Where each HQ starts (HQ-01, decision 271, Q-HQ-23): a place drawn in its team's starting area,
 # a band along its side of the map up to 4 teams, a circle around its starting point above.
 hq_start:
-  band_depth_fraction: 0.1    # of the map across the side
+  band_depth_fraction: 0.1    # of the map across the side; the band runs the side's whole length
   circle_radius_fraction: 0.1 # of the map's shorter side
   tries: 200                  # draws before the map's starting point is taken
 
