@@ -13,6 +13,7 @@ import 'package:battle_team/battle/widgets/unit_card.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/unit_stats/view/unit_stats_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,8 +90,11 @@ void main() {
                   BlocProvider<NamesCubit>.value(value: namesCubit(names)),
                   BlocProvider<StorageCubit>.value(value: storage),
                 ],
-                child: SingleChildScrollView(
-                  child: SelectedUnitPanel(aim: aim, panel: (child) => child),
+                child: RepositoryProvider.value(
+                  value: testUnitStats(),
+                  child: SingleChildScrollView(
+                    child: SelectedUnitPanel(aim: aim, panel: (child) => child),
+                  ),
                 ),
               ),
             ),
@@ -321,6 +325,33 @@ void main() {
       // Only the player's own unit offers a rename.
       expect(find.byTooltip('Rename Red Baron'), findsNothing);
       expect(find.byType(RenameButton), findsOneWidget);
+    });
+
+    testWidgets("M7.33 a tap on the unit's name opens its stats, and the "
+        'rename button still renames it', (tester) async {
+      await pump(
+        tester,
+        names: const BattleNames({
+          's-blue': SectionNames(units: {'u-1': 'Big Joe'}),
+        }),
+      );
+
+      await tester.tap(find.text('Big Joe'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(UnitStatsSheet),
+          matching: find.text('Big Joe'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(UnitStatsSheet), findsNothing);
+
+      await tester.tap(find.byTooltip('Rename Big Joe'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RenameDialog), findsOneWidget);
     });
 
     testWidgets("M7.17 a unit's bar has one icon per own action, each with "

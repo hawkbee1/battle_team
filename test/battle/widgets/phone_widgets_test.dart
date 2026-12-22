@@ -11,6 +11,7 @@ import 'package:battle_team/battle/widgets/teammate_card.dart';
 import 'package:battle_team/battle/widgets/unit_meter.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
+import 'package:battle_team/unit_stats/view/unit_stats_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,7 +85,10 @@ void main() {
                   BlocProvider<BattleCubit>.value(value: cubit),
                   BlocProvider<NamesCubit>.value(value: namesCubit(names)),
                 ],
-                child: Align(alignment: Alignment.topLeft, child: child),
+                child: RepositoryProvider.value(
+                  value: testUnitStats(),
+                  child: Align(alignment: Alignment.topLeft, child: child),
+                ),
               ),
             ),
           ),
@@ -183,6 +187,42 @@ void main() {
         expect(find.byTooltip('Rename Big Joe'), findsOneWidget);
         // The section and its own selected unit, nothing of another player.
         expect(find.byType(RenameButton), findsNWidgets(2));
+      });
+
+      testWidgets("M7.33 a tap on the selected unit's name opens its stats, "
+          'named without its type', (tester) async {
+        await pump(
+          tester,
+          display(),
+          select: 'u-1',
+          names: const BattleNames({
+            's-blue': SectionNames(units: {'u-1': 'Big Joe'}),
+          }),
+        );
+
+        await tester.tap(find.text('Big Joe (Soldier)'));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(UnitStatsSheet),
+            matching: find.text('Big Joe'),
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets("M7.33 the HQ's stats are named by its type", (tester) async {
+        await pump(tester, display(), select: 'hq-blue');
+
+        await tester.tap(find.text('HQ'));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(UnitStatsSheet),
+            matching: find.text('HQ'),
+          ),
+          findsNWidgets(2),
+        );
       });
 
       testWidgets('says no unit is selected, and shows no bar', (tester) async {

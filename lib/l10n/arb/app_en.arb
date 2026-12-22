@@ -1715,5 +1715,136 @@
         "type": "String"
       }
     }
+  },
+  "unitStatsOpen": "Show the stats of {name}",
+  "@unitStatsOpen": {
+    "description": "Tooltip of a unit's name, which opens its stats",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unitStatsThisUnit": "This unit",
+  "@unitStatsThisUnit": {
+    "description": "Head of the stats sheet's column of the unit's own values"
+  },
+  "unitStatsItsType": "Its type",
+  "@unitStatsItsType": {
+    "description": "Head of the stats sheet's column of the unit type's values"
+  },
+  "unitStatsUnknownType": "The values of this unit's type are not known.",
+  "@unitStatsUnknownType": {
+    "description": "The stats sheet of a unit whose type the app does not have"
+  },
+  "unitStatsWeapons": "Weapons",
+  "@unitStatsWeapons": {
+    "description": "Head of the weapons a unit type may hold, in the stats sheet"
+  },
+  "unitStatsHp": "Hit points",
+  "@unitStatsHp": {
+    "description": "Stats sheet: hit points"
+  },
+  "unitStatsOutOf": "{value} / {max}",
+  "@unitStatsOutOf": {
+    "description": "A value out of its maximum, in the stats sheet",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "unitStatsApMax": "AP maximum",
+  "@unitStatsApMax": {
+    "description": "Stats sheet: the AP maximum"
+  },
+  "unitStatsApRecovery": "AP recovery",
+  "@unitStatsApRecovery": {
+    "description": "Stats sheet: the AP the unit recovers"
+  },
+  "unitStatsApPerHour": "{ap} AP/h",
+  "@unitStatsApPerHour": {
+    "description": "AP recovered per hour",
+    "placeholders": {
+      "ap": {
+        "type": "String"
+      }
+    }
+  },
+  "unitStatsSpeed": "Speed",
+  "@unitStatsSpeed": {
+    "description": "Stats sheet: how fast the unit moves"
+  },
+  "unitStatsMetresPerSecond": "{speed} m/s",
+  "@unitStatsMetresPerSecond": {
+    "description": "A speed in metres per second",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "unitStatsApPerMetre": "AP a metre on flat ground",
+  "@unitStatsApPerMetre": {
+    "description": "Stats sheet: the AP a metre of move costs on flat ground"
+  },
+  "unitStatsApPerMetreValue": "{ap} AP/m",
+  "@unitStatsApPerMetreValue": {
+    "description": "AP per metre",
+    "placeholders": {
+      "ap": {
+        "type": "String"
+      }
+    }
+  },
+  "unitStatsSight": "Sight",
+  "@unitStatsSight": {
+    "description": "Stats sheet: how far the unit sees"
+  },
+  "unitStatsMetres": "{metres} m",
+  "@unitStatsMetres": {
+    "description": "A distance in metres",
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
+  "unitStatsCamouflage": "Camouflage",
+  "@unitStatsCamouflage": {
+    "description": "Stats sheet: what the unit takes off an enemy's sight"
+  },
+  "unitStatsBuyLevel": "Bought at level",
+  "@unitStatsBuyLevel": {
+    "description": "Stats sheet: the section level the unit type is bought at"
+  },
+  "unitStatsInSlot": "in its slot",
+  "@unitStatsInSlot": {
+    "description": "Marks the weapon in the unit's slot"
+  },
+  "unitStatsDefault": "comes with it",
+  "@unitStatsDefault": {
+    "description": "Marks the weapon the unit type comes with"
+  },
+  "unitStatsWeapon": "Range {range} m · damage {damage} · {ap} AP a shot · {magazine, plural, =1{1 round} other{{magazine} rounds}}",
+  "@unitStatsWeapon": {
+    "description": "A weapon's range, damage, AP a shot and magazine",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "damage": {
+        "type": "String"
+      },
+      "ap": {
+        "type": "String"
+      },
+      "magazine": {
+        "type": "int"
+      }
+    }
   }
 }

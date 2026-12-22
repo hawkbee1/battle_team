@@ -7,12 +7,14 @@ import 'package:battle_team/battle/widgets/weapon_panel.dart';
 import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
+import 'package:battle_team/unit_stats/view/unit_name_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template unit_card}
 /// The short card of the selected own unit (M7 Issue 17): its name, which
-/// the player renames there (decision 260), its type, its hit
+/// the player renames there (decision 260) and presses for its stats (M7
+/// Issue 33, `UnitNameButton`), its type, its hit
 /// points and its AP as bars, its sight with its camouflage beside it
 /// (MAP-51, decision 267), its weapon with its rounds (`WeaponPanel`), the
 /// orders of it that wait for its weapon and until when (`UnitPrivate.waiting`,
@@ -54,7 +56,11 @@ class UnitCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
-              child: Text(name, style: Theme.of(context).textTheme.titleMedium),
+              child: UnitNameButton(
+                unit: unit,
+                name: name,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
             RenameButton(
               sectionId: sectionId,

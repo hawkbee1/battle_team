@@ -5,6 +5,8 @@ import 'package:battle_team/unit_stats/model/unit_type_stats.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/helpers.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -82,6 +84,11 @@ void main() {
       expect(hq.defaultWeapon, isNull);
       expect(hq.weapons, isEmpty);
       expect(hq.sightM, 30);
+    });
+
+    test('M7.33 the same type read twice has equal values', () {
+      expect(book.of('mortar'), testUnitStats().of('mortar'));
+      expect(book.of('mortar'), isNot(book.of('soldier')));
     });
 
     test('M7.33 an unknown type has no values', () {

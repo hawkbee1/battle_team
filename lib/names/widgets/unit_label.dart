@@ -13,3 +13,11 @@ String unitLabel(AppLocalizations l10n, BattleNames names, UnitView unit) =>
       ),
       null => l10n.unitTypeName(unit.unitType),
     };
+
+/// The [unit]'s name alone (decision 260); a unit its team owns, which no
+/// section names (the HQ), has its type's name (Q-HQ-19).
+String unitName(AppLocalizations l10n, BattleNames names, UnitView unit) =>
+    switch (unit.sectionId) {
+      final section? => names.unitName(section, unit.unitId),
+      null => l10n.unitTypeName(unit.unitType),
+    };

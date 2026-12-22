@@ -6,6 +6,7 @@ import 'package:battle_team/battle/widgets/unit_meter.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
+import 'package:battle_team/unit_stats/view/unit_name_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,11 +15,11 @@ import 'package:material_ui/material_ui.dart';
 /// corner, and can fold: the battle and the team, the player and the section,
 /// the section's level (UNIT-15), the guild when the player has one, then
 /// the selected unit by its name and type (decisions 260, 261, each with a
-/// rename button) with its place on the map (or whether it is stored,
-/// carried or a prisoner), its HP, its AP, its morale, its level (UNIT-47)
-/// and the XP it has earned, or the team's HQ when it is the selection
-/// (`HqCard`, HQ-09, decision 263). Folded, it keeps the first line and the
-/// unit's type.
+/// rename button; the name opens its stats, M7 Issue 33) with its place on
+/// the map (or whether it is stored, carried or a prisoner), its HP, its AP,
+/// its morale, its level (UNIT-47) and the XP it has earned, or the team's
+/// HQ when it is the selection (`HqCard`, HQ-09, decision 263). Folded, it
+/// keeps the first line and the unit's type.
 ///
 /// Holds no rule: it shows what the section's view says, and only of the
 /// section's own unit (decision 237). [panel] puts a child in the view's panel
@@ -57,6 +58,8 @@ class ActiveUnitDisplay extends StatefulWidget {
 }
 
 class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
+  static const _bold = TextStyle(fontWeight: FontWeight.bold);
+
   bool _open = true;
 
   @override
@@ -75,7 +78,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
           : l10n.activeUnitBattleTeam(widget.battleName, team),
       style: const TextStyle(fontWeight: FontWeight.bold),
     );
-    final unitName = unit == null
+    final label = unit == null
         ? l10n.activeUnitNone
         : unitLabel(l10n, names, unit);
     // A unit its team owns (the HQ) has its own card, and no name.
@@ -109,7 +112,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
               ),
             ),
           ),
-          if (!_open) Text(unitName),
+          if (!_open) Text(label),
           if (_open) ...[
             if (section case final section?)
               Row(
@@ -138,10 +141,17 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    unitName,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                  child: unit == null
+                      ? Text(label, style: _bold)
+                      : Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: UnitNameButton(
+                            unit: unit,
+                            name: unitName(l10n, names, unit),
+                            label: label,
+                            style: _bold,
+                          ),
+                        ),
                 ),
                 if (unit != null && !teamOwned && !teammate && section != null)
                   RenameButton(
@@ -151,7 +161,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
                   ),
                 if (_centreAt(unit) case final at?)
                   IconButton(
-                    tooltip: l10n.unitsCentreOn(unitName),
+                    tooltip: l10n.unitsCentreOn(label),
                     icon: const Icon(Icons.my_location, size: 20),
                     color: Colors.white70,
                     visualDensity: VisualDensity.compact,
