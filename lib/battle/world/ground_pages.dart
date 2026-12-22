@@ -27,12 +27,30 @@ int pageHeight(CellRect cells) => cells.y1 - cells.y0 + 1;
 /// material reads it back as `round(alpha × 3)`.
 int drawOrderByte(String terrain) => terrainDrawOrder(terrain) * 85;
 
+/// The cells round a page that its terrain's texture holds too, on each
+/// side: the ground's material draws a cell on the diagonal from its
+/// neighbours and theirs (`cornerTerrain`), so a cell at the page's edge needs
+/// the next page's.
+const terrainPageBorder = 1;
+
+/// The texels along the terrain's texture of a page of [cells], from west to
+/// east: one a cell, [terrainPageBorder] included.
+int terrainPageWidth(CellRect cells) =>
+    pageWidth(cells) + 2 * terrainPageBorder;
+
+/// The texels along the terrain's texture of a page of [cells], from north
+/// to south: one a cell, [terrainPageBorder] included.
+int terrainPageHeight(CellRect cells) =>
+    pageHeight(cells) + 2 * terrainPageBorder;
+
 /// The terrain of the page of [cells] as the pixels of its texture: red,
-/// green, blue and alpha, a byte each, the north-west cell first. A cell has
-/// the colour of its terrain (`terrainColors`, grey for any other), as it
-/// is: the material multiplies it by the slope's shade of the tile's
-/// vertices. Its alpha is the terrain's [drawOrderByte], which the material
-/// needs to draw the ground on the diagonal.
+/// green, blue and alpha, a byte each, row by row from the north-west. The
+/// texture holds the [terrainPageBorder] cells round the page too; past the
+/// map's edge, the nearest cell of the map. A cell has the colour of its
+/// terrain (`terrainColors`, grey for any other), as it is: the material
+/// multiplies it by the slope's shade of the tile's vertices. Its alpha is
+/// the terrain's [drawOrderByte], which the material needs to draw the
+/// ground on the diagonal.
 Uint8List terrainPagePixels(MapData map, CellRect cells) {
   final names = map.spec.terrainIndex;
   final palette = Uint8List(names.length * 4);
@@ -44,13 +62,15 @@ Uint8List terrainPagePixels(MapData map, CellRect cells) {
       ..[i * 4 + 2] = (blue * 255).round()
       ..[i * 4 + 3] = drawOrderByte(name);
   }
-  final width = pageWidth(cells);
-  final pixels = Uint8List(width * pageHeight(cells) * 4);
+  const border = terrainPageBorder;
+  final pixels = Uint8List(
+    terrainPageWidth(cells) * terrainPageHeight(cells) * 4,
+  );
   var at = 0;
-  for (var y = cells.y0; y <= cells.y1; y++) {
-    final row = y * map.width;
-    for (var x = cells.x0; x <= cells.x1; x++) {
-      final terrain = map.terrain[row + x] * 4;
+  for (var y = cells.y0 - border; y <= cells.y1 + border; y++) {
+    final row = y.clamp(0, map.depth - 1) * map.width;
+    for (var x = cells.x0 - border; x <= cells.x1 + border; x++) {
+      final terrain = map.terrain[row + x.clamp(0, map.width - 1)] * 4;
       pixels.setRange(at, at += 4, palette, terrain);
     }
   }

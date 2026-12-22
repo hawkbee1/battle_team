@@ -103,8 +103,8 @@ Future<GroundMaterials> loadGroundMaterials(
     final cells = grid.cellsOf(root);
     final terrain = Texture2D.fromPixels(
       terrainPagePixels(map, cells),
-      pageWidth(cells),
-      pageHeight(cells),
+      terrainPageWidth(cells),
+      terrainPageHeight(cells),
       // Linear colours, averaged as they are down the mip chain.
       content: TextureContent.data,
       sampling: TextureSampling(

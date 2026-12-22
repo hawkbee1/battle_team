@@ -45,16 +45,49 @@ void main() {
   });
 
   group('terrainPagePixels', () {
-    test("holds the colour of each cell's terrain, north-west first", () {
+    const grass = [29, 100, 7, 0];
+    const road = [12, 12, 15, 170];
+    const grey = [128, 128, 128, 0];
+
+    List<int> texel(Uint8List pixels, int width, int x, int y) =>
+        pixels.sublist((y * width + x) * 4, (y * width + x) * 4 + 4);
+
+    test('M7.35 holds the page and the cell round it on each side', () {
+      expect(terrainPageWidth(page), 4 + 2 * terrainPageBorder);
+      expect(terrainPageHeight(page), 3 + 2 * terrainPageBorder);
+
       final pixels = terrainPagePixels(_map(8, 4), page);
 
+      expect(pixels.length, 6 * 5 * 4);
+      // Row 0 of the map, above the page, is grass; row 1 is the road.
+      for (var x = 0; x < 6; x++) {
+        expect(texel(pixels, 6, x, 0), grass);
+        expect(texel(pixels, 6, x, 1), road);
+        expect(texel(pixels, 6, x, 2), grass);
+      }
+    });
+
+    test("M7.35 repeats the map's last cell past its edge", () {
+      // The map's last row is 3: the border below the page repeats it.
+      final pixels = terrainPagePixels(_map(8, 4), (
+        x0: 6,
+        y0: 0,
+        x1: 7,
+        y1: 0,
+      ));
+
+      // Columns 5 to 7 of the map, then 7 again; rows 0, 0 again, then 1.
       expect(pixels.length, 4 * 3 * 4);
-      // Row 1 of the map is the road, the page's first row.
-      expect(pixels.sublist(0, 4), [12, 12, 15, 170]);
-      expect(pixels.sublist(3 * 4, 4 * 4), [12, 12, 15, 170]);
-      // Row 2 is grass.
-      expect(pixels.sublist(4 * 4, 5 * 4), [29, 100, 7, 0]);
-      expect(pixels.sublist(11 * 4), [29, 100, 7, 0]);
+      for (final y in [0, 1]) {
+        expect(
+          [for (var x = 0; x < 4; x++) ...texel(pixels, 4, x, y)],
+          [...grass, ...grass, ...grey, ...grey],
+        );
+      }
+      expect(
+        [for (var x = 0; x < 4; x++) ...texel(pixels, 4, x, 2)],
+        [...road, ...road, ...road, ...road],
+      );
     });
 
     test('holds the drawing order of each terrain in alpha', () {
@@ -65,17 +98,6 @@ void main() {
         ],
         [0, 85, 170, 255, 255],
       );
-    });
-
-    test('draws a terrain without a colour grey', () {
-      final pixels = terrainPagePixels(_map(8, 4), (
-        x0: 6,
-        y0: 0,
-        x1: 7,
-        y1: 0,
-      ));
-
-      expect(pixels, [29, 100, 7, 0, 128, 128, 128, 0]);
     });
   });
 
