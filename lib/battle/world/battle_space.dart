@@ -117,18 +117,23 @@ const selectionRing = UnitRing(innerM: 3.3, marginM: 0.5);
 /// The target ring, just outside the selection mark.
 const targetRing = UnitRing(innerM: 4.4, marginM: 1.6);
 
-/// The colour each terrain type is drawn with; grey for any other.
+/// The colour each terrain type is drawn with, linear RGB (the sRGB it was
+/// picked as in the comment); grey for any other. Saturated rather than
+/// pastel (M7 Issue 34): the pairs that meet on a map stand further apart
+/// than they did, in the open, under the fog and under each weather's haze,
+/// and none comes within 15 (OKLab × 100) of a team's colour
+/// (`terrain_contrast_test.dart` measures them).
 const terrainColors = <String, (double, double, double)>{
-  'grass': (0.47, 0.62, 0.31),
-  'forest_floor': (0.27, 0.42, 0.22),
-  'sand': (0.86, 0.80, 0.58),
-  'mud': (0.45, 0.38, 0.28),
-  'rock': (0.55, 0.54, 0.52),
-  'road': (0.36, 0.36, 0.38),
-  'town_street': (0.56, 0.54, 0.50),
-  'mountain': (0.48, 0.45, 0.42),
-  'river': (0.27, 0.47, 0.75),
-  'lake': (0.22, 0.42, 0.70),
+  'grass': (0.114, 0.392, 0.027), // #5FA82E
+  'forest_floor': (0.023, 0.144, 0.013), // #2A6A1E
+  'sand': (0.694, 0.423, 0.122), // #D9AE62
+  'mud': (0.156, 0.068, 0.023), // #6E4A2A
+  'rock': (0.262, 0.258, 0.216), // #8C8B80
+  'road': (0.048, 0.048, 0.058), // #3E3E44
+  'town_street': (0.397, 0.323, 0.216), // #A99A80
+  'mountain': (0.156, 0.091, 0.058), // #6E5544
+  'river': (0.001, 0.061, 0.133), // #044666
+  'lake': (0.012, 0.048, 0.223), // #1C3E82
 };
 
 /// How far a bridge's deck stands above the highest ground at and around
