@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_team/battle/world/battle_space.dart';
+import 'package:battle_team/battle/world/diagonal_ground.dart';
 import 'package:battle_team/battle/world/ground_tiles.dart';
 import 'package:battle_team/fog/model/fog_model.dart';
 import 'package:battle_team/fog/model/fog_shading.dart';
@@ -21,20 +22,27 @@ int pageWidth(CellRect cells) => cells.x1 - cells.x0 + 1;
 /// The texels along a page of [cells], from north to south: one a cell.
 int pageHeight(CellRect cells) => cells.y1 - cells.y0 + 1;
 
+/// The alpha byte of a terrain in the page's texture: its
+/// [terrainDrawOrder], 0 to 3, spread over the byte (85 a step) so that the
+/// material reads it back as `round(alpha × 3)`.
+int drawOrderByte(String terrain) => terrainDrawOrder(terrain) * 85;
+
 /// The terrain of the page of [cells] as the pixels of its texture: red,
 /// green, blue and alpha, a byte each, the north-west cell first. A cell has
 /// the colour of its terrain (`terrainColors`, grey for any other), as it
 /// is: the material multiplies it by the slope's shade of the tile's
-/// vertices.
+/// vertices. Its alpha is the terrain's [drawOrderByte], which the material
+/// needs to draw the ground on the diagonal.
 Uint8List terrainPagePixels(MapData map, CellRect cells) {
   final names = map.spec.terrainIndex;
-  final palette = Uint8List(names.length * 3);
+  final palette = Uint8List(names.length * 4);
   for (final (i, name) in names.indexed) {
     final (red, green, blue) = terrainColors[name] ?? (0.5, 0.5, 0.5);
     palette
-      ..[i * 3] = (red * 255).round()
-      ..[i * 3 + 1] = (green * 255).round()
-      ..[i * 3 + 2] = (blue * 255).round();
+      ..[i * 4] = (red * 255).round()
+      ..[i * 4 + 1] = (green * 255).round()
+      ..[i * 4 + 2] = (blue * 255).round()
+      ..[i * 4 + 3] = drawOrderByte(name);
   }
   final width = pageWidth(cells);
   final pixels = Uint8List(width * pageHeight(cells) * 4);
@@ -42,12 +50,8 @@ Uint8List terrainPagePixels(MapData map, CellRect cells) {
   for (var y = cells.y0; y <= cells.y1; y++) {
     final row = y * map.width;
     for (var x = cells.x0; x <= cells.x1; x++) {
-      final terrain = map.terrain[row + x] * 3;
-      pixels
-        ..[at++] = palette[terrain]
-        ..[at++] = palette[terrain + 1]
-        ..[at++] = palette[terrain + 2]
-        ..[at++] = 255;
+      final terrain = map.terrain[row + x] * 4;
+      pixels.setRange(at, at += 4, palette, terrain);
     }
   }
   return pixels;
