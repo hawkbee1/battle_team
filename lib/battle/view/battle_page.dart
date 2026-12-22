@@ -29,6 +29,7 @@ import 'package:battle_team/names/names.dart';
 import 'package:battle_team/share/cubit/share_cubit.dart';
 import 'package:battle_team/shop/cubit/shop_cubit.dart';
 import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/unit_stats/model/unit_type_stats.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,8 +37,9 @@ import 'package:material_ui/material_ui.dart';
 /// {@template battle_page}
 /// Opens the battle of the [BattleRepository] in the tree as its player:
 /// loads the map, the unit types' bodies and what the order pre-check
-/// reads, finds the battle's host and plays. While it loads, the loading
-/// screen shows the share of the loads done (`LoadingScreen`). Its map, its
+/// reads (the stats sheet's unit types' values come from it), finds the
+/// battle's host and plays. While it loads, the loading screen shows the
+/// share of the loads done (`LoadingScreen`). Its map, its
 /// 3D world and its scene are built by the functions it is given, so that
 /// tests run without a GPU.
 /// {@endtemplate}
@@ -139,6 +141,7 @@ class _BattlePageState extends State<BattlePage> {
       MapData map,
       UnitBodies bodies,
       OrderPreCheck preCheck,
+      UnitStatsBook stats,
       MovePreviewer previewer,
       GroundSight sight,
       BattleWorld world,
@@ -161,6 +164,11 @@ class _BattlePageState extends State<BattlePage> {
       map: map,
       bodies: bodies,
       preCheck: preCheck,
+      // The pre-check's own unit types and weapons: no load of its own.
+      stats: UnitStatsBook.fromData(
+        units: preCheck.units,
+        combat: preCheck.combat,
+      ),
       previewer: previewer,
       sight: sight,
       world: widget.worldBuilder(
@@ -183,6 +191,8 @@ class _BattlePageState extends State<BattlePage> {
         builder: (context, snapshot) => switch (snapshot) {
           AsyncSnapshot(:final data?) => MultiBlocProvider(
             providers: [
+              // The unit types' values, which the stats sheet shows.
+              RepositoryProvider.value(value: data.stats),
               // First, and not lazy: it follows the view from the
               // first message the battle cubit makes the repository
               // fetch.
