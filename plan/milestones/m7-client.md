@@ -438,6 +438,100 @@ Acceptance criteria:
 - The share menu sends money (ECO-08) and units: each unit with its fee, 10 w€ per level. The host refuses a send without the money, out of 10 m, without the receiver's room or level; a refused send costs nothing.
 - English and French.
 
+
+## Issue 33: A unit's stats, from its name
+Rules: decisions 237, 260, 267, 268, 269; UNIT-45, UNIT-48, MAP-51.
+Packages: `battle_team` (app).
+Depends on: none (no wire change).
+
+- Designer, 2026-12-22 (ticket "mvp battle team"): *press or click a unit's name to get a display of its stats.*
+- Assumed: the name is a button wherever it titles a selected unit (the unit card, the teammate card, the phone's panel). The stats sheet shows what the section knows and nothing more (decision 237): for its own unit, what the host sent of it (HP, AP and their maxima, sight, camouflage, level and XP, its weapon and rounds) beside its type's values; for a teammate's unit, what the teammate card already knows (type, level) and its type's values. A type's values come from the bundled `plan/data` through `battle_rules`, never from a copy: hit points, AP and their recovery, speed by terrain, sight, camouflage, buy level, weapon slots with each weapon's range, damage and AP cost.
+
+Acceptance criteria:
+- A tap or a click on the selected unit's name opens its stats; a tap outside, the close button or Escape closes it; the rename button still renames.
+- Own unit: the host's values, and its type's beside them where they differ (a unit with skills). Teammate's unit: its type's values and its level only, nothing of its HP or AP.
+- No value written in the app: each comes from the view or from the bundled data.
+- English and French; phone (sheet) and desktop (dialog).
+
+## Issue 34: Stronger ground colours
+Rules: none (look only); `stack/04` (frame budget unchanged).
+Packages: `battle_team` (app).
+Depends on: none.
+
+- Designer, 2026-12-22 (ticket "mvp battle team"): *more colour contrast: the colours are too pastel, which is not good for a battle game.* Asked which parts: *the map ground.*
+- Assumed: the ground's terrain colours only (`terrainColors`): grass, forest floor, sand, mud, rock, road, town street, mountain, river, lake. Units, team colours, buildings and the interface keep theirs. The fog's tint and the weather's haze are tuned again only if the new colours lose their contrast under them.
+
+Acceptance criteria:
+- Every terrain colour is more saturated than today's, and each pair of terrains that meet on a map (grass and forest, grass and road, road and town street, grass and river, river and lake, rock and mountain) stands further apart than today (OKLab distance, tested).
+- Under the fog's shade, and in rain, fog and snow, the pairs still stand apart.
+- A picture before and after on `mesnil_au_grain` and on a town of `la_trinite`, for the designer.
+
+## Issue 35: Roads, bridges and rivers drawn on the diagonal
+Rules: none (look only; the cells stay what they are for every rule: MAP-50, movement, sight); `stack/04`.
+Packages: `battle_team` (app).
+Depends on: Issue 34 (same ground files).
+
+- Designer, 2026-12-22 (ticket "mvp battle team"): *draw diagonals for roads, bridges and rivers, with ground for some portions of a cell when necessary: many things appear as stairs on the map, which is not good for the player and not realistic at all.*
+- Assumed:
+  - Where two terrains meet in a stair, the boundary is drawn on the diagonal: a cell's corner is cut, from the middle of one side to the middle of the next, when its two neighbours on those sides agree on another terrain. The road cell at the outer corner of a step loses that corner to the ground, the ground cell in the step's notch takes that corner of road, and the boundary becomes one straight line at 45°.
+  - Where two diagonal cells of a road (or a river) touch only by a corner, the road joins them: water first, then road, then town street, over every other terrain.
+  - A bridge is drawn as one straight deck along its crossing, as wide as its road, instead of one block per cell.
+  - It is a drawing only: a unit on the ground part of a road cell moves on road, as before.
+
+Acceptance criteria:
+- A road, a river or a lake shore at 45° shows a straight edge instead of stairs; at other angles, straight runs joined at 45° instead of single-cell steps.
+- A road one cell wide on the diagonal is drawn as one continuous band.
+- A bridge across a river at an angle is one straight deck over its cells.
+- The same drawing near and far; frame time on `la_trinite` within 5 % of before.
+- Pictures before and after, for the designer.
+
+## Issue 36: Buildings from the Toon Shooter kit, relics as statues
+Rules: RELIC-01 (huge statues of the gods of war); decision 237; `stack/04` (frame budget).
+Packages: `battle_team` (app, `tool/models`, `assets_src`).
+Depends on: Issue 35 (same building and bridge files).
+
+- Designer, 2026-12-22 (ticket "mvp battle team"): *3D drawing of buildings and relics; the inbox holds elements to achieve this* (the Toon Shooter Game Kit, Quaternius, CC0, already the source of the toon soldier). For the relics, the kit has no statue: *find a CC0 statue* and propose it to the designer before using it.
+- Assumed:
+  - A building whose outline fits one of the kit's buildings (`Structure_1` to `_4`, `Container_Long`, `Container_Small`), turned along the outline's long side and scaled by at most a third, is drawn with it; the kit's model is picked by the building's seed, so the same building always gets the same.
+  - A building too large for any (the blocks of a town) keeps its mesh made in code, in the kit's colours, with kit pieces on its roof (water tank, pipes).
+  - A relic is the statue the designer picks, about 12 m tall as the pillar was, on a plinth in its owner's colour (white for nobody's).
+  - Only the drawing changes: a building's cells, hit points and sight blocking stay the map's.
+
+Acceptance criteria:
+- On `la_trinite` and `mesnil_au_grain`, buildings are the kit's models where they fit and the kit-coloured blocks elsewhere; a destroyed building disappears as before.
+- Each relic is the chosen statue, its plinth in its owner's colour, changing when it is captured.
+- Near and far models within the budgets of `tool/models/inspect.mjs`; frame time on `la_trinite` measured before and after.
+- Every model's source and licence in `assets/3d_models/SOURCES.md`.
+
+## Issue 37: The HQ starts at a random place of its team's starting area
+Rules: decision 271, Q-HQ-23; HQ-01, MAP-03, RELIC-02.
+Packages: `battle_team` (plan, data), `battle_rules` (the setting), `battle_map`, `battle_host`.
+Depends on: none.
+
+- Designer, 2026-12-22 (ticket "mvp battle team"): *more random HQ positions at the start of a map: a random point in an area which is not a circle but more a rectangle along a side of the map, up to 4 teams, one side each; a circle area for more than 4 teams.*
+- Decision 271 and Q-HQ-23 say what is assumed of the area and of a valid place.
+
+Acceptance criteria:
+- Two battles on `mesnil_au_grain` with different seeds start their HQs at different places, each in its team's band (west and east), on a valid place; the same seed starts them at the same places.
+- With 3 and 4 teams, each team takes its own side; with 5 teams (`saint_lo`), each HQ is in the circle around its starting point.
+- From each HQ's place a pushed relic reaches every relic.
+- A battle restored from its snapshot or its log keeps its HQs where they started.
+- After `hq_start.tries` invalid draws, the HQ takes the map's starting point.
+
+## Issue 38: The Voiteur map, 10 × 10 km on 1 × 1 km
+Rules: decision 272, Q-MAP-32; MAP-02, MAP-03, MAP-52; stack decision 5 (authoring).
+Packages: `battle_map` (import, the new map), `battle_team` (app: the bundled map), the hosts' compose files.
+Depends on: Issue 37 (both change `battle_map`).
+
+- Designer, 2026-12-22 (ticket "mvp battle team"): *take the map centred on Voiteur, 10 × 10 km, and divide everything by 10 to make a 1 × 1 km map of it.* Asked about heights and widths: *real heights, real road and river widths.*
+- Q-MAP-32 says what is assumed of the rest.
+
+Acceptance criteria:
+- An import file takes a shrink factor: the area fetched is the map's times the factor, every position on the ground is divided by it, heights stay real, and roads and rivers keep their real width in the map's metres.
+- `voiteur` is 500 × 500 cells of 2 m, centred on the village of Voiteur, with its starting points for two teams checked by `check_starts`.
+- Its section of `maps/README.md` gives its area, its data dates, its heights (lowest, highest) and what the ground left (where pushed relics cannot go).
+- The app bundles it and a battle runs on it.
+
 ---
 
-Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. 29 runs after M7.28. 30 runs after 29, 31 after 30; the hosts and the app are rebuilt after each. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
+Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. 29 runs after M7.28. 30 runs after 29, 31 after 30; the hosts and the app are rebuilt after each. 33 runs alone; 34, 35 and 36 in that order (the same ground and building files); 37 then 38 (both change `battle_map`), beside the app's. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.

@@ -5,7 +5,7 @@ Status: **ready**. Decisions come from the Q&A with the game designer; changes g
 ## 1. Maps are hand-authored
 - **MAP-01** Battle maps are designed by hand (no procedural generation). A battle picks one authored map.
 - **MAP-02** A map defines: ground layout, biomes, trees, rivers, lakes, mountains, roads, towns, floating islands, team starting points, and the initial positions of the special units (8 by design; from `victory.relics_to_hold` to fewer than twice as many, decision 218).
-- **MAP-03** **Number of teams and map size are battle settings** (chosen when a battle is created, within what the chosen map supports). Each map file declares which team counts it supports and its starting points.
+- **MAP-03** **Number of teams and map size are battle settings** (chosen when a battle is created, within what the chosen map supports). Each map file declares which team counts it supports and its starting points; an HQ starts at a place drawn in its team's starting area, which the starting point gives (HQ-01, decision 271).
 - **MAP-04** Maps are up to **10,000 × 50,000 m**; a battle has **2 to 5 teams**. (Decision 84)
 - **MAP-05** Consequence for the build: we need a map format, an authoring workflow and a loader on server and client.
 
@@ -78,6 +78,7 @@ The observe bonus is a scout's while it observes (UNIT-34, decision 184), 0 othe
 - **MAP-33** **Height bonus**: an observer standing higher than the target sees farther, up to a cap.
 - **MAP-34** Then forest concealment applies, and hard blockers (mountains, buildings) still block.
 - **MAP-51** **Camouflage** (decision 267): every unit type has a camouflage in metres (`camouflage_m` in `data/units.yaml`, 0 when absent). It comes off the effective vision of an **enemy** observer once weather, terrain and height are counted, never below 0, before forest concealment (MAP-27, MAP-34): a camouflaged unit stays hidden even close. A unit is never hidden from its own team, and the ground it stands on is seen as before (decision 246). Moving, firing and observing do not change it, and it does not evolve. Since a unit fires only at what it sees (MAP-30), camouflage also keeps it from being fired at.
+- **MAP-52** **A shrunk map** (decision 272): a map can be made from a real area shrunk by a factor (10 for the Voiteur map: 10 × 10 km on 1 × 1 km). Every distance on the ground is divided by the factor; the heights stay real, and so do the widths of roads and rivers.
 - **MAP-35** Values in `data/terrain.yaml` (`vision`, `weather`, `vision_factor` per terrain).
 
 ## 6. Terrain types
