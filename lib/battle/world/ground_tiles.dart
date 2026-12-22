@@ -347,17 +347,19 @@ typedef ChunkId = ({int x, int y});
 /// cells of a tree a few metres across).
 typedef TreeSpot = ({int cell, int side});
 
-/// The objects of a chunk that are drawn: its `trees`, and the cells
-/// (`y × width + x`) of its `buildings` and of its `bridges`.
+/// The objects of a chunk that are drawn: its `trees`, the cells (`y ×
+/// width + x`) of its `buildings`, and its `bridges`, each the cells it
+/// spans.
 typedef ObjectChunk = ({
   List<TreeSpot> trees,
   List<int> buildings,
-  List<int> bridges,
+  List<List<CellRef>> bridges,
 });
 
 /// The trees, buildings and bridges (`bridgeTypes`) of [map] by chunk of
 /// [cells] cells, so that only those near the eye are drawn: a tree in the
-/// chunk of its spot's cell.
+/// chunk of its spot's cell, a bridge in the chunk of its cell nearest its
+/// middle, drawn whole there.
 Map<ChunkId, ObjectChunk> objectChunks(
   MapData map, {
   int cells = groundTileQuads,
@@ -376,14 +378,13 @@ Map<ChunkId, ObjectChunk> objectChunks(
       chunkOf(spot).trees.add((cell: spot.y * map.width + spot.x, side: side));
       continue;
     }
-    final listOf = switch (type) {
-      'building' => (ObjectChunk chunk) => chunk.buildings,
-      _ when bridgeTypes.contains(type) => (ObjectChunk chunk) => chunk.bridges,
-      _ => null,
-    };
-    if (listOf == null) continue;
+    if (bridgeTypes.contains(type)) {
+      chunkOf(_treeSpot(feature.cells).$1).bridges.add(feature.cells);
+      continue;
+    }
+    if (type != 'building') continue;
     for (final cell in feature.cells) {
-      listOf(chunkOf(cell)).add(cell.y * map.width + cell.x);
+      chunkOf(cell).buildings.add(cell.y * map.width + cell.x);
     }
   }
   return chunks;

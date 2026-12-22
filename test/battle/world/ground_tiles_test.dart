@@ -339,10 +339,40 @@ void main() {
         (cell: 63 * 200 + 63, side: 1),
       ]);
       expect(chunks[(x: 1, y: 0)]!.trees, [(cell: 2 * 200 + 64, side: 1)]);
-      expect(chunks[(x: 1, y: 0)]!.bridges, [3 * 200 + 70, 3 * 200 + 71]);
+      expect(chunks[(x: 1, y: 0)]!.bridges, [
+        [const CellRef(70, 3), const CellRef(71, 3)],
+      ]);
       expect(chunks[(x: 0, y: 0)]!.bridges, isEmpty);
       expect(chunks[(x: 2, y: 1)]!.buildings, [70 * 200 + 130]);
       expect(chunks[(x: 2, y: 1)]!.trees, isEmpty);
+    });
+
+    test('a bridge across two chunks is drawn whole, in the chunk of its '
+        'cell nearest its middle', () {
+      const cells = [
+        CellRef(61, 3),
+        CellRef(62, 3),
+        CellRef(63, 4),
+        CellRef(64, 4),
+        CellRef(65, 5),
+        CellRef(66, 5),
+      ];
+      final map = mapOf(
+        200,
+        100,
+        features: const [
+          MapFeature(
+            kind: FeatureKind.construction,
+            type: 'bridge',
+            cells: cells,
+          ),
+        ],
+      );
+
+      final chunks = objectChunks(map);
+
+      expect(chunks.keys, [(x: 0, y: 0)]);
+      expect(chunks[(x: 0, y: 0)]!.bridges, [cells]);
     });
 
     test('a tree of several cells is drawn once, at the cell nearest its '

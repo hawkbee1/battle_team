@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:battle_team/battle/world/building_mesh.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -11,7 +13,6 @@ int at(int x, int y) => y * width + x;
 List<BuildingArrays> build(
   List<int> cells, {
   double Function(double east, double south)? heightAt,
-  double? slabM,
   int maxVertices = 24000,
 }) {
   final ground = heightAt ?? (east, south) => 0;
@@ -23,7 +24,6 @@ List<BuildingArrays> build(
     topAt: (x, y) => x >= 0 && x < width && y >= 0 && cells.contains(at(x, y))
         ? (roof: ground(x * 10 + 5, y * 10 + 5) + 6, look: buildingLooks.first)
         : null,
-    slabM: slabM,
     maxVertices: maxVertices,
   );
 }
@@ -45,6 +45,19 @@ int quadsFacing(BuildingArrays mesh, Vector3 normal) {
     }
   }
   return count;
+}
+
+/// Whether [slab] covers the centre of each of [cells], of [cellSizeM]
+/// metres: a unit on a bridge's cell stands on its deck.
+bool covers(BridgeSlab slab, List<(int, int)> cells, double cellSizeM) {
+  final (cx, cz) = slab.centre;
+  final (dx, dz) = slab.direction;
+  return cells.every((cell) {
+    final east = (cell.$1 + 0.5) * cellSizeM - cx;
+    final south = (cell.$2 + 0.5) * cellSizeM - cz;
+    return (east * dx + south * dz).abs() <= slab.length / 2 + 1e-9 &&
+        (south * dx - east * dz).abs() <= slab.width / 2 + 1e-9;
+  });
 }
 
 void main() {
@@ -198,16 +211,6 @@ void main() {
       }
     });
 
-    test('a slab, a bridge deck, is that thick, with an underside', () {
-      final mesh = build([at(2, 3), at(3, 3)], slabM: 1.5).single;
-
-      expect(quadsFacing(mesh, Vector3(0, -1, 0)), 2);
-      final ys = {
-        for (var v = 0; v < mesh.positions.length ~/ 3; v++) vertex(mesh, v).y,
-      };
-      expect(ys, {6, 4.5});
-    });
-
     test('a cell no building stands on draws nothing', () {
       final mesh = buildingArrays(
         cells: [at(2, 3), at(5, 5)],
@@ -234,6 +237,143 @@ void main() {
           mesh.indices.every((index) => index < mesh.positions.length ~/ 3),
           isTrue,
         );
+      }
+    });
+  });
+
+  group('bridgeSlab', () {
+    test('a straight bridge is a slab one cell wide along its cells', () {
+      final slab = bridgeSlab([(3, 5), (4, 5), (5, 5), (6, 5)], 2);
+
+      expect(slab.centre.$1, closeTo(10, 1e-9));
+      expect(slab.centre.$2, closeTo(11, 1e-9));
+      expect(slab.direction.$1.abs(), closeTo(1, 1e-9));
+      expect(slab.direction.$2, closeTo(0, 1e-9));
+      expect(slab.length, closeTo(8, 1e-9));
+      expect(slab.width, closeTo(2, 1e-9));
+    });
+
+    test('a bridge going south is a slab along the rows', () {
+      final slab = bridgeSlab([(4, 1), (4, 2), (4, 3)], 2);
+
+      expect(slab.direction.$1, closeTo(0, 1e-9));
+      expect(slab.direction.$2.abs(), closeTo(1, 1e-9));
+      expect(slab.length, closeTo(6, 1e-9));
+      expect(slab.width, closeTo(2, 1e-9));
+    });
+
+    test('a bridge whose cells step at 45° is one slab on the diagonal, as '
+        'wide as the band its steps make', () {
+      final cells = [(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)];
+      final slab = bridgeSlab(cells, 2);
+
+      expect(slab.direction.$1, closeTo(math.sqrt1_2, 1e-9));
+      expect(slab.direction.$2, closeTo(math.sqrt1_2, 1e-9));
+      // The centres spread 4 diagonals of a cell along and one half
+      // across.
+      expect(slab.length, closeTo((4 * math.sqrt1_2 + 1) * 2, 1e-9));
+      expect(slab.width, closeTo((math.sqrt1_2 + 1) * 2, 1e-9));
+      expect(covers(slab, cells, 2), isTrue);
+    });
+
+    test('a bridge whose cells step at 2:1 is one slab at that angle', () {
+      final cells = [
+        (0, 0), (1, 0), (2, 0), (2, 1), (3, 1), (4, 1), //
+        (4, 2), (5, 2), (6, 2), (6, 3), (7, 3), (8, 3),
+      ];
+      final slab = bridgeSlab(cells, 2);
+
+      final angle = math.atan2(slab.direction.$2, slab.direction.$1);
+      expect(angle, closeTo(math.atan(0.5), 0.05));
+      expect(slab.width, lessThan(2 * 2.5));
+      expect(covers(slab, cells, 2), isTrue);
+    });
+
+    test("saint_lo_1km's two bridges, at angles over the Vire, are each one "
+        'slab over all their cells', () {
+      const first = [
+        (151, 74), (151, 75), (152, 75), (153, 75), (154, 75), (154, 76), //
+        (155, 76), (156, 76), (156, 77), (157, 77), (158, 77), (159, 77),
+        (159, 78), (160, 78), (161, 78), (161, 79), (162, 79), (163, 79),
+        (163, 80),
+      ];
+      const second = [
+        (272, 259), (273, 259), (273, 260), (274, 260), (274, 261), //
+        (275, 261), (275, 262), (276, 262), (276, 263), (277, 263),
+        (277, 264), (278, 264), (278, 265), (279, 265), (279, 266),
+      ];
+
+      for (final cells in [first, second]) {
+        final slab = bridgeSlab(cells, 2);
+        expect(covers(slab, cells, 2), isTrue);
+        expect(slab.width, lessThan(2 * 2.5));
+      }
+    });
+
+    test('a bridge of one cell is that cell', () {
+      final slab = bridgeSlab([(7, 2)], 2);
+
+      expect(slab.centre, (15.0, 5.0));
+      expect(slab.length, 2);
+      expect(slab.width, 2);
+    });
+  });
+
+  group('bridgeArrays', () {
+    test('no bridge, no mesh', () {
+      expect(bridgeArrays([]), isNull);
+    });
+
+    test('a bridge is a box: its deck on top, its slab thick under it', () {
+      final slab = bridgeSlab([(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)], 2);
+      final mesh = bridgeArrays([(slab: slab, deck: 7)])!;
+
+      expect(mesh.positions, hasLength(24 * 3));
+      expect(mesh.indices, hasLength(12 * 3));
+      expect(quadsFacing(mesh, Vector3(0, 1, 0)), 1);
+      expect(quadsFacing(mesh, Vector3(0, -1, 0)), 1);
+      final ys = {for (var v = 0; v < 24; v++) vertex(mesh, v).y};
+      expect(ys, {7, closeTo(7 - bridgeSlabM, 1e-6)});
+      // The top's corners are the slab's, turned along the bridge.
+      final (cx, cz) = slab.centre;
+      final (dx, dz) = slab.direction;
+      for (var v = 0; v < 4; v++) {
+        final corner = vertex(mesh, v);
+        final along = (corner.x - cx) * dx + (corner.z - cz) * dz;
+        final across = (corner.z - cz) * dx - (corner.x - cx) * dz;
+        expect(along.abs(), closeTo(slab.length / 2, 1e-4));
+        expect(across.abs(), closeTo(slab.width / 2, 1e-4));
+      }
+      expect(mesh.colors.sublist(0, 4), [
+        closeTo(bridgeLook.roof.$1, 1e-6),
+        closeTo(bridgeLook.roof.$2, 1e-6),
+        closeTo(bridgeLook.roof.$3, 1e-6),
+        1,
+      ]);
+      expect(mesh.colors.sublist(4 * 4, 4 * 4 + 3), [
+        closeTo(bridgeLook.walls.$1, 1e-6),
+        closeTo(bridgeLook.walls.$2, 1e-6),
+        closeTo(bridgeLook.walls.$3, 1e-6),
+      ]);
+    });
+
+    test('every triangle of a bridge faces the way its normal says', () {
+      final mesh = bridgeArrays([
+        (slab: bridgeSlab([(0, 0), (1, 0), (1, 1), (2, 1)], 2), deck: 3),
+        (slab: bridgeSlab([(5, 5), (5, 6), (5, 7)], 2), deck: 4),
+      ])!;
+
+      expect(mesh.positions, hasLength(48 * 3));
+      for (var i = 0; i < mesh.indices.length; i += 3) {
+        final a = vertex(mesh, mesh.indices[i]);
+        final b = vertex(mesh, mesh.indices[i + 1]);
+        final c = vertex(mesh, mesh.indices[i + 2]);
+        final normal = Vector3(
+          mesh.normals[mesh.indices[i] * 3],
+          mesh.normals[mesh.indices[i] * 3 + 1],
+          mesh.normals[mesh.indices[i] * 3 + 2],
+        );
+        expect((b - a).cross(c - a).normalized().dot(normal), closeTo(1, 1e-5));
       }
     });
   });

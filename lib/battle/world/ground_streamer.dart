@@ -119,11 +119,6 @@ class GroundStreamer {
     cellSizeM: surface.cell,
     heightAt: surface.groundAt,
   );
-  // The deck of each bridge cell, as a building's top: a road on stone.
-  late final Map<int, BuildingTop> _deckTops = {
-    for (final MapEntry(key: cell, value: deck) in surface.decks.entries)
-      cell: (roof: deck, look: bridgeLook),
-  };
   // The roofs and the walls take their colours from the vertices.
   // Double-sided, so a building does not depend on the winding flutter_scene
   // culls.
@@ -321,7 +316,7 @@ class GroundStreamer {
   /// The buildings and the bridges of a chunk, as the meshes of
   /// `buildingArrays`: a building under the roof of its own, with a wall
   /// where what stands next door, in this chunk or another, is lower; a
-  /// bridge as a slab of deck.
+  /// bridge as one straight slab (`bridgeSlab`) at its deck's height.
   Node _makeObjects(ChunkId id, ObjectChunk chunk) {
     final node = Node(name: 'objects_${id.x}_${id.y}');
     BuildingTop? Function(int x, int y) topIn(Map<int, BuildingTop> tops) =>
@@ -336,14 +331,15 @@ class GroundStreamer {
         heightAt: surface.groundAt,
         topAt: topIn(_buildingTops),
       ),
-      ...buildingArrays(
-        cells: chunk.bridges,
-        width: map.width,
-        cellSizeM: surface.cell,
-        heightAt: surface.groundAt,
-        topAt: topIn(_deckTops),
-        slabM: bridgeSlabM,
-      ),
+      ?bridgeArrays([
+        for (final cells in chunk.bridges)
+          (
+            slab: bridgeSlab([
+              for (final cell in cells) (cell.x, cell.y),
+            ], surface.cell),
+            deck: surface.decks[cells.first.y * map.width + cells.first.x]!,
+          ),
+      ]),
     ];
     var triangles = 0;
     for (final arrays in meshes) {
