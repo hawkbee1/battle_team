@@ -25,15 +25,20 @@ typedef BuildingLook = ({
   (double, double, double) walls,
 });
 
-/// The looks buildings take in turn: slate and tiled roofs over walls of
-/// stone, render, concrete and brick, as in the towns of Normandy.
-const buildingLooks = <BuildingLook>[
-  (roof: (0.30, 0.32, 0.37), walls: (0.72, 0.62, 0.52)),
-  (roof: (0.42, 0.24, 0.20), walls: (0.82, 0.78, 0.70)),
-  (roof: (0.30, 0.32, 0.37), walls: (0.62, 0.60, 0.56)),
-  (roof: (0.52, 0.30, 0.22), walls: (0.72, 0.62, 0.52)),
-  (roof: (0.36, 0.36, 0.38), walls: (0.82, 0.78, 0.70)),
-  (roof: (0.42, 0.24, 0.20), walls: (0.66, 0.50, 0.40)),
+/// The grey of the Toon Shooter kit's metal, the roofs of the buildings no
+/// kit model fits.
+const kitGrey = (0.275, 0.287, 0.352);
+
+/// The looks the buildings no kit model fits take in turn (M7.36): the
+/// kit's grey roofs over walls in the colours of its containers and
+/// structures, red, blue, green, yellow and teal, so a town drawn in code
+/// sits beside the kit's models.
+const kitLooks = <BuildingLook>[
+  (roof: kitGrey, walls: (0.326, 0.048, 0.045)),
+  (roof: kitGrey, walls: (0.054, 0.088, 0.326)),
+  (roof: kitGrey, walls: (0.083, 0.157, 0.019)),
+  (roof: kitGrey, walls: (0.801, 0.508, 0.077)),
+  (roof: kitGrey, walls: (0.078, 0.266, 0.326)),
 ];
 
 /// How a bridge's deck looks: a road on stone.
@@ -62,7 +67,7 @@ int buildingSeed(int x, int y) =>
 /// The top of every building of [buildings] (each the cells it stands on,
 /// first its north-west one) by cell (`y × width + x`): one roof for all its
 /// cells, [buildingHeightM] above the highest ground at their centres
-/// ([heightAt]), and one of [buildingLooks]. Cells of the same building
+/// ([heightAt]), and one of [kitLooks]. Cells of the same building
 /// share the same record.
 Map<int, BuildingTop> buildingTops({
   required Iterable<List<(int, int)>> buildings,
@@ -84,7 +89,7 @@ Map<int, BuildingTop> buildingTops({
     final seed = buildingSeed(cells.first.$1, cells.first.$2);
     final top = (
       roof: ground + buildingHeightM(cells.length, seed),
-      look: buildingLooks[seed % buildingLooks.length],
+      look: kitLooks[seed % kitLooks.length],
     );
     for (final (x, y) in cells) {
       tops[y * width + x] = top;
@@ -178,23 +183,24 @@ List<BuildingArrays> buildingArrays({
   return meshes;
 }
 
-/// A bridge's deck as one straight slab, seen from above: its `centre`
-/// (east and south, in metres from the map's north-west corner), its
-/// `direction` along the bridge (a unit vector, east and south), and its
-/// `length` along it and `width` across it, in metres.
-typedef BridgeSlab = ({
+/// Cells seen from above as one straight box, a bridge's deck or a
+/// building's outline: its `centre` (east and south, in metres from the
+/// map's north-west corner), its `direction` along its main axis (a unit
+/// vector, east and south), and its `length` along it and `width` across
+/// it, in metres.
+typedef OrientedBounds = ({
   (double, double) centre,
   (double, double) direction,
   double length,
   double width,
 });
 
-/// The slab that covers the [cells] (column, row) of a bridge, of
-/// [cellSizeM] metres: along the main axis of their centres (the principal
+/// The box that covers the [cells] (column, row) of a bridge or a building,
+/// of [cellSizeM] metres: along the main axis of their centres (the principal
 /// axis, east for a single cell), as long as they reach along it and as
 /// wide as the band they make across it, one cell for a straight bridge.
 /// A bridge's cells step on a diagonal; its slab does not.
-BridgeSlab bridgeSlab(List<(int, int)> cells, double cellSizeM) {
+OrientedBounds orientedBounds(List<(int, int)> cells, double cellSizeM) {
   var meanX = 0.0;
   var meanY = 0.0;
   for (final (x, y) in cells) {
@@ -241,7 +247,9 @@ BridgeSlab bridgeSlab(List<(int, int)> cells, double cellSizeM) {
 /// The [bridges] as one mesh, each its `slab` with its top at its `deck`
 /// height, [bridgeSlabM] thick, in [bridgeLook]: a road on top, stone on
 /// the sides and under it. Null without any bridge.
-BuildingArrays? bridgeArrays(List<({BridgeSlab slab, double deck})> bridges) {
+BuildingArrays? bridgeArrays(
+  List<({OrientedBounds slab, double deck})> bridges,
+) {
   if (bridges.isEmpty) return null;
   final batch = _Batch();
   for (final (:slab, :deck) in bridges) {

@@ -91,6 +91,9 @@ class BattleCubit extends Cubit<BattleState> {
   // selected by default then, once, never again.
   bool _firstViewSeen = false;
 
+  // The version of the delta layer `BattleState.destroyed` was read from.
+  int? _worldVersion;
+
   /// Connects to the battle, and follows the battle time every second.
   void start() {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => emit(state));
@@ -127,6 +130,8 @@ class BattleCubit extends Cubit<BattleState> {
   }
 
   void _onSnapshot(BattleSnapshot snapshot) {
+    final worldChanged = snapshot.worldVersion != _worldVersion;
+    _worldVersion = snapshot.worldVersion;
     final next = state.copyWith(
       units: snapshot.units,
       relics: snapshot.relics,
@@ -142,6 +147,12 @@ class BattleCubit extends Cubit<BattleState> {
       team: snapshot.team,
       sectionId: snapshot.sectionId,
       weather: snapshot.weather,
+      destroyed: worldChanged
+          ? [
+              for (final event in snapshot.world)
+                if (event is ObjectDestroyed) ...event.cells,
+            ]
+          : null,
       managesHq: snapshot.managesHq,
       recalls: snapshot.recalls,
       revision: state.revision + 1,

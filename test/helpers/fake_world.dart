@@ -114,6 +114,12 @@ class FakeWorld implements BattleWorld {
   @override
   void showWeather(String? weather) => weathers.add(weather);
 
+  /// Every call of `showDestroyed`, in order.
+  final destroyed = <List<Cell>>[];
+
+  @override
+  void showDestroyed(List<Cell> cells) => destroyed.add(cells);
+
   @override
   void tick(double seconds) => this.seconds += seconds;
 }

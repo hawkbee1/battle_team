@@ -70,6 +70,13 @@ abstract interface class BattleWorld {
   /// changes, not every frame. The look only: what units see is the host's.
   void showWeather(String? weather);
 
+  /// Draws no building on [cells], the cells of the objects destroyed in
+  /// the battle (the delta layer, MAP-09, MAP-28), until it is called again
+  /// (M7.36): a building standing on any of them is gone whole, its kit
+  /// model or its block. Called when the delta layer changes, not every
+  /// frame. Every section knows the delta layer (MAP-49).
+  void showDestroyed(List<Cell> cells);
+
   /// Moves on by [seconds].
   void tick(double seconds);
 }

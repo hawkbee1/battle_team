@@ -22,7 +22,7 @@ List<BuildingArrays> build(
     cellSizeM: 10,
     heightAt: ground,
     topAt: (x, y) => x >= 0 && x < width && y >= 0 && cells.contains(at(x, y))
-        ? (roof: ground(x * 10 + 5, y * 10 + 5) + 6, look: buildingLooks.first)
+        ? (roof: ground(x * 10 + 5, y * 10 + 5) + 6, look: kitLooks.first)
         : null,
     maxVertices: maxVertices,
   );
@@ -49,7 +49,7 @@ int quadsFacing(BuildingArrays mesh, Vector3 normal) {
 
 /// Whether [slab] covers the centre of each of [cells], of [cellSizeM]
 /// metres: a unit on a bridge's cell stands on its deck.
-bool covers(BridgeSlab slab, List<(int, int)> cells, double cellSizeM) {
+bool covers(OrientedBounds slab, List<(int, int)> cells, double cellSizeM) {
   final (cx, cz) = slab.centre;
   final (dx, dz) = slab.direction;
   return cells.every((cell) {
@@ -105,15 +105,15 @@ void main() {
       final mesh = build([at(0, 0)]).single;
 
       expect(mesh.colors.sublist(0, 4), [
-        closeTo(buildingLooks.first.roof.$1, 1e-6),
-        closeTo(buildingLooks.first.roof.$2, 1e-6),
-        closeTo(buildingLooks.first.roof.$3, 1e-6),
+        closeTo(kitLooks.first.roof.$1, 1e-6),
+        closeTo(kitLooks.first.roof.$2, 1e-6),
+        closeTo(kitLooks.first.roof.$3, 1e-6),
         1,
       ]);
       expect(mesh.colors.sublist(16, 20), [
-        closeTo(buildingLooks.first.walls.$1, 1e-6),
-        closeTo(buildingLooks.first.walls.$2, 1e-6),
-        closeTo(buildingLooks.first.walls.$3, 1e-6),
+        closeTo(kitLooks.first.walls.$1, 1e-6),
+        closeTo(kitLooks.first.walls.$2, 1e-6),
+        closeTo(kitLooks.first.walls.$3, 1e-6),
         1,
       ]);
     });
@@ -191,8 +191,8 @@ void main() {
         cellSizeM: 10,
         heightAt: (east, south) => 0,
         topAt: (x, y) => switch ((x, y)) {
-          (2, 3) => (roof: 14.0, look: buildingLooks[0]),
-          (3, 3) => (roof: 8.0, look: buildingLooks[1]),
+          (2, 3) => (roof: 14.0, look: kitLooks[0]),
+          (3, 3) => (roof: 8.0, look: kitLooks[1]),
           _ => null,
         },
       ).single;
@@ -206,7 +206,7 @@ void main() {
       // The step is a wall of the higher building.
       for (var v = 0; v < mesh.normals.length ~/ 3; v++) {
         if (mesh.normals[v * 3] == 1 && vertex(mesh, v).x == 30) {
-          expect(mesh.colors[v * 4], closeTo(buildingLooks[0].walls.$1, 1e-6));
+          expect(mesh.colors[v * 4], closeTo(kitLooks[0].walls.$1, 1e-6));
         }
       }
     });
@@ -218,7 +218,7 @@ void main() {
         cellSizeM: 10,
         heightAt: (east, south) => 0,
         topAt: (x, y) =>
-            (x, y) == (2, 3) ? (roof: 6.0, look: buildingLooks[0]) : null,
+            (x, y) == (2, 3) ? (roof: 6.0, look: kitLooks[0]) : null,
       ).single;
 
       expect(mesh.positions, hasLength(20 * 3));
@@ -241,9 +241,9 @@ void main() {
     });
   });
 
-  group('bridgeSlab', () {
+  group('orientedBounds', () {
     test('a straight bridge is a slab one cell wide along its cells', () {
-      final slab = bridgeSlab([(3, 5), (4, 5), (5, 5), (6, 5)], 2);
+      final slab = orientedBounds([(3, 5), (4, 5), (5, 5), (6, 5)], 2);
 
       expect(slab.centre.$1, closeTo(10, 1e-9));
       expect(slab.centre.$2, closeTo(11, 1e-9));
@@ -254,7 +254,7 @@ void main() {
     });
 
     test('a bridge going south is a slab along the rows', () {
-      final slab = bridgeSlab([(4, 1), (4, 2), (4, 3)], 2);
+      final slab = orientedBounds([(4, 1), (4, 2), (4, 3)], 2);
 
       expect(slab.direction.$1, closeTo(0, 1e-9));
       expect(slab.direction.$2.abs(), closeTo(1, 1e-9));
@@ -265,7 +265,7 @@ void main() {
     test('a bridge whose cells step at 45° is one slab on the diagonal, as '
         'wide as the band its steps make', () {
       final cells = [(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)];
-      final slab = bridgeSlab(cells, 2);
+      final slab = orientedBounds(cells, 2);
 
       expect(slab.direction.$1, closeTo(math.sqrt1_2, 1e-9));
       expect(slab.direction.$2, closeTo(math.sqrt1_2, 1e-9));
@@ -281,7 +281,7 @@ void main() {
         (0, 0), (1, 0), (2, 0), (2, 1), (3, 1), (4, 1), //
         (4, 2), (5, 2), (6, 2), (6, 3), (7, 3), (8, 3),
       ];
-      final slab = bridgeSlab(cells, 2);
+      final slab = orientedBounds(cells, 2);
 
       final angle = math.atan2(slab.direction.$2, slab.direction.$1);
       expect(angle, closeTo(math.atan(0.5), 0.05));
@@ -304,14 +304,14 @@ void main() {
       ];
 
       for (final cells in [first, second]) {
-        final slab = bridgeSlab(cells, 2);
+        final slab = orientedBounds(cells, 2);
         expect(covers(slab, cells, 2), isTrue);
         expect(slab.width, lessThan(2 * 2.5));
       }
     });
 
     test('a bridge of one cell is that cell', () {
-      final slab = bridgeSlab([(7, 2)], 2);
+      final slab = orientedBounds([(7, 2)], 2);
 
       expect(slab.centre, (15.0, 5.0));
       expect(slab.length, 2);
@@ -325,7 +325,7 @@ void main() {
     });
 
     test('a bridge is a box: its deck on top, its slab thick under it', () {
-      final slab = bridgeSlab([(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)], 2);
+      final slab = orientedBounds([(0, 0), (1, 0), (1, 1), (2, 1), (2, 2)], 2);
       final mesh = bridgeArrays([(slab: slab, deck: 7)])!;
 
       expect(mesh.positions, hasLength(24 * 3));
@@ -359,8 +359,8 @@ void main() {
 
     test('every triangle of a bridge faces the way its normal says', () {
       final mesh = bridgeArrays([
-        (slab: bridgeSlab([(0, 0), (1, 0), (1, 1), (2, 1)], 2), deck: 3),
-        (slab: bridgeSlab([(5, 5), (5, 6), (5, 7)], 2), deck: 4),
+        (slab: orientedBounds([(0, 0), (1, 0), (1, 1), (2, 1)], 2), deck: 3),
+        (slab: orientedBounds([(5, 5), (5, 6), (5, 7)], 2), deck: 4),
       ])!;
 
       expect(mesh.positions, hasLength(48 * 3));
@@ -398,7 +398,7 @@ void main() {
       expect(tops[at(2, 4)], same(block));
       final seed = buildingSeed(2, 3);
       expect(block.roof, 3.5 + buildingHeightM(3, seed));
-      expect(block.look, buildingLooks[seed % buildingLooks.length]);
+      expect(block.look, kitLooks[seed % kitLooks.length]);
       expect(
         tops[at(7, 7)]!.roof,
         7.5 + buildingHeightM(1, buildingSeed(7, 7)),

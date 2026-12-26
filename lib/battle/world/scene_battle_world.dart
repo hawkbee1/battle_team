@@ -16,6 +16,7 @@ import 'package:battle_team/battle/world/battle_world.dart';
 import 'package:battle_team/battle/world/glide.dart';
 import 'package:battle_team/battle/world/ground_material.dart';
 import 'package:battle_team/battle/world/ground_streamer.dart';
+import 'package:battle_team/battle/world/kit_models.dart';
 import 'package:battle_team/battle/world/live_shots.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
@@ -47,6 +48,7 @@ class SceneBattleWorld implements BattleWorld {
   new(
     this.map,
     this.trees,
+    this.kit,
     this.unitModels,
     this.bodies,
     this.ground,
@@ -58,6 +60,9 @@ class SceneBattleWorld implements BattleWorld {
 
   /// The tree models the trees of the map are drawn with.
   final List<TreeModel> trees;
+
+  /// The kit's models the buildings of the map are drawn with (M7.36).
+  final KitModels kit;
 
   /// The models the units are drawn with.
   final UnitModels unitModels;
@@ -153,6 +158,7 @@ class SceneBattleWorld implements BattleWorld {
     surface: surface,
     trees: trees,
     ground: ground,
+    kit: kit,
   );
 
   @override
@@ -458,6 +464,10 @@ class SceneBattleWorld implements BattleWorld {
   /// uploaded when it changes, never per frame (stack decision 4).
   @override
   void showFog(FogModel fog) => _streamer.showFog(fog);
+
+  @override
+  void showDestroyed(List<Cell> cells) =>
+      _streamer.showDestroyed([for (final cell in cells) (cell.x, cell.y)]);
 
   @override
   void tick(double seconds) {

@@ -5,6 +5,7 @@ import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/data/map_assets.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
 import 'package:battle_team/battle/world/ground_material.dart';
+import 'package:battle_team/battle/world/kit_models.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -79,9 +80,10 @@ void main() {
           BattlePage(
             initialize: () async {},
             loadTrees: (_) async => const [TreeModel(parts: [], baseY: 0)],
+            loadKit: (_) async => const KitModels(),
             loadUnits: (_) async => const UnitModels(),
             loadGround: (_) async => const GroundMaterials({}),
-            worldBuilder: (map, _, _, _, _, _) => FakeWorld(map),
+            worldBuilder: (map, _, _, _, _, _, _) => FakeWorld(map),
             sceneBuilder: (_, _, _, _) => const SizedBox.expand(),
           ),
         ),
@@ -150,7 +152,7 @@ void main() {
 
         expect(
           tester.widget<LoadingScreen>(find.byType(LoadingScreen)).progress,
-          equals(1 / 9),
+          equals(1 / 10),
         );
       });
 

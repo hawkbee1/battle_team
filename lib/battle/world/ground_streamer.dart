@@ -13,6 +13,8 @@ import 'package:battle_team/battle/world/battle_space.dart';
 import 'package:battle_team/battle/world/building_mesh.dart';
 import 'package:battle_team/battle/world/ground_material.dart';
 import 'package:battle_team/battle/world/ground_tiles.dart';
+import 'package:battle_team/battle/world/kit_buildings.dart';
+import 'package:battle_team/battle/world/kit_models.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/weather_look.dart';
 import 'package:battle_team/fog/model/fog_model.dart';
@@ -27,9 +29,13 @@ import 'package:vector_math/vector_math.dart';
 /// of its page ([ground]), which reads the terrain and the fog from textures:
 /// a fog change uploads the texture of each page it touches, and no tile is
 /// made again. A chunk of trees draws the model of each tree within
-/// [treeNearM] and a cone for each beyond. The buildings of a chunk are a
-/// few meshes made in code (`buildingArrays`), and so are its bridges'
-/// decks. Meshes are made a few a frame
+/// [treeNearM] and a cone for each beyond. A building is drawn with the
+/// [kit] model that fits it (`KitTown`, M7.36), as an instance of the
+/// model's near drawing within [kitNearM] of the eye and of its far box
+/// beyond; the other buildings of a chunk are a few meshes made in code
+/// (`buildingArrays`), a kit piece on some of their roofs, and so are its
+/// bridges' decks. A destroyed building ([showDestroyed]) is drawn no more.
+/// Meshes are made a few a frame
 /// ([tileBuildsPerFrame], [chunkBuildsPerFrame], [treeBuildsPerFrame]), so
 /// moving never stalls a frame, and are dropped once out of the cut or out
 /// of range.
@@ -45,12 +51,14 @@ class GroundStreamer {
     required this.surface,
     required this.trees,
     required this.ground,
+    this.kit = const KitModels(),
     this.tileBuildsPerFrame = 6,
     this.chunkBuildsPerFrame = 2,
     this.treeBuildsPerFrame = 8,
     this.fogUploadsPerFrame = 1,
     this.objectRangeM = 1500,
     this.treeNearM = 100,
+    this.kitNearM = 300,
     this.treeChunkCells = 16,
   });
 
@@ -70,6 +78,10 @@ class GroundStreamer {
   /// The pages of the ground: the material of each root tile, with its
   /// terrain and its fog as textures.
   final GroundMaterials ground;
+
+  /// The kit's models the buildings are drawn with; without any, every
+  /// building is a block.
+  final KitModels kit;
 
   /// The ground tiles made in a frame at most; the roots are all made at
   /// once, so there is ground from the first frame.
@@ -94,6 +106,11 @@ class GroundStreamer {
   /// measured to the chunk's nearest ground. Beyond it a tree is a cone.
   final double treeNearM;
 
+  /// How far from the eye a chunk draws its kit models whole, in metres,
+  /// measured to its nearest ground. Beyond it each is a box in its main
+  /// colour.
+  final double kitNearM;
+
   /// The cells along the side of a chunk of trees. A chunk has one level
   /// for all its trees, so the smaller it is, the fewer models are drawn
   /// past [treeNearM] and the more draws a forest costs: in the densest
@@ -108,8 +125,9 @@ class GroundStreamer {
       ? const {}
       : objectChunks(map, cells: treeChunkCells);
 
-  // The top of each building, by cell: its roof and its look.
-  late final Map<int, BuildingTop> _buildingTops = buildingTops(
+  // How each building is drawn: its kit model, or its block's roof and
+  // look by cell, and its roof piece.
+  late final KitTown _town = KitTown(
     buildings: [
       for (final feature in map.features.features)
         if (feature.type == 'building')
@@ -118,6 +136,8 @@ class GroundStreamer {
     width: map.width,
     cellSizeM: surface.cell,
     heightAt: surface.groundAt,
+    models: kit.buildings,
+    roofPieces: kit.roofPieces,
   );
   // The roofs and the walls take their colours from the vertices.
   // Double-sided, so a building does not depend on the winding flutter_scene
@@ -143,6 +163,8 @@ class GroundStreamer {
   final _tiles = <GroundTile, Node>{};
   final _objects = <ChunkId, Node>{};
   final _buildingTriangles = <ChunkId, int>{};
+  // The kit models of each chunk on the GPU: their near and far drawings.
+  final _kitNodes = <ChunkId, ({Node near, Node far})>{};
   final _trees = <ChunkId, _LiveTrees>{};
   FogModel? _fog;
   Vector3? _settledEye;
@@ -192,6 +214,18 @@ class GroundStreamer {
         ..setFloat('haze_start', WeatherLook.hazeStartM)
         ..setFloat('haze_density', look.hazeDensity);
     }
+  }
+
+  /// Draws no building on [cells] from now on (`KitTown.destroy`): the
+  /// chunks they change are made again over the next frames.
+  void showDestroyed(List<(int, int)> cells) {
+    for (final id in _town.destroy(cells)) {
+      final node = _objects.remove(id);
+      if (node != null) scene.remove(node);
+      _buildingTriangles.remove(id);
+      _kitNodes.remove(id);
+    }
+    _settledEye = null;
   }
 
   /// Shades the ground by [fog] from now on. The pages it changes take it
@@ -298,25 +332,35 @@ class GroundStreamer {
       );
       if (distance <= objectRangeM) {
         if (!_objects.containsKey(id)) missing.add((distance, id));
+        if (_kitNodes[id] case (:final near, :final far)) {
+          near.visible = distance <= kitNearM;
+          far.visible = !near.visible;
+        }
       } else if (distance > objectRangeM * 1.25) {
         // Past the range by a margin, so a chunk at its edge is not made and
         // dropped again as the eye hovers there.
         final node = _objects.remove(id);
         if (node != null) scene.remove(node);
         _buildingTriangles.remove(id);
+        _kitNodes.remove(id);
       }
     }
     missing.sort((a, b) => a.$1.compareTo(b.$1));
-    for (final (_, id) in missing.take(chunkBuildsPerFrame)) {
+    for (final (distance, id) in missing.take(chunkBuildsPerFrame)) {
       _objects[id] = _makeObjects(id, _chunks[id]!)..also(scene.add);
+      if (_kitNodes[id] case (:final near, :final far)) {
+        near.visible = distance <= kitNearM;
+        far.visible = !near.visible;
+      }
     }
     return missing.length <= chunkBuildsPerFrame;
   }
 
-  /// The buildings and the bridges of a chunk, as the meshes of
-  /// `buildingArrays`: a building under the roof of its own, with a wall
-  /// where what stands next door, in this chunk or another, is lower; a
-  /// bridge as one straight slab (`bridgeSlab`) at its deck's height.
+  /// The buildings and the bridges of a chunk: the kit models and roof
+  /// pieces it draws (`KitTown.kitIn`), as instances; its blocks as the
+  /// meshes of `buildingArrays`, a block under the roof of its own, with a
+  /// wall where what stands next door, in this chunk or another, is lower;
+  /// a bridge as one straight slab (`orientedBounds`) at its deck's height.
   Node _makeObjects(ChunkId id, ObjectChunk chunk) {
     final node = Node(name: 'objects_${id.x}_${id.y}');
     BuildingTop? Function(int x, int y) topIn(Map<int, BuildingTop> tops) =>
@@ -329,12 +373,12 @@ class GroundStreamer {
         width: map.width,
         cellSizeM: surface.cell,
         heightAt: surface.groundAt,
-        topAt: topIn(_buildingTops),
+        topAt: topIn(_town.tops),
       ),
       ?bridgeArrays([
         for (final cells in chunk.bridges)
           (
-            slab: bridgeSlab([
+            slab: orientedBounds([
               for (final cell in cells) (cell.x, cell.y),
             ], surface.cell),
             deck: surface.decks[cells.first.y * map.width + cells.first.x]!,
@@ -359,6 +403,38 @@ class GroundStreamer {
       );
     }
     _buildingTriangles[id] = triangles;
+    final placed = _town.kitIn(id);
+    if (placed.isNotEmpty) {
+      final near = _kitInstances('kit_near_${id.x}_${id.y}', placed, kit.near);
+      final far = _kitInstances('kit_far_${id.x}_${id.y}', placed, kit.far);
+      node
+        ..add(near)
+        ..add(far);
+      _kitNodes[id] = (near: near, far: far);
+    }
+    return node;
+  }
+
+  /// The kit models [placed] drawn with their [parts] by name: one instanced
+  /// mesh per part of each model.
+  Node _kitInstances(
+    String name,
+    List<KitPlacement> placed,
+    Map<String, List<TreePart>> parts,
+  ) {
+    final meshes = <TreePart, InstancedMesh>{};
+    for (final (:model, :transform) in placed) {
+      for (final part in parts[model.name] ?? const <TreePart>[]) {
+        (meshes[part] ??= InstancedMesh(
+          geometry: part.geometry,
+          material: part.material,
+        )).addInstance(transform.multiplied(part.transform));
+      }
+    }
+    final node = Node(name: name);
+    for (final mesh in meshes.values) {
+      node.add(Node()..addComponent(InstancedMeshComponent(mesh)));
+    }
     return node;
   }
 

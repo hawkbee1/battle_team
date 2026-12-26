@@ -138,6 +138,7 @@ class BattleState extends Equatable {
     this.team,
     this.sectionId,
     this.weather,
+    this.destroyed = const [],
     this.selectedId,
     this.targetId,
     this.aiming,
@@ -191,6 +192,11 @@ class BattleState extends Equatable {
   /// The battle's weather, a key of `terrain.yaml` `weather` (MAP-31); null
   /// until the host's whole view came.
   final String? weather;
+
+  /// The cells of the objects destroyed in the battle, as the delta layer
+  /// says (MAP-09, MAP-28), which every section knows (MAP-49): the 3D
+  /// world draws no building there. A new list only when the layer changed.
+  final List<Cell> destroyed;
 
   /// The selected unit: one of the section's, or one its team owns (the
   /// HQ), which every player of the team selects and only its manager
@@ -425,6 +431,7 @@ class BattleState extends Equatable {
     String? team,
     String? sectionId,
     String? weather,
+    List<Cell>? destroyed,
     String? Function()? selectedId,
     String? Function()? targetId,
     UnitAction? Function()? aiming,
@@ -464,6 +471,7 @@ class BattleState extends Equatable {
     team: team ?? this.team,
     sectionId: sectionId ?? this.sectionId,
     weather: weather ?? this.weather,
+    destroyed: destroyed ?? this.destroyed,
     selectedId: selectedId == null ? this.selectedId : selectedId(),
     targetId: targetId == null ? this.targetId : targetId(),
     aiming: aiming == null ? this.aiming : aiming(),
@@ -508,6 +516,7 @@ class BattleState extends Equatable {
     team,
     sectionId,
     weather,
+    destroyed,
     selectedId,
     targetId,
     aiming,

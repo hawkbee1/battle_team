@@ -15,6 +15,7 @@ import 'package:battle_team/battle/view/battle_view.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/battle_world.dart';
 import 'package:battle_team/battle/world/ground_material.dart';
+import 'package:battle_team/battle/world/kit_models.dart';
 import 'package:battle_team/battle/world/scene_battle_world.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
@@ -54,6 +55,7 @@ class BattlePage extends StatefulWidget {
     this.loadSight = loadGroundSight,
     this.initialize = Scene.initializeStaticResources,
     this.loadTrees = loadTreeModels,
+    this.loadKit = loadKitModels,
     this.loadUnits = loadUnitModels,
     this.loadGround = loadGroundMaterials,
     this.worldBuilder = SceneBattleWorld.new,
@@ -93,18 +95,23 @@ class BattlePage extends StatefulWidget {
   /// Loads the tree models the 3D world draws the trees with.
   final Future<List<TreeModel>> Function(AssetBundle bundle) loadTrees;
 
+  /// Loads the kit's models the 3D world draws the buildings with.
+  final Future<KitModels> Function(AssetBundle bundle) loadKit;
+
   /// Loads the models the 3D world draws the units with.
   final Future<UnitModels> Function(AssetBundle bundle) loadUnits;
 
   /// Makes the materials the 3D world draws the ground of a map with.
   final Future<GroundMaterials> Function(MapData map) loadGround;
 
-  /// The 3D world of a map, drawn with the tree models, the unit models
+  /// The 3D world of a map, drawn with the tree models, the kit's models
+  /// for its buildings, the unit models
   /// and bodies and the ground's materials, its moving units along the move
   /// preview's paths.
   final BattleWorld Function(
     MapData map,
     List<TreeModel> trees,
+    KitModels kit,
     UnitModels units,
     UnitBodies bodies,
     GroundMaterials ground,
@@ -123,8 +130,8 @@ class BattlePage extends StatefulWidget {
 }
 
 class _BattlePageState extends State<BattlePage> {
-  /// The loading's steps: the nine loads of `_ready`.
-  static const _steps = 9;
+  /// The loading's steps: the ten loads of `_ready`.
+  static const _steps = 10;
 
   /// How many of the loading's steps are done, for the loading screen's bar.
   final _done = ValueNotifier<int>(0);
@@ -158,6 +165,7 @@ class _BattlePageState extends State<BattlePage> {
     await _step(widget.initialize());
     // After initialize: the models are imported on the GPU.
     final trees = await _step(widget.loadTrees(bundle));
+    final kit = await _step(widget.loadKit(bundle));
     final units = await _step(widget.loadUnits(bundle));
     final ground = await _step(widget.loadGround(map));
     return (
@@ -174,6 +182,7 @@ class _BattlePageState extends State<BattlePage> {
       world: widget.worldBuilder(
         map,
         trees,
+        kit,
         units,
         bodies,
         ground,

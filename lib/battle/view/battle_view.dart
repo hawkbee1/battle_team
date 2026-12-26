@@ -191,6 +191,10 @@ class _BattleViewState extends State<BattleView> {
   String? _weather;
   bool _weatherShown = false;
 
+  // The destroyed cells last shown: the world is told only when the delta
+  // layer changed.
+  List<Cell>? _destroyed;
+
   void _show(BattleState state, {bool centreOnUnits = false}) {
     widget.world.show(
       units: state.units.values,
@@ -205,6 +209,10 @@ class _BattleViewState extends State<BattleView> {
       _weatherShown = true;
       _weather = state.weather;
       widget.world.showWeather(_weather);
+    }
+    if (!identical(state.destroyed, _destroyed)) {
+      _destroyed = state.destroyed;
+      widget.world.showDestroyed(state.destroyed);
     }
     if (centreOnUnits) _centreOnSection(state);
   }

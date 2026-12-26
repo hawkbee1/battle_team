@@ -117,6 +117,37 @@ void main() {
       expect(cubit.state.viewAt, const Duration(hours: 1));
     });
 
+    test('MAP-09 keeps the cells of the objects the delta layer says were '
+        'destroyed, read again only when the layer changed', () async {
+      const destroyed = ObjectDestroyed(
+        object: 'building',
+        cells: [Cell(4, 5), Cell(5, 5)],
+      );
+      BattleSnapshot withWorld(List<BattleEvent> world, int version) =>
+          BattleSnapshot(
+            units: _snapshot.units,
+            relics: _snapshot.relics,
+            team: 'blue',
+            sectionId: 's-blue',
+            world: world,
+            worldVersion: version,
+          );
+      await play();
+      expect(cubit.state.destroyed, isEmpty);
+
+      snapshots.add(
+        withWorld([
+          const ObjectDamaged(object: 'building', cells: [Cell(1, 1)], hp: 3),
+          destroyed,
+        ], 1),
+      );
+      final cells = cubit.state.destroyed;
+      expect(cells, const [Cell(4, 5), Cell(5, 5)]);
+
+      snapshots.add(withWorld([destroyed], 1));
+      expect(cubit.state.destroyed, same(cells));
+    });
+
     test('M7.1 shows a lost host, then the host back', () async {
       await play();
       connection.add(ConnectionStatus.lost);

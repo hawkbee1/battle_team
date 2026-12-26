@@ -332,6 +332,19 @@ void main() {
           .project(world.drawn[unitId]! + Vector3(0, 3, 0))!;
     }
 
+    testWidgets('MAP-09 hands the world the destroyed cells each time the '
+        'delta layer changed, and only then', (tester) async {
+      await pump(tester);
+      expect(world.destroyed, [isEmpty]);
+
+      const cells = [Cell(4, 5), Cell(5, 5)];
+      final destroyed = cubit.state.copyWith(destroyed: cells);
+      await show(tester, destroyed);
+      await show(tester, destroyed.copyWith(selectedId: () => null));
+
+      expect(world.destroyed, [isEmpty, cells]);
+    });
+
     testWidgets('M7.1 shows where it stands and its help', (tester) async {
       when(() => cubit.state)
           .thenReturn(_playing.copyWith(problem: 'the host is far'));
