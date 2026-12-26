@@ -18,6 +18,7 @@ import 'package:battle_team/battle/world/ground_material.dart';
 import 'package:battle_team/battle/world/ground_streamer.dart';
 import 'package:battle_team/battle/world/kit_models.dart';
 import 'package:battle_team/battle/world/live_shots.dart';
+import 'package:battle_team/battle/world/relic_statues.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/unit_armies.dart';
@@ -89,7 +90,7 @@ class SceneBattleWorld implements BattleWorld {
   late final Scene scene = Scene();
 
   final _units = <String, _Unit>{};
-  final _relics = <String, (Node, String?)>{};
+  final _relics = <String, _Relic>{};
   final _shots = LiveShots();
   final _shotNodes = <LiveShot, _ShotNode>{};
   final _pathNodes = <Node>[];
@@ -224,9 +225,7 @@ class SceneBattleWorld implements BattleWorld {
         _instances.remove(id);
       }
     }
-    _place(_relics, {
-      for (final relic in relics) relic.relicId: (relic.position, relic.owner),
-    }, (owner) => _pillar(teamColor(owner)));
+    _placeRelics(relics);
     tick(0);
   }
 
@@ -501,6 +500,15 @@ class SceneBattleWorld implements BattleWorld {
         insideEye: id == _insideUnit,
       );
     }
+    if (eye != null) {
+      for (final relic in _relics.values) {
+        relic.level = unitLevelAt(
+          relic.node.localTransform.getTranslation().distanceTo(eye),
+          now: relic.level,
+          nearM: statueNearM,
+        );
+      }
+    }
     _placeMark(_selectedMark, _selected);
     _placeMark(_targetMark, _target);
     for (final MapEntry(key: target, value: ring) in _targetRings.entries) {
@@ -624,25 +632,68 @@ class SceneBattleWorld implements BattleWorld {
     return world..y = surface.heightAt(world.x, world.z);
   }
 
-  /// Puts the nodes of [wanted] on the ground, each made by [make] for its
-  /// team (`teamColor`) and made again when the team changes, a relic taken.
-  void _place(
-    Map<String, (Node, String?)> placed,
-    Map<String, (Position, String?)> wanted,
-    Node Function(String? team) make,
-  ) {
-    for (final id in placed.keys.toList()) {
-      if (!wanted.containsKey(id)) scene.remove(placed.remove(id)!.$1);
+  /// Puts [relics] on the ground, each its statue (`relicStatueOf`) on a
+  /// plinth of its owner's colour (`teamColor`), made again when the owner
+  /// changes, a relic taken.
+  void _placeRelics(Iterable<RelicView> relics) {
+    final wanted = {for (final relic in relics) relic.relicId: relic};
+    for (final id in _relics.keys.toList()) {
+      if (!wanted.containsKey(id)) scene.remove(_relics.remove(id)!.node);
     }
-    for (final MapEntry(key: id, value: (position, team)) in wanted.entries) {
-      var entry = placed[id];
-      if (entry == null || entry.$2 != team) {
-        if (entry != null) scene.remove(entry.$1);
-        entry = (make(team)..also(scene.add), team);
-        placed[id] = entry;
+    for (final MapEntry(key: id, value: relic) in wanted.entries) {
+      var drawn = _relics[id];
+      if (drawn == null || drawn.owner != relic.owner) {
+        if (drawn != null) scene.remove(drawn.node);
+        drawn = _relic(id, relic.owner, level: drawn?.level ?? .far);
+        scene.add(drawn.node);
+        _relics[id] = drawn;
       }
-      entry.$1.localTransform = Matrix4.translation(_onGround(position));
+      drawn.node.localTransform = Matrix4.translation(
+        _onGround(relic.position),
+      );
     }
+  }
+
+  /// The relic [id] of [owner], drawn at [level]: its plinth, and its
+  /// statue on it at both levels, one shown.
+  _Relic _relic(String id, String? owner, {required UnitLevel level}) {
+    final node = Node()
+      ..add(
+        Node(
+          mesh: Mesh(
+            CylinderGeometry(
+              bottomRadius: plinthRadiusM,
+              topRadius: plinthRadiusM,
+              height: plinthHeightM,
+            ),
+            _paint(teamColor(owner)),
+          ),
+          localTransform: Matrix4.translation(Vector3(0, plinthHeightM / 2, 0)),
+        ),
+      );
+    final statue = unitModels.statues[relicStatueOf(id)];
+    Node standing(List<TreePart> parts) {
+      final level = Node(
+        localTransform: Matrix4.translation(Vector3(0, plinthHeightM, 0)),
+      );
+      for (final part in parts) {
+        level.add(
+          Node(
+            mesh: Mesh(part.geometry, part.material),
+            localTransform: part.transform,
+          ),
+        );
+      }
+      node.add(level);
+      return level;
+    }
+
+    return _Relic(
+      node,
+      owner,
+      near: standing(statue?.near ?? const []),
+      far: standing(statue?.far ?? const []),
+    )..level = level;
   }
 
   /// A ring around a unit's disc, for the selected unit and for the target.
@@ -698,21 +749,30 @@ class SceneBattleWorld implements BattleWorld {
       ),
     );
 
-  static Node _pillar(Vector4 color) => Node()
-    ..add(
-      Node(
-        mesh: Mesh(
-          CylinderGeometry(bottomRadius: 3, topRadius: 3, height: 12),
-          _paint(color),
-        ),
-        localTransform: Matrix4.translation(Vector3(0, 6, 0)),
-      ),
-    );
-
   static PhysicallyBasedMaterial _paint(Vector4 color) =>
       PhysicallyBasedMaterial()
         ..baseColorFactor = color
         ..roughnessFactor = 0.6;
+}
+
+/// A relic drawn: its node, its owner when it was made, and its statue's
+/// near and far drawings, of which [level] shows one.
+class _Relic {
+  new(this.node, this.owner, {required this.near, required this.far});
+
+  final Node node;
+  final String? owner;
+  final Node near;
+  final Node far;
+  UnitLevel _level = .far;
+
+  UnitLevel get level => _level;
+
+  set level(UnitLevel value) {
+    _level = value;
+    near.visible = value == .near;
+    far.visible = value == .far;
+  }
 }
 
 /// A shot effect's node, its material, and the colour and transform it

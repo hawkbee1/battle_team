@@ -6,6 +6,7 @@
 
 import 'dart:math' as math;
 
+import 'package:battle_team/battle/world/relic_statues.dart';
 import 'package:battle_team/battle/world/soldier_look.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
@@ -71,6 +72,9 @@ UnitKind armyKind(Army army, String model) => (
   tintParts: const {},
 );
 
+/// A relic's statue: the parts of its near and of its far model.
+typedef StatueModel = ({List<TreePart> near, List<TreePart> far});
+
 /// {@template unit_shape}
 /// A unit model at one level, flattened into its [parts]. The transform of
 /// each part goes from the part to the unit's frame: metres, the feet on
@@ -111,9 +115,10 @@ final class SoldierTemplate {
 }
 
 /// {@template unit_models}
-/// The models units are drawn with, each at its two levels, and the model
-/// of the HQ. A kind left out (in tests, which have no GPU) draws nothing
-/// but the disc under the unit; an HQ left out is its ring and its flag.
+/// The models units are drawn with, each at its two levels, the model of
+/// the HQ and the relics' statues. A kind left out (in tests, which have no
+/// GPU) draws nothing but the disc under the unit; an HQ left out is its
+/// ring and its flag.
 /// {@endtemplate}
 final class UnitModels {
   /// {@macro unit_models}
@@ -122,6 +127,7 @@ final class UnitModels {
     this.soldierNear,
     this.vehicle,
     this.hq,
+    this.statues = const {},
     this.armies = const {},
   });
 
@@ -138,6 +144,12 @@ final class UnitModels {
   /// The model of the HQ, its parts in the HQ's frame: metres, standing on
   /// the origin, centred on it.
   final List<TreePart>? hq;
+
+  /// The statues the relics are drawn as, by name (`relicStatueNames`): the
+  /// parts of the near and of the far model, in the statue's frame: metres,
+  /// standing on the origin, facing +Z. A relic whose statue was not loaded
+  /// is its plinth alone.
+  final Map<String, StatueModel> statues;
 
   /// The models of each army, by the unit type they are of
   /// (`armyUnitTypes`).
@@ -163,6 +175,16 @@ Future<UnitModels> loadUnitModels(AssetBundle bundle) async {
     soldierNear: await _loadSoldierNear(far.fit),
     vehicle: await _loadKind(vehicleKind),
     hq: await _loadHq(),
+    statues: {
+      for (final name in relicStatueNames)
+        name: (
+          near: (await loadModelParts(
+            'assets/3d_models/statue_${name}_near.glb',
+          )).parts,
+          far: (await loadModelParts('assets/3d_models/statue_${name}_far.glb'))
+              .parts,
+        ),
+    },
     armies: {
       for (final MapEntry(key: army, value: unitTypes) in armyUnitTypes.entries)
         army: {
