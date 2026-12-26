@@ -67,6 +67,7 @@ void main() {
 
   group(BattlePage, () {
     testWidgets('M7.1 loads the map, signs in and plays', (tester) async {
+      String? worldBattleId;
       final host = FakeHost();
       final repository = BattleRepository(
         settings: _settings,
@@ -83,7 +84,10 @@ void main() {
             loadKit: (_) async => const KitModels(),
             loadUnits: (_) async => const UnitModels(),
             loadGround: (_) async => const GroundMaterials({}),
-            worldBuilder: (map, _, _, _, _, _, _) => FakeWorld(map),
+            worldBuilder: (map, _, _, _, _, _, _, battleId) {
+              worldBattleId = battleId;
+              return FakeWorld(map);
+            },
             sceneBuilder: (_, _, _, _) => const SizedBox.expand(),
           ),
         ),
@@ -107,6 +111,8 @@ void main() {
       expect(host.sockets, hasLength(1));
       // UNIT-45, UNIT-46: the names of its battle, once.
       verify(() => names.namesOf('pt-1')).called(1);
+      // Decision 273: the world draws the relics' statues of its battle.
+      expect(worldBattleId, equals('pt-1'));
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),

@@ -54,6 +54,7 @@ class SceneBattleWorld implements BattleWorld {
     this.bodies,
     this.ground,
     this.routes,
+    this.battleId,
   ) : surface = TerrainSurface(map);
 
   /// The map.
@@ -81,6 +82,9 @@ class SceneBattleWorld implements BattleWorld {
 
   /// The ways moving units are drawn going.
   final UnitRoutes routes;
+
+  /// The battle, which draws its relics' statues (`relicStatueOf`).
+  final String battleId;
 
   @override
   final TerrainSurface surface;
@@ -633,8 +637,8 @@ class SceneBattleWorld implements BattleWorld {
   }
 
   /// Puts [relics] on the ground, each its statue (`relicStatueOf`) on a
-  /// plinth of its owner's colour (`teamColor`), made again when the owner
-  /// changes, a relic taken.
+  /// plinth of its owner's colour (`teamColor`), made again with the same
+  /// statue when the owner changes, a relic taken.
   void _placeRelics(Iterable<RelicView> relics) {
     final wanted = {for (final relic in relics) relic.relicId: relic};
     for (final id in _relics.keys.toList()) {
@@ -671,7 +675,8 @@ class SceneBattleWorld implements BattleWorld {
           localTransform: Matrix4.translation(Vector3(0, plinthHeightM / 2, 0)),
         ),
       );
-    final statue = unitModels.statues[relicStatueOf(id)];
+    final statue =
+        unitModels.statues[relicStatueOf(battleId: battleId, relicId: id)];
     Node standing(List<TreePart> parts) {
       final level = Node(
         localTransform: Matrix4.translation(Vector3(0, plinthHeightM, 0)),

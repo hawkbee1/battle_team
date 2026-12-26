@@ -17,15 +17,13 @@ const plinthHeightM = 2.0;
 /// beyond, with its far one.
 const statueNearM = 300.0;
 
-/// The statue of the relic [relicId], among [relicStatueNames], the same on
-/// every load and for every player (Q-REL-21, assumed): the relics the host
-/// numbers (`relic-1`, `relic-2`…) take the statues in turn; any other id
-/// picks one by a hash of its characters.
-String relicStatueOf(String relicId) {
-  final number = int.tryParse(RegExp(r'\d+$').stringMatch(relicId) ?? '');
-  final index = number != null && number > 0 ? number - 1 : _hash(relicId);
-  return relicStatueNames[index % relicStatueNames.length];
-}
+/// The statue of the relic [relicId] in the battle [battleId], among
+/// [relicStatueNames] (decision 273): drawn at random when the battle
+/// starts and kept until it ends, whoever takes the relic. The draw is a
+/// hash of the two ids, so every player sees the same statue on every
+/// load, and another battle draws again.
+String relicStatueOf({required String battleId, required String relicId}) =>
+    relicStatueNames[_hash('$battleId/$relicId') % relicStatueNames.length];
 
 /// FNV-1a over [text]'s code units: unlike `String.hashCode`, the same on
 /// every platform. The product by the prime (2²⁴ + 0x193) is made in two

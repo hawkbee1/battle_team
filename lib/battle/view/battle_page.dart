@@ -107,7 +107,7 @@ class BattlePage extends StatefulWidget {
   /// The 3D world of a map, drawn with the tree models, the kit's models
   /// for its buildings, the unit models
   /// and bodies and the ground's materials, its moving units along the move
-  /// preview's paths.
+  /// preview's paths, its relics as the battle's statues.
   final BattleWorld Function(
     MapData map,
     List<TreeModel> trees,
@@ -116,6 +116,7 @@ class BattlePage extends StatefulWidget {
     UnitBodies bodies,
     GroundMaterials ground,
     UnitRoutes routes,
+    String battleId,
   )
   worldBuilder;
 
@@ -156,7 +157,8 @@ class _BattlePageState extends State<BattlePage> {
   >
   _ready = () async {
     final bundle = DefaultAssetBundle.of(context);
-    final mapId = context.read<BattleRepository>().mapId;
+    final repository = context.read<BattleRepository>();
+    final mapId = repository.mapId;
     final map = await _step(widget.loadMap(bundle, mapId));
     final bodies = await _step(widget.loadBodies(bundle));
     final preCheck = await _step(widget.loadPreCheck(bundle));
@@ -187,6 +189,7 @@ class _BattlePageState extends State<BattlePage> {
         bodies,
         ground,
         UnitRoutes(previewer),
+        repository.battleId,
       ),
     );
   }();
