@@ -53,6 +53,17 @@ lighten vehicle_hcr2_near  hcr2_tank       vehicle  --triangles 3000 --no-textur
 # HQ.
 lighten hq_near         low_poly_building  hq       --triangles 3000
 
+# Buildings and roof pieces of the Toon Shooter kit (M7.36, kit.mjs): near
+# with vertex colours, far a box in the main colour.
+for kit in Structure_1 Structure_2 Structure_3 Structure_4 Container_Long \
+  Container_Small WaterTank_Platform Pipes; do
+  name=kit_$(echo "$kit" | tr '[:upper:]' '[:lower:]')
+  node kit.mjs "$src/toon_shooter_kit/$kit.gltf" \
+    "$out/${name}_near.glb" "$out/${name}_far.glb" --triangles 1500
+  check "$out/${name}_near.glb" building
+  check "$out/${name}_far.glb" building
+done
+
 # The armies, the designer's OBJ models: worms for the first team, spiders for
 # the second. Only their scout and jeep are drawn: every unit on foot is the
 # toon soldier. Both are made Z up; the spiders face -Y, the worms +Y and the
