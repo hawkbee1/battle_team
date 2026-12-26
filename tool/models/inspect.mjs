@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prints what a glTF/GLB costs to draw, and fails when it is over a budget.
 //
-//   node inspect.mjs <file>... [--budget tree|infantry|spider|vehicle|hq|building|soldier_rigged]
+//   node inspect.mjs <file>... [--budget tree|infantry|spider|vehicle|hq|building|relic|soldier_rigged]
 //
 // A file named *_far.* is checked against the far budget of the kind, any
 // other file against the near budget. Budgets are the starting guesses of
@@ -27,6 +27,8 @@ const BUDGETS = {
   hq: { near: 6000, far: null, texture: 256 },
   // A kit building (M7.36): no texture, its far model a box.
   building: { near: 1500, far: 12, texture: 0 },
+  // A relic's statue (M7.36): one white material, no texture.
+  relic: { near: 4000, far: 300, texture: 0 },
   soldier_rigged: { near: 3000, far: 150, texture: 256, rigged: true },
 };
 

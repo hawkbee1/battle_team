@@ -64,6 +64,17 @@ for kit in Structure_1 Structure_2 Structure_3 Structure_4 Container_Long \
   check "$out/${name}_far.glb" building
 done
 
+# Relics: one statue each, of three scanned casts (M7.36, statue.mjs), white,
+# 12 m tall. The sources keep only the scans' geometry
+# (`node statue.mjs source <downloaded scene.gltf> <folder>/statue.glb`).
+for statue in zeus_artemision graf_salm doryphoros; do
+  node statue.mjs "$src/$statue/statue.glb" \
+    "$out/statue_${statue}_near.glb" "$out/statue_${statue}_far.glb" \
+    --triangles 4000 --far-triangles 300
+  check "$out/statue_${statue}_near.glb" relic
+  check "$out/statue_${statue}_far.glb" relic
+done
+
 # The armies, the designer's OBJ models: worms for the first team, spiders for
 # the second. Only their scout and jeep are drawn: every unit on foot is the
 # toon soldier. Both are made Z up; the spiders face -Y, the worms +Y and the

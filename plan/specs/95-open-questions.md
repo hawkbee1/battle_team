@@ -103,6 +103,7 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [ ] **Q-REL-18** Does a player capture with every unit near a relic at once (mockup `Capture`: "Capture with the 3 units")? Assumed (M7.17, 2026-11-30): no, one capture order per unit (RELIC-05, decision 171), chosen unit by unit; a button that sends one order per unit is a proposal, not a rule.
 - [ ] **Q-REL-19** How does a player choose the path of a pushed relic (decision 219: the first push while the pot is empty sets it)? Assumed (M7.17, 2026-11-30): the app sends `Push` without a path, so the host's own choice stands; choosing the path with the aiming mode comes in a later issue.
 - [ ] **Q-REL-20** Decision 222 still names captures among the timers that end when a stopped battle comes back. Assumed (M7.23, 2026-12-12): since decision 251 a capture has no timer, so decision 222 no longer applies to captures; the recalls, locks and the victory hold are unchanged.
+- [ ] **Q-REL-21** Which statue is each relic (RELIC-01)? The designer picked, on 2026-12-26, three CC0 scans of casts (the Zeus or Poseidon of the Artemision, Graf Salm, the Doryphoros), one per relic, picked at map creation. Assumed (M7.36): the statue follows from the relic's id, the same on every load and for every player, not stored in the map; with 8 relics, statues repeat.
 
 ## Newcomers, wars and social (40)
 - [x] **Q-SOC-01** Team power formula. → decision 93 (no notion of active players)
