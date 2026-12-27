@@ -1,7 +1,7 @@
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
-import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
+import 'package:battle_team/clock/bloc/battle_clock_bloc.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 /// reloading are actions of the bar (M7 Issue 17, `UnitActionBar`).
 ///
 /// A Swap button is off when the client's pre-check expects the host to
-/// refuse the order (`BattleCubit.checkSwap`: display only, the host decides)
+/// refuse the order (the state's swaps: display only, the host decides)
 /// and the line below says why in the section's language. Holds no rule: the
 /// cubit and `battle_client` answer.
 /// {@endtemplate}
@@ -27,10 +27,10 @@ class WeaponPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final state = context.watch<BattleCubit>().state;
+    final state = context.watch<BattleBloc>().state;
     final weapon = unit.weapon;
     final private = unit.private!;
-    final time = context.watch<BattleClockCubit>().state;
+    final time = context.watch<BattleClockBloc>().state;
     final busyUntil = private.busyUntil;
     final busy = time != null && busyUntil != null && busyUntil > time
         ? busyUntil - time
@@ -68,7 +68,9 @@ class WeaponPanel extends StatelessWidget {
               for (final MapEntry(key: spare, value: check) in swaps.entries)
                 TextButton(
                   onPressed: check is PreCheckPassed
-                      ? () => context.read<BattleCubit>().swap(spare)
+                      ? () => context.read<BattleBloc>().add(
+                          BattleWeaponSwapped(spare),
+                        )
                       : null,
                   child: Text(l10n.battleSwapTo(l10n.battleWeapon(spare))),
                 ),

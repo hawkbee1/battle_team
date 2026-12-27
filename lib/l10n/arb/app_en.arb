@@ -28,6 +28,14 @@
   "@loadingBattle": {
     "description": "Shown on the loading screen while the map, the units and the 3D of a battle load"
   },
+  "battleLoadFailed": "The battle could not load.",
+  "@battleLoadFailed": {
+    "description": "Shown when a load of the battle screen failed (map, models, shaders)"
+  },
+  "battleLoadRetry": "Try again",
+  "@battleLoadRetry": {
+    "description": "Button that loads the battle again after a failed load"
+  },
   "loadingTagline": "Join a team. Fight together. Win!",
   "@loadingTagline": {
     "description": "The game's motto, under the bar of the loading screen"
@@ -37,6 +45,13 @@
     "description": "Where the battle screen stands",
     "placeholders": {
       "status": {}
+    }
+  },
+  "battleStopReason": "{reason, select, battleEnded{The battle has ended} credentialRefused{Your sign-in was refused: sign in again} outdatedApp{Update the app to play} noSection{You have no section in this battle} notRunning{This battle is not running} other{The connection stopped}}",
+  "@battleStopReason": {
+    "description": "Why the connection to the battle host stopped for good",
+    "placeholders": {
+      "reason": {}
     }
   },
   "battlePlayingAs": "{team} · {section}",
@@ -225,7 +240,7 @@
       }
     }
   },
-  "battleRefusal": "{code, select, out_of_range{Out of range} target_not_seen{No target in sight} no_weapon{No weapon} empty_magazine{Magazine empty, reload} not_loaded{Not loaded, reload} not_enough_ap{Not enough AP} not_in_actions{This unit cannot do that} outside_radius{Too far from the relic} already_owned{Your team owns it already} not_indirect{This weapon cannot fire at a position} position_not_seen{That position is not in sight} not_aimed{This weapon is not aimed from first person} cannot_hit_flying{This weapon cannot hit flying targets} not_allowed{This unit cannot use that weapon} not_in_storage{No such weapon in storage} not_at_storage{Not next to the storage place} not_on_field{The unit is not on the field} unknown_target{Unknown target} not_stored{The unit is not in storage} commander_not_deployed{Deploy your commander first} is_prisoner{A prisoner cannot be deployed} section_locked{The section is locked} blocked_by_enemy{An enemy is near the portal} never_stored{This unit is never stored} carries_units{Unload the passengers first} already_recalled{Already recalled} level_too_low{Your section’s level is too low} no_room{No room for one more unit} not_sendable{This unit is never sent} not_positive{Enter an amount} other_team{Not a section of your team} to_itself{Not to your own section} arrival_blocked{An enemy is near the portal} not_enough_money{Not enough money} test_units_off{Test units are not allowed in this battle} unknown_type{Unknown unit type} not_for_sale{Not for sale} no_path{No way leads there} off_map{That is off the map} occupied{The place is taken} build_later{Choosing what to build comes later} no_relic_here{No relic here} target_not_friendly{Only a friend} target_is_friendly{Not at a friend} target_not_healable{Never healed nor repaired} not_owner{Not your team’s relic} enemy_in_radius{An enemy is near the relic} too_few_pushers{Too few pushers} too_far{Too far} unknown_relic{Unknown relic} not_in_team{Not a section of your team} not_manager{Only the HQ manager can} other{{code}}}",
+  "battleRefusal": "{code, select, not_sent{The order did not go out: try again} out_of_range{Out of range} target_not_seen{No target in sight} no_weapon{No weapon} empty_magazine{Magazine empty, reload} not_loaded{Not loaded, reload} not_enough_ap{Not enough AP} not_in_actions{This unit cannot do that} outside_radius{Too far from the relic} already_owned{Your team owns it already} not_indirect{This weapon cannot fire at a position} position_not_seen{That position is not in sight} not_aimed{This weapon is not aimed from first person} cannot_hit_flying{This weapon cannot hit flying targets} not_allowed{This unit cannot use that weapon} not_in_storage{No such weapon in storage} not_at_storage{Not next to the storage place} not_on_field{The unit is not on the field} unknown_target{Unknown target} not_stored{The unit is not in storage} commander_not_deployed{Deploy your commander first} is_prisoner{A prisoner cannot be deployed} section_locked{The section is locked} blocked_by_enemy{An enemy is near the portal} never_stored{This unit is never stored} carries_units{Unload the passengers first} already_recalled{Already recalled} level_too_low{Your section’s level is too low} no_room{No room for one more unit} not_sendable{This unit is never sent} not_positive{Enter an amount} other_team{Not a section of your team} to_itself{Not to your own section} arrival_blocked{An enemy is near the portal} not_enough_money{Not enough money} test_units_off{Test units are not allowed in this battle} unknown_type{Unknown unit type} not_for_sale{Not for sale} no_path{No way leads there} off_map{That is off the map} occupied{The place is taken} build_later{Choosing what to build comes later} no_relic_here{No relic here} target_not_friendly{Only a friend} target_is_friendly{Not at a friend} target_not_healable{Never healed nor repaired} not_owner{Not your team’s relic} enemy_in_radius{An enemy is near the relic} too_few_pushers{Too few pushers} too_far{Too far} unknown_relic{Unknown relic} not_in_team{Not a section of your team} not_manager{Only the HQ manager can} other{{code}}}",
   "@battleRefusal": {
     "description": "Why an order is refused, as the host or the pre-check says it",
     "placeholders": {
@@ -424,6 +439,10 @@
   "shareAmount": "Amount (w€)",
   "@shareAmount": {
     "description": "The amount of money to send"
+  },
+  "shareAmountInvalid": "Enter a whole amount above zero",
+  "@shareAmountInvalid": {
+    "description": "Under the amount field of the share menu, when the amount typed cannot be sent"
   },
   "shareSend": "Send",
   "@shareSend": {
@@ -723,6 +742,15 @@
   "@authenticationEmailInvalid": {
     "description": "Error of the email field when it is not an email"
   },
+  "authenticationEmailTooLong": "At most {maximum} characters",
+  "@authenticationEmailTooLong": {
+    "description": "Error of the email field when it is too long",
+    "placeholders": {
+      "maximum": {
+        "type": "int"
+      }
+    }
+  },
   "authenticationPasswordEmpty": "Enter your password",
   "@authenticationPasswordEmpty": {
     "description": "Error of the password field when it is empty"
@@ -756,6 +784,15 @@
     "description": "Error of the new password when it is too short",
     "placeholders": {
       "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticationPasswordTooLong": "At most {maximum} characters",
+  "@authenticationPasswordTooLong": {
+    "description": "Error of a password when it is too long",
+    "placeholders": {
+      "maximum": {
         "type": "int"
       }
     }
@@ -1042,6 +1079,10 @@
         "type": "String"
       }
     }
+  },
+  "battleAimTargets": "Aim at:",
+  "@battleAimTargets": {
+    "description": "Before the buttons of the aiming banner that aim at each valid target, for a keyboard or a screen reader"
   },
   "unitCardHp": "HP {hp} / {max}",
   "@unitCardHp": {

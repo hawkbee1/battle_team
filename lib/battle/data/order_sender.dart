@@ -4,9 +4,9 @@ import 'package:logging/logging.dart';
 
 /// Sends [order] named [name] through [repository] and logs it on [log]: sent,
 /// then accepted, refused (warning, with the host's code) or failed (severe).
-/// Completes with the host's refusal code, the error's text when the order
-/// could not go out, or null when the host accepted it. Never a unit or a
-/// position (decision 237).
+/// Completes with the host's refusal code, [notSent] when the order could
+/// not go out (its error goes to the log only), or null when the host
+/// accepted it. Never a unit or a position (decision 237).
 Future<String?> sendOrder(
   Logger log,
   BattleRepository repository,
@@ -24,6 +24,9 @@ Future<String?> sendOrder(
     return refusal;
   } on Object catch (error, stackTrace) {
     log.severe('order $name failed', error, stackTrace);
-    return '$error';
+    return notSent;
   }
 }
+
+/// The refusal code of an order that could not go out.
+const notSent = 'not_sent';

@@ -65,8 +65,8 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('Confirm move'));
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text(tester.l10n.moveConfirm));
+      await tester.tap(find.text(tester.l10n.moveCancel));
 
       expect((confirmed, cancelled), (1, 1));
     });
@@ -85,7 +85,7 @@ void main() {
 
       expect(find.text('Move: 40 AP, the unit has 5.3'), findsOneWidget);
       expect(find.text('Cannot move there: Not enough AP'), findsOneWidget);
-      expect(find.text('Confirm move'), findsNothing);
+      expect(find.text(tester.l10n.moveConfirm), findsNothing);
     });
 
     testWidgets("COMBAT-06 a refused move's cost reads in French", (
@@ -131,9 +131,9 @@ void main() {
         find.text('Cannot move there: The place is taken'),
         findsOneWidget,
       );
-      expect(find.text('Confirm move'), findsNothing);
+      expect(find.text(tester.l10n.moveConfirm), findsNothing);
 
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text(tester.l10n.moveCancel));
       expect(cancelled, 1);
     });
 

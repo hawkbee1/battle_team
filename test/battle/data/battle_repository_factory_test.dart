@@ -1,6 +1,8 @@
 import 'package:battle_team/battle/battle.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/fake_host.dart';
 import '../../helpers/helpers.dart';
 
 void main() {
@@ -35,6 +37,36 @@ void main() {
       addTearDown(second.close);
 
       expect(identical(first, second), isFalse);
+    });
+
+    test('plays the battle over the client it makes for the '
+        "battle's settings", () async {
+      final host = FakeHost();
+      final apiClient = MockAppwriteApiClient();
+      when(apiClient.createJwt).thenAnswer((_) async => 'jwt');
+      BattleSettings? asked;
+      final factory = BattleRepositoryFactory(
+        apiClient: apiClient,
+        endpoint: 'http://127.0.0.1:9/v1',
+        projectId: 'hawkbee',
+        clientFor: (settings) {
+          asked = settings;
+          return appwriteBattleClient(
+            settings,
+            apiClient,
+            transport: host,
+            address: (_) async => Uri.parse('ws://host/v1/socket'),
+          );
+        },
+      );
+
+      final repository = factory.create((battleId: 'b-7', mapId: 'm'))..start();
+      addTearDown(repository.close);
+      await pumpEventQueue();
+
+      expect(host.sockets, hasLength(1));
+      expect(asked?.battleId, equals('b-7'));
+      expect(asked?.projectId, equals('hawkbee'));
     });
   });
 }

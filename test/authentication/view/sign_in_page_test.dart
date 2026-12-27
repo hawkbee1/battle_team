@@ -37,8 +37,11 @@ void main() {
       String email,
       String password,
     ) async {
-      await tester.enterText(field('Email'), email);
-      await tester.enterText(field('Password'), password);
+      await tester.enterText(field(tester.l10n.authenticationEmail), email);
+      await tester.enterText(
+        field(tester.l10n.authenticationPassword),
+        password,
+      );
     }
 
     testWidgets('M7.12 shows the form and whether the backend answers', (
@@ -47,12 +50,12 @@ void main() {
       await pumpPage(tester);
       await tester.pump();
 
-      expect(field('Email'), findsOneWidget);
-      expect(field('Password'), findsOneWidget);
-      expect(submit('Sign in'), findsOneWidget);
-      expect(find.text('No account yet? Create one'), findsOneWidget);
+      expect(field(tester.l10n.authenticationEmail), findsOneWidget);
+      expect(field(tester.l10n.authenticationPassword), findsOneWidget);
+      expect(submit(tester.l10n.authenticationSignInTitle), findsOneWidget);
+      expect(find.text(tester.l10n.authenticationGoToSignUp), findsOneWidget);
       expect(find.byType(BackendStatusIndicator), findsOneWidget);
-      expect(find.text('Connected to Appwrite'), findsOneWidget);
+      expect(find.text(tester.l10n.backendStatusReachable), findsOneWidget);
     });
 
     testWidgets('M7.12 the password is hidden as it is typed', (tester) async {
@@ -60,7 +63,7 @@ void main() {
 
       final password = tester.widget<EditableText>(
         find.descendant(
-          of: field('Password'),
+          of: field(tester.l10n.authenticationPassword),
           matching: find.byType(EditableText),
         ),
       );
@@ -74,11 +77,14 @@ void main() {
     ) async {
       await pumpPage(tester);
 
-      await tester.tap(submit('Sign in'));
+      await tester.tap(submit(tester.l10n.authenticationSignInTitle));
       await tester.pump();
 
-      expect(find.text('Enter your email'), findsOneWidget);
-      expect(find.text('Enter your password'), findsOneWidget);
+      expect(find.text(tester.l10n.authenticationEmailEmpty), findsOneWidget);
+      expect(
+        find.text(tester.l10n.authenticationPasswordEmpty),
+        findsOneWidget,
+      );
       verifyNever(
         () => repository.signIn(
           email: any(named: 'email'),
@@ -90,32 +96,79 @@ void main() {
     testWidgets('M7.12 calls nothing wrong before the first submit, then '
         'says again as each field is edited', (tester) async {
       await pumpPage(tester);
-      await tester.enterText(field('Email'), 'a');
+      await tester.enterText(field(tester.l10n.authenticationEmail), 'a');
       await tester.pump();
 
-      expect(find.text('This is not an email address'), findsNothing);
+      expect(find.text(tester.l10n.authenticationEmailInvalid), findsNothing);
 
-      await tester.tap(submit('Sign in'));
+      await tester.tap(submit(tester.l10n.authenticationSignInTitle));
       await tester.pump();
-      expect(find.text('This is not an email address'), findsOneWidget);
-      expect(find.text('Enter your password'), findsOneWidget);
+      expect(find.text(tester.l10n.authenticationEmailInvalid), findsOneWidget);
+      expect(
+        find.text(tester.l10n.authenticationPasswordEmpty),
+        findsOneWidget,
+      );
 
-      await tester.enterText(field('Email'), 'a@x.local');
-      await tester.enterText(field('Password'), 'secret-123');
+      await tester.enterText(
+        field(tester.l10n.authenticationEmail),
+        'a@x.local',
+      );
+      await tester.enterText(
+        field(tester.l10n.authenticationPassword),
+        'secret-123',
+      );
       await tester.pump();
 
-      expect(find.text('This is not an email address'), findsNothing);
-      expect(find.text('Enter your password'), findsNothing);
+      expect(find.text(tester.l10n.authenticationEmailInvalid), findsNothing);
+      expect(find.text(tester.l10n.authenticationPasswordEmpty), findsNothing);
+    });
+
+    testWidgets('says when a field holds more than Appwrite takes, as a '
+        'paste past the cap may', (tester) async {
+      await pumpPage(tester);
+      void put(String label, String text) =>
+          tester
+                  .widget<EditableText>(
+                    find.descendant(
+                      of: field(label),
+                      matching: find.byType(EditableText),
+                    ),
+                  )
+                  .controller
+                  .text =
+              text;
+
+      put(tester.l10n.authenticationEmail, '${'a' * 300}@x.local');
+      put(tester.l10n.authenticationPassword, 'p' * 300);
+      await tester.tap(submit(tester.l10n.authenticationSignInButton));
+      await tester.pump();
+
+      expect(
+        find.text(
+          tester.l10n.authenticationEmailTooLong(
+            CredentialValidators.maxEmailLength,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          tester.l10n.authenticationPasswordTooLong(
+            CredentialValidators.maxPasswordLength,
+          ),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('M7.12 sends nothing for what is not an email', (tester) async {
       await pumpPage(tester);
       await fill(tester, 'not-an-email', 'secret-123');
 
-      await tester.tap(submit('Sign in'));
+      await tester.tap(submit(tester.l10n.authenticationSignInTitle));
       await tester.pump();
 
-      expect(find.text('This is not an email address'), findsOneWidget);
+      expect(find.text(tester.l10n.authenticationEmailInvalid), findsOneWidget);
       verifyNever(
         () => repository.signIn(
           email: any(named: 'email'),
@@ -129,7 +182,7 @@ void main() {
       await pumpPage(tester);
       await fill(tester, '  a@x.local ', ' secret-123');
 
-      await tester.tap(submit('Sign in'));
+      await tester.tap(submit(tester.l10n.authenticationSignInTitle));
       await tester.pump();
 
       verify(
@@ -161,7 +214,7 @@ void main() {
       await pumpPage(tester);
       await fill(tester, 'a@x.local', 'secret-123');
 
-      await tester.tap(submit('Sign in'));
+      await tester.tap(submit(tester.l10n.authenticationSignInTitle));
       await tester.pump();
 
       final button = tester.widget<FilledButton>(find.byType(FilledButton));
@@ -202,13 +255,13 @@ void main() {
         await pumpPage(tester);
         await fill(tester, 'a@x.local', 'secret-123');
 
-        await tester.tap(submit('Sign in'));
+        await tester.tap(submit(tester.l10n.authenticationSignInTitle));
         await tester.pump();
 
         expect(find.text(text), findsOneWidget);
         expect(find.textContaining('AuthenticationFailure'), findsNothing);
         expect(find.textContaining('Exception'), findsNothing);
-        expect(submit('Sign in'), findsOneWidget);
+        expect(submit(tester.l10n.authenticationSignInTitle), findsOneWidget);
         expect(
           tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
           isNotNull,
@@ -221,12 +274,12 @@ void main() {
     ) async {
       await pumpPage(tester);
 
-      await tester.tap(find.text('No account yet? Create one'));
+      await tester.tap(find.text(tester.l10n.authenticationGoToSignUp));
       await tester.pumpAndSettle();
 
       expect(find.byType(SignUpPage), findsOneWidget);
 
-      await tester.tap(find.text('Already have an account? Sign in'));
+      await tester.tap(find.text(tester.l10n.authenticationGoToSignIn));
       await tester.pumpAndSettle();
 
       expect(find.byType(SignUpPage), findsNothing);

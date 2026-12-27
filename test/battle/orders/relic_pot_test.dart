@@ -8,12 +8,12 @@ import '../../helpers/helpers.dart';
 void main() {
   late OrderPreCheck preCheck;
 
-  setUpAll(() => preCheck = testPreCheck());
-
   RelicPot? potOf(RelicView relic, Iterable<UnitView> units) =>
       RelicPot.of(relic: relic, team: 'blue', units: units, preCheck: preCheck);
 
   group(RelicPot, () {
+    setUpAll(() => preCheck = testPreCheck());
+
     test('decision 237 the capture pot shows to its team only: a relic the '
         'host sent no pot of gives nothing', () {
       // Another team may be capturing it: the host tells this team nothing.

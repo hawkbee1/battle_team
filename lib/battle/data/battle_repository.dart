@@ -1,22 +1,21 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:appwrite_api_client/appwrite_api_client.dart';
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/data/battle_settings.dart';
 import 'package:battle_team/battle/data/battle_snapshot.dart';
 import 'package:battle_team/battle/data/connection_status.dart';
-import 'package:battle_team/battle/shots/shot_effect.dart';
-import 'package:battle_team/battle/shots/shot_effects.dart';
-import 'package:battle_team/battle/sounds/sound_cue.dart';
-import 'package:battle_team/battle/sounds/sound_cues.dart';
+import 'package:battle_team/battle/data/stop_reason.dart';
+
+/// A message of the host, with the section's view once it is applied and the
+/// player's team (null before the host seated it).
+typedef HostUpdate = ({HostMessage message, HeldView view, String? team});
 
 /// {@template battle_repository}
-/// The data the battle screen lives on, for one battle: it builds the
-/// `BattleClient` that finds the battle's host with a fresh JWT of the
-/// signed-in account each time and keeps the section's view, and shows the
-/// screen what it needs of both: [connection], [snapshots], the host's
+/// The data the battle screen lives on, for one battle: over the
+/// `BattleClient` it is given (`appwriteBattleClient`), which finds the
+/// battle's host and keeps the section's view, it shows the screen what it
+/// needs: [connection], [snapshots], the host's
 /// answers to [send], the battle time and the AP between updates. The cubit
 /// above it never sees the client (Adapter over `battle_client` and
 /// `appwrite_api_client`).
@@ -32,39 +31,10 @@ import 'package:battle_team/battle/sounds/sound_cues.dart';
 /// {@endtemplate}
 class BattleRepository {
   /// {@macro battle_repository}
-  ///
-  /// [transport], [address], [clock] and [random] are the ports of the
-  /// client; tests replace them. By default the host's address comes from
-  /// Appwrite's `bt_battle_host` function.
-  new({
-    required BattleSettings settings,
-    required AppwriteApiClient apiClient,
-    Transport transport = const WebSocketTransport(),
-    Future<Uri> Function(Credential credential)? address,
-    Clock clock = const SystemClock(),
-    math.Random? random,
-  }) : _settings = settings,
-       _client = BattleClient(
-         battleId: settings.battleId,
-         transport: transport,
-         address: address ?? _hostAddress(settings),
-         credential: () async => Credential.jwt(await apiClient.createJwt()),
-         clock: clock,
-         random: random ?? math.Random.secure(),
-       );
+  new({required this._settings, required this._client});
 
   final BattleSettings _settings;
   final BattleClient _client;
-
-  static Future<Uri> Function(Credential credential) _hostAddress(
-    BattleSettings settings,
-  ) {
-    final finder = AppwriteHostFinder(
-      endpoint: Uri.parse(settings.endpoint),
-      project: settings.projectId,
-    );
-    return (credential) => finder.socketOf(settings.battleId, credential);
-  }
 
   /// The battle's map, in the app's assets.
   String get mapId => _settings.mapId;
@@ -126,42 +96,21 @@ class BattleRepository {
       .where((message) => message is RelicAlert)
       .cast<RelicAlert>();
 
-  /// The shots the section sees, after each update of the host: the effects
-  /// to draw for a moment (Observer; `ShotEffects` cuts them down to what the
-  /// section was told, decisions 234 and 237). A stream of its own on each
-  /// call, to listen to once, as [snapshots]; nothing is replayed.
-  Stream<List<ShotEffect>> get shots {
-    final effects = ShotEffects();
-    return _client.messages
-        .map((message) => effects.of(message, _client.view))
-        .where((effects) => effects.isNotEmpty);
-  }
-
-  /// The sounds the section hears, after each update of the host: the shots,
-  /// the injuries and the deaths of the effects of [shots], the units that set
-  /// off, and the end of the battle for the player's team (`SoundCues`). A
+  /// Each message of the host, with the section's view once it is applied
+  /// and the player's team: what the shots and the sounds are made of. A
   /// stream of its own on each call, to listen to once; nothing is replayed.
-  Stream<List<SoundCue>> get sounds {
-    final effects = ShotEffects();
-    return _client.messages
-        .map(
-          (message) => const SoundCues().of(
-            message,
-            _client.view,
-            effects.of(message, _client.view),
-            team: _client.seat?.team,
-          ),
-        )
-        .where((cues) => cues.isNotEmpty);
-  }
+  Stream<HostUpdate> get updates => _client.messages.map(
+    (message) =>
+        (message: message, view: _client.view, team: _client.seat?.team),
+  );
 
   /// Why the connection stopped for good: the host's last word or the
   /// lasting refusal to give its address. Null while it runs, and when the
   /// repository itself was closed.
-  String? get stopReason =>
+  StopReason? get stopReason =>
       switch ((_client.stoppedBy, _client.lookupRefused)) {
-        (final HostMessage message?, _) => '$message',
-        (_, final HostLookupException refused?) => refused.code,
+        (final HostMessage message?, _) => StopReason.ofMessage(message),
+        (_, final HostLookupException refused?) => StopReason.ofLookup(refused),
         _ => null,
       };
 

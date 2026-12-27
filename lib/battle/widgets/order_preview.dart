@@ -1,9 +1,12 @@
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
+import 'package:battle_team/battle/orders/aim_overlay.dart';
+import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/relic_pots.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +31,7 @@ class OrderPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<BattleCubit, BattleState>(
+    return BlocBuilder<BattleBloc, BattleState>(
       builder: (context, state) {
         final pending = state.pendingAction;
         if (pending == null || pending.unitId != id) {
@@ -80,12 +83,15 @@ class OrderPreview extends StatelessWidget {
                   children: [
                     FilledButton(
                       onPressed: pending.isAllowed
-                          ? () => context.read<BattleCubit>().confirm()
+                          ? () => context.read<BattleBloc>().add(
+                              const BattleConfirmed(),
+                            )
                           : null,
                       child: Text(l10n.orderPreviewConfirm),
                     ),
                     TextButton(
-                      onPressed: () => context.read<BattleCubit>().escape(),
+                      onPressed: () =>
+                          context.read<BattleBloc>().add(const BattleEscaped()),
                       child: Text(l10n.orderPreviewCancel),
                     ),
                   ],
@@ -102,7 +108,9 @@ class OrderPreview extends StatelessWidget {
 /// {@template aim_banner}
 /// The banner of the aiming mode (M7 Issue 17): which action the unit is
 /// aiming and what to choose, with the key that gives up. It is a live region,
-/// so a screen reader says it when the mode starts.
+/// so a screen reader says it when the mode starts. An action aimed at a unit
+/// or a relic lists the valid targets as buttons too: a keyboard, a switch or
+/// a screen reader aims with them, as a pointer does on the map.
 /// {@endtemplate}
 class AimBanner extends StatelessWidget {
   /// {@macro aim_banner}
@@ -112,9 +120,11 @@ class AimBanner extends StatelessWidget {
   final String cancelKey;
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<BattleCubit, BattleState>(
+  Widget build(BuildContext context) => BlocBuilder<BattleBloc, BattleState>(
     buildWhen: (before, after) =>
-        before.aiming != after.aiming || before.selectedId != after.selectedId,
+        before.aiming != after.aiming ||
+        before.selectedId != after.selectedId ||
+        !listEquals(before.aimOverlay?.targets, after.aimOverlay?.targets),
     builder: (context, state) {
       final action = state.aiming;
       final unit = state.selected;
@@ -123,6 +133,19 @@ class AimBanner extends StatelessWidget {
       }
       final l10n = context.l10n;
       final names = context.watch<NamesCubit>().state.names;
+      final targets = switch (action.aim) {
+        ActionAim.unit ||
+        ActionAim.relic => state.aimOverlay?.targets ?? const <AimTarget>[],
+        _ => const <AimTarget>[],
+      };
+      String labelOf(AimTarget target) => switch (state.units[target.id]) {
+        final other? when action.aim == ActionAim.unit => unitLabel(
+          l10n,
+          names,
+          other,
+        ),
+        _ => target.id,
+      };
       return Semantics(
         liveRegion: true,
         container: true,
@@ -146,6 +169,25 @@ class AimBanner extends StatelessWidget {
               l10n.battleAimCancel(cancelKey),
               style: const TextStyle(color: Colors.white70),
             ),
+            if (targets.isNotEmpty)
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  Text(l10n.battleAimTargets),
+                  for (final target in targets)
+                    TextButton(
+                      onPressed: () => context.read<BattleBloc>().add(
+                        BattleAimed(
+                          action.aim == ActionAim.relic
+                              ? AimPoint(relicId: target.id)
+                              : AimPoint(unitId: target.id),
+                        ),
+                      ),
+                      child: Text(labelOf(target)),
+                    ),
+                ],
+              ),
           ],
         ),
       );

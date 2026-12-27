@@ -56,9 +56,11 @@ class BattleEntryCubit extends Cubit<BattleEntryState> {
     emit(BattleEntryJoining(battle));
     try {
       await _locator.join(battle.warId!);
+      if (isClosed) return;
       emit(BattleEntryFound(battle.battle));
     } on BattleJoinFailure catch (failure) {
       _log.warning('war not joined: ${failure.reason.name}');
+      if (isClosed) return;
       emit(BattleEntryChoosing(_listed, problem: failure.reason));
     }
   }
@@ -67,6 +69,7 @@ class BattleEntryCubit extends Cubit<BattleEntryState> {
     emit(const BattleEntryLocating());
     try {
       final battles = _listed = await _locator.locate(_accountId);
+      if (isClosed) return;
       final mine = battles.where((battle) => battle.joined).toList();
       emit(switch (battles) {
         [] => const BattleEntryNone(),
@@ -79,6 +82,7 @@ class BattleEntryCubit extends Cubit<BattleEntryState> {
       });
     } on BattleLookupFailure catch (failure) {
       _log.warning('no battles: lookup failed');
+      if (isClosed) return;
       emit(BattleEntryFailed(unreachable: failure.unreachable));
     }
   }

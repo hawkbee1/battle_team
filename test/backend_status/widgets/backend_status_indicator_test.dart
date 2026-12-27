@@ -31,7 +31,7 @@ void main() {
       );
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Contacting Appwrite…'), findsOneWidget);
+      expect(find.text(tester.l10n.backendStatusChecking), findsOneWidget);
       expect(find.byType(IconButton), findsNothing);
     });
 
@@ -42,7 +42,7 @@ void main() {
       );
 
       expect(find.byIcon(Icons.cloud_done), findsOneWidget);
-      expect(find.text('Connected to Appwrite'), findsOneWidget);
+      expect(find.text(tester.l10n.backendStatusReachable), findsOneWidget);
     });
 
     testWidgets('M7.12 says in words that the backend is unreachable, '
@@ -53,7 +53,7 @@ void main() {
       );
 
       expect(find.byIcon(Icons.cloud_off), findsOneWidget);
-      expect(find.text('Cannot reach Appwrite'), findsOneWidget);
+      expect(find.text(tester.l10n.backendStatusUnreachable), findsOneWidget);
       expect(find.byType(SelectableText), findsNothing);
     });
 
@@ -63,7 +63,7 @@ void main() {
         const BackendStatusState(status: BackendStatus.unreachable),
       );
 
-      await tester.tap(find.byTooltip('Check again'));
+      await tester.tap(find.byTooltip(tester.l10n.backendStatusRetryButton));
 
       verify(() => cubit.checkConnection()).called(1);
     });

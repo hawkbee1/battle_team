@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/orders/action_bar.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/action_icons.dart';
@@ -26,7 +26,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// From a unit's eyes ([aim] is given) Fire shoots along the reticle
 /// (COMBAT-14); otherwise choosing an action puts the map in its aiming mode
-/// (`BattleCubit.chooseAction`). Storing is `StorageCubit`'s, once confirmed
+/// (`BattleActionChosen`). Storing is `StorageBloc`'s, once confirmed
 /// (`confirmStorageOrder`); handing the HQ over picks a section first
 /// (`transferHq`). Holds no rule: the cubits and `battle_client` answer.
 /// [wrap] lays the icons out in rows, for a phone's menu, which [onChosen]
@@ -60,7 +60,7 @@ class UnitActionBar extends StatelessWidget {
     final l10n = context.l10n;
     // The cubit looks at the bar again as time goes: the AP recover, an
     // action may come on.
-    return BlocBuilder<BattleCubit, BattleState>(
+    return BlocBuilder<BattleBloc, BattleState>(
       builder: (context, state) {
         final buttons = [
           for (final slot in state.actionBar)
@@ -99,9 +99,9 @@ class UnitActionBar extends StatelessWidget {
       case UnitAction.transfer:
         unawaited(transferHq(context));
       case UnitAction.fire when aim != null:
-        unawaited(context.read<BattleCubit>().fireAimed(aim!()));
+        context.read<BattleBloc>().add(BattleFiredAimed(aim!()));
       case _:
-        unawaited(context.read<BattleCubit>().chooseAction(action));
+        context.read<BattleBloc>().add(BattleActionChosen(action));
     }
   }
 

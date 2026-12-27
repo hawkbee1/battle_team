@@ -1,4 +1,4 @@
-export 'cubit/authentication_cubit.dart';
+export 'bloc/authentication_bloc.dart';
 export 'cubit/authentication_form_cubit.dart';
 export 'data/authentication_failure.dart';
 export 'data/authentication_repository.dart';

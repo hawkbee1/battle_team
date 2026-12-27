@@ -8,7 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../helpers/settings.dart';
+import '../../helpers/helpers.dart';
 
 void main() {
   group(SettingsPage, () {
@@ -19,16 +19,10 @@ void main() {
     Future<void> pump(WidgetTester tester, {Locale? locale}) async {
       await tester.binding.setSurfaceSize(const Size(600, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        BlocProvider.value(
-          value: cubit,
-          child: MaterialApp(
-            locale: locale,
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const SettingsPage(),
-          ),
-        ),
+      await tester.pumpApp(
+        const SettingsPage(),
+        locale: locale,
+        blocs: [BlocProvider<SettingsCubit>.value(value: cubit)],
       );
     }
 
@@ -37,7 +31,7 @@ void main() {
     testWidgets('shows both sounds on and the default keys', (tester) async {
       await pump(tester);
 
-      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text(tester.l10n.settingsOpen), findsOneWidget);
       expect(
         tester
             .widgetList<SwitchListTile>(find.byType(SwitchListTile))
@@ -70,7 +64,7 @@ void main() {
       }
       // Nothing to restore yet.
       final reset = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, 'Restore the default commands'),
+        find.widgetWithText(TextButton, tester.l10n.settingsResetKeys),
       );
       expect(reset.onPressed, isNull);
     });
@@ -78,12 +72,16 @@ void main() {
     testWidgets('switches the sound effects and the ambience', (tester) async {
       await pump(tester);
 
-      await tester.tap(find.widgetWithText(SwitchListTile, 'Sound effects'));
+      await tester.tap(
+        find.widgetWithText(SwitchListTile, tester.l10n.settingsSoundEffects),
+      );
       await tester.pump();
       expect(cubit.state.soundEffects, isFalse);
       expect(cubit.state.ambience, isTrue);
 
-      await tester.tap(find.widgetWithText(SwitchListTile, 'Ambience music'));
+      await tester.tap(
+        find.widgetWithText(SwitchListTile, tester.l10n.settingsAmbience),
+      );
       await tester.pump();
       expect(cubit.state.ambience, isFalse);
       expect(
@@ -99,7 +97,7 @@ void main() {
     ) async {
       await pump(tester);
 
-      expect(find.text('Overview angle'), findsOneWidget);
+      expect(find.text(tester.l10n.settingsTopDownAngle), findsOneWidget);
       expect(find.text('55°'), findsOneWidget);
 
       // The slider's ends are 15° and 85°: a drag to the left end gives 15°.
@@ -167,7 +165,7 @@ void main() {
 
       await tester.tap(row('Turn left'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text(tester.l10n.moveCancel));
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
@@ -178,7 +176,7 @@ void main() {
       await cubit.rebind(BattleCommand.turnLeft, LogicalKeyboardKey.keyA);
       await pump(tester);
 
-      await tester.tap(find.text('Restore the default commands'));
+      await tester.tap(find.text(tester.l10n.settingsResetKeys));
       await tester.pump();
 
       expect(cubit.state.keys, KeyBindings.defaults);

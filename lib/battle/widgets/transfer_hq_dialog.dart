@@ -1,4 +1,4 @@
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -39,12 +39,12 @@ Future<String?> pickHqSection(
 /// Asks which of the team's other sections the HQ goes to, then hands it
 /// over (HQ-51): the HQ bar's Hand over.
 Future<void> transferHq(BuildContext context) async {
-  final cubit = context.read<BattleCubit>();
+  final battle = context.read<BattleBloc>();
   final section = await pickHqSection(
     context,
-    sections: cubit.state.allySections,
+    sections: battle.state.allySections,
     names: context.read<NamesCubit>().state.names,
   );
-  if (section == null || cubit.isClosed) return;
-  await cubit.transferHq(section);
+  if (section == null || battle.isClosed) return;
+  battle.add(BattleHqTransferred(section));
 }

@@ -27,9 +27,12 @@ class AuthenticationSubmit extends StatelessWidget {
         if (failure != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              l10n.authenticationFailure(failure.name),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                l10n.authenticationFailure(failure.name),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
           ),
         FilledButton(

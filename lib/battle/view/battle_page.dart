@@ -2,12 +2,16 @@ import 'dart:async';
 
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_map/battle_map.dart';
-import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/alerts/bloc/alerts_bloc.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
+import 'package:battle_team/battle/cubit/battle_entry_cubit.dart';
+import 'package:battle_team/battle/cubit/battle_load_cubit.dart';
+import 'package:battle_team/battle/data/battle_loader.dart';
 import 'package:battle_team/battle/data/battle_repository.dart';
 import 'package:battle_team/battle/data/map_assets.dart';
 import 'package:battle_team/battle/data/order_checks.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
+import 'package:battle_team/battle/effects/bloc/battle_effects_bloc.dart';
 import 'package:battle_team/battle/sounds/battle_audio.dart';
 import 'package:battle_team/battle/sounds/scene_battle_audio.dart';
 import 'package:battle_team/battle/sounds/sound_listener.dart';
@@ -19,18 +23,16 @@ import 'package:battle_team/battle/world/kit_models.dart';
 import 'package:battle_team/battle/world/scene_battle_world.dart';
 import 'package:battle_team/battle/world/tree_model.dart';
 import 'package:battle_team/battle/world/unit_model.dart';
-import 'package:battle_team/battle/world/unit_routes.dart';
-import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
-import 'package:battle_team/fog/cubit/fog_cubit.dart';
+import 'package:battle_team/clock/bloc/battle_clock_bloc.dart';
+import 'package:battle_team/fog/bloc/fog_bloc.dart';
 import 'package:battle_team/fog/data/ground_sight_loader.dart';
 import 'package:battle_team/fog/model/fog_tracker.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/loading/loading.dart';
 import 'package:battle_team/names/names.dart';
-import 'package:battle_team/share/cubit/share_cubit.dart';
-import 'package:battle_team/shop/cubit/shop_cubit.dart';
-import 'package:battle_team/storage/cubit/storage_cubit.dart';
-import 'package:battle_team/unit_stats/model/unit_type_stats.dart';
+import 'package:battle_team/share/bloc/share_bloc.dart';
+import 'package:battle_team/shop/bloc/shop_bloc.dart';
+import 'package:battle_team/storage/bloc/storage_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,11 +42,11 @@ import 'package:material_ui/material_ui.dart';
 /// loads the map, the unit types' bodies and what the order pre-check
 /// reads (the stats sheet's unit types' values come from it), finds the
 /// battle's host and plays. While it loads, the loading screen shows the
-/// share of the loads done (`LoadingScreen`). Its map, its
-/// 3D world and its scene are built by the functions it is given, so that
-/// tests run without a GPU.
+/// share of the loads done (`LoadingScreen`); a failed load offers to load
+/// again or to switch battle. Its map, its 3D world and its scene are built
+/// by the functions it is given, so that tests run without a GPU.
 /// {@endtemplate}
-class BattlePage extends StatefulWidget {
+class BattlePage extends StatelessWidget {
   /// {@macro battle_page}
   const new({
     super.key,
@@ -104,21 +106,8 @@ class BattlePage extends StatefulWidget {
   /// Makes the materials the 3D world draws the ground of a map with.
   final Future<GroundMaterials> Function(MapData map) loadGround;
 
-  /// The 3D world of a map, drawn with the tree models, the kit's models
-  /// for its buildings, the unit models
-  /// and bodies and the ground's materials, its moving units along the move
-  /// preview's paths, its relics as the battle's statues.
-  final BattleWorld Function(
-    MapData map,
-    List<TreeModel> trees,
-    KitModels kit,
-    UnitModels units,
-    UnitBodies bodies,
-    GroundMaterials ground,
-    UnitRoutes routes,
-    String battleId,
-  )
-  worldBuilder;
+  /// Builds the 3D world (`BattleWorldBuilder`).
+  final BattleWorldBuilder worldBuilder;
 
   /// Builds the 3D area.
   final BattleSceneBuilder sceneBuilder;
@@ -127,172 +116,191 @@ class BattlePage extends StatefulWidget {
   final BattleAudio Function(BattleWorld world) audioBuilder;
 
   @override
-  State<BattlePage> createState() => _BattlePageState();
-}
-
-class _BattlePageState extends State<BattlePage> {
-  /// The loading's steps: the ten loads of `_ready`.
-  static const _steps = 10;
-
-  /// How many of the loading's steps are done, for the loading screen's bar.
-  final _done = ValueNotifier<int>(0);
-
-  /// [load], counted as one step done when it ends.
-  Future<T> _step<T>(Future<T> load) async {
-    final result = await load;
-    if (mounted) _done.value++;
-    return result;
-  }
-
-  late final Future<
-    ({
-      MapData map,
-      UnitBodies bodies,
-      OrderPreCheck preCheck,
-      UnitStatsBook stats,
-      MovePreviewer previewer,
-      GroundSight sight,
-      BattleWorld world,
-    })
-  >
-  _ready = () async {
-    final bundle = DefaultAssetBundle.of(context);
+  Widget build(BuildContext context) {
     final repository = context.read<BattleRepository>();
-    final mapId = repository.mapId;
-    final map = await _step(widget.loadMap(bundle, mapId));
-    final bodies = await _step(widget.loadBodies(bundle));
-    final preCheck = await _step(widget.loadPreCheck(bundle));
-    final previewer = await _step(widget.loadMovePreviewer(bundle, mapId));
-    final sight = await _step(widget.loadSight(bundle, mapId));
-    await _step(widget.initialize());
-    // After initialize: the models are imported on the GPU.
-    final trees = await _step(widget.loadTrees(bundle));
-    final kit = await _step(widget.loadKit(bundle));
-    final units = await _step(widget.loadUnits(bundle));
-    final ground = await _step(widget.loadGround(map));
-    return (
-      map: map,
-      bodies: bodies,
-      preCheck: preCheck,
-      // The pre-check's own unit types and weapons: no load of its own.
-      stats: UnitStatsBook.fromData(
-        units: preCheck.units,
-        combat: preCheck.combat,
-      ),
-      previewer: previewer,
-      sight: sight,
-      world: widget.worldBuilder(
-        map,
-        trees,
-        kit,
-        units,
-        bodies,
-        ground,
-        UnitRoutes(previewer),
-        repository.battleId,
+    final loader = BattleLoader(
+      bundle: DefaultAssetBundle.of(context),
+      loadMap: loadMap,
+      loadBodies: loadBodies,
+      loadPreCheck: loadPreCheck,
+      loadMovePreviewer: loadMovePreviewer,
+      loadSight: loadSight,
+      initialize: initialize,
+      loadTrees: loadTrees,
+      loadKit: loadKit,
+      loadUnits: loadUnits,
+      loadGround: loadGround,
+      worldBuilder: worldBuilder,
+    );
+    return BlocProvider(
+      create: (_) {
+        final cubit = BattleLoadCubit(
+          loader: loader,
+          mapId: repository.mapId,
+          battleId: repository.battleId,
+        );
+        unawaited(cubit.load());
+        return cubit;
+      },
+      child: Scaffold(
+        body: BlocBuilder<BattleLoadCubit, BattleLoadState>(
+          builder: (context, state) => switch (state) {
+            BattleLoaded(:final data) => _BattlePlay(
+              data: data,
+              sceneBuilder: sceneBuilder,
+              audioBuilder: audioBuilder,
+              playerName: playerName,
+              guildName: guildName,
+            ),
+            BattleLoadFailed() => const _LoadFailed(),
+            BattleLoading(:final progress) => LoadingScreen(
+              label: context.l10n.loadingBattle,
+              progress: progress,
+            ),
+          },
+        ),
       ),
     );
-  }();
+  }
+}
+
+/// The battle, played on [data].
+class _BattlePlay extends StatelessWidget {
+  const new({
+    required this.data,
+    required this.sceneBuilder,
+    required this.audioBuilder,
+    required this.playerName,
+    required this.guildName,
+  });
+
+  final BattleData data;
+  final BattleSceneBuilder sceneBuilder;
+  final BattleAudio Function(BattleWorld world) audioBuilder;
+  final String? playerName;
+  final String? guildName;
 
   @override
   Widget build(BuildContext context) {
     final repository = context.read<BattleRepository>();
-    return Scaffold(
-      body: FutureBuilder(
-        future: _ready,
-        builder: (context, snapshot) => switch (snapshot) {
-          AsyncSnapshot(:final data?) => MultiBlocProvider(
-            providers: [
-              // The unit types' values, which the stats sheet shows.
-              RepositoryProvider.value(value: data.stats),
-              // First, and not lazy: it follows the view from the
-              // first message the battle cubit makes the repository
-              // fetch.
-              BlocProvider(
-                lazy: false,
-                create: (_) => StorageCubit(
-                  repository: repository,
-                  preCheck: data.preCheck,
-                )..start(),
-              ),
-              BlocProvider(
-                lazy: false,
-                create: (_) => AlertsCubit(repository: repository)..start(),
-              ),
-              BlocProvider(
-                lazy: false,
-                create: (_) =>
-                    BattleClockCubit(repository: repository)..start(),
-              ),
-              BlocProvider(
-                lazy: false,
-                create: (_) => FogCubit(
-                  repository: repository,
-                  tracker: FogTracker(sight: data.sight, bodies: data.bodies),
-                )..start(),
-              ),
-              BlocProvider(
-                lazy: false,
-                create: (_) =>
-                    ShopCubit(repository: repository, preCheck: data.preCheck)
-                      ..start(),
-              ),
-              BlocProvider(
-                lazy: false,
-                create: (_) =>
-                    ShareCubit(repository: repository, preCheck: data.preCheck)
-                      ..start(),
-              ),
-              BlocProvider(
-                lazy: false,
-                create: (context) {
-                  final cubit = NamesCubit(
-                    repository: context.read<NamesRepository>(),
-                    battleId: repository.battleId,
-                  );
-                  unawaited(cubit.load());
-                  return cubit;
-                },
-              ),
-              BlocProvider(
-                create: (_) => BattleCubit(
-                  repository: repository,
-                  preCheck: data.preCheck,
-                  movePreviewer: data.previewer,
-                )..start(),
-              ),
-            ],
-            child: SoundListener(
-              world: data.world,
-              audioBuilder: widget.audioBuilder,
-              child: BattleView(
-                map: data.map,
-                world: data.world,
-                sceneBuilder: widget.sceneBuilder,
-                bodies: data.bodies,
-                battleName: repository.mapId,
-                playerName: widget.playerName,
-                guildName: widget.guildName,
-              ),
-            ),
-          ),
-          AsyncSnapshot(:final Object error) => Center(child: Text('$error')),
-          _ => ValueListenableBuilder(
-            valueListenable: _done,
-            builder: (context, done, _) => LoadingScreen(
-              label: context.l10n.loadingBattle,
-              progress: done / _steps,
-            ),
-          ),
-        },
+    return MultiBlocProvider(
+      providers: [
+        // The unit types' values, which the stats sheet shows.
+        RepositoryProvider.value(value: data.stats),
+        // First, and not lazy: it follows the view from the
+        // first message the battle cubit makes the repository
+        // fetch.
+        BlocProvider(
+          lazy: false,
+          create: (_) =>
+              StorageBloc(repository: repository, preCheck: data.preCheck)
+                ..add(const StorageSubscriptionRequested()),
+        ),
+        BlocProvider(
+          lazy: false,
+          create: (_) =>
+              BattleEffectsBloc(repository: repository)
+                ..add(const BattleEffectsSubscriptionRequested()),
+        ),
+        BlocProvider(
+          lazy: false,
+          create: (_) =>
+              AlertsBloc(repository: repository)
+                ..add(const AlertsSubscriptionRequested()),
+        ),
+        BlocProvider(
+          lazy: false,
+          create: (_) =>
+              BattleClockBloc(repository: repository)
+                ..add(const BattleClockStarted()),
+        ),
+        BlocProvider(
+          lazy: false,
+          create: (_) => FogBloc(
+            repository: repository,
+            tracker: FogTracker(sight: data.sight, bodies: data.bodies),
+          )..add(const FogSubscriptionRequested()),
+        ),
+        BlocProvider(
+          lazy: false,
+          create: (_) =>
+              ShopBloc(repository: repository, preCheck: data.preCheck)
+                ..add(const ShopSubscriptionRequested()),
+        ),
+        BlocProvider(
+          lazy: false,
+          create: (_) =>
+              ShareBloc(repository: repository, preCheck: data.preCheck)
+                ..add(const ShareSubscriptionRequested()),
+        ),
+        BlocProvider(
+          lazy: false,
+          create: (context) {
+            final cubit = NamesCubit(
+              repository: context.read<NamesRepository>(),
+              battleId: repository.battleId,
+            );
+            unawaited(cubit.load());
+            return cubit;
+          },
+        ),
+        BlocProvider(
+          create: (_) => BattleBloc(
+            repository: repository,
+            preCheck: data.preCheck,
+            movePreviewer: data.previewer,
+          )..add(const BattleSubscriptionRequested()),
+        ),
+      ],
+      child: SoundListener(
+        world: data.world,
+        audioBuilder: audioBuilder,
+        child: BattleView(
+          map: data.map,
+          world: data.world,
+          sceneBuilder: sceneBuilder,
+          bodies: data.bodies,
+          battleName: repository.mapId,
+          playerName: playerName,
+          guildName: guildName,
+        ),
       ),
     );
   }
+}
+
+/// A load failed: the player loads again or switches battle.
+class _LoadFailed extends StatelessWidget {
+  const new();
 
   @override
-  void dispose() {
-    _done.dispose();
-    super.dispose();
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 16,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(l10n.battleLoadFailed, textAlign: TextAlign.center),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  unawaited(context.read<BattleLoadCubit>().load()),
+              child: Text(l10n.battleLoadRetry),
+            ),
+            TextButton(
+              onPressed: () =>
+                  unawaited(context.read<BattleEntryCubit>().choose()),
+              child: Text(l10n.battleEntrySwitch),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

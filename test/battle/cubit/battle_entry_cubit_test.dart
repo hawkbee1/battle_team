@@ -221,6 +221,65 @@ void main() {
       }
     });
 
+    group('closed while it waits', () {
+      test('keeps quiet when the battles come after the player left', () async {
+        final battles = Completer<List<AccountBattle>>();
+        when(() => locator.locate('a-1')).thenAnswer((_) => battles.future);
+        final cubit = build();
+        final looking = cubit.locate();
+
+        await cubit.close();
+        battles.complete(const [_mine]);
+
+        await expectLater(looking, completes);
+        expect(cubit.state, equals(const BattleEntryLocating()));
+      });
+
+      test('keeps quiet when the lookup fails after the player left', () async {
+        final battles = Completer<List<AccountBattle>>();
+        when(() => locator.locate('a-1')).thenAnswer((_) => battles.future);
+        final cubit = build();
+        final looking = cubit.locate();
+
+        await cubit.close();
+        battles.completeError(const BattleLookupFailure(unreachable: true));
+
+        await expectLater(looking, completes);
+        expect(cubit.state, equals(const BattleEntryLocating()));
+      });
+
+      test(
+        'keeps quiet when the war is joined after the player left',
+        () async {
+          final joined = Completer<void>();
+          when(() => locator.join('w-2')).thenAnswer((_) => joined.future);
+          final cubit = build();
+          final joining = cubit.enter(_other);
+
+          await cubit.close();
+          joined.complete();
+
+          await expectLater(joining, completes);
+          expect(cubit.state, equals(const BattleEntryJoining(_other)));
+        },
+      );
+
+      test('keeps quiet when the join fails after the player left', () async {
+        final joined = Completer<void>();
+        when(() => locator.join('w-2')).thenAnswer((_) => joined.future);
+        final cubit = build();
+        final joining = cubit.enter(_other);
+
+        await cubit.close();
+        joined.completeError(
+          BattleJoinFailure(BattleJoinFailureReason.values.first),
+        );
+
+        await expectLater(joining, completes);
+        expect(cubit.state, equals(const BattleEntryJoining(_other)));
+      });
+    });
+
     blocTest<BattleEntryCubit, BattleEntryState>(
       'M7.12 says whether the server did not answer',
       setUp: () =>

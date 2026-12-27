@@ -9,8 +9,6 @@ import '../../helpers/helpers.dart';
 void main() {
   late OrderPreCheck preCheck;
 
-  setUpAll(() => preCheck = testPreCheck());
-
   List<ActionSlot> barOf(
     UnitView unit, {
     bool canView = true,
@@ -27,6 +25,8 @@ void main() {
       bar.map((slot) => slot.action);
 
   group(ActionBar, () {
+    setUpAll(() => preCheck = testPreCheck());
+
     test("M7.17 a unit's bar lists only its own actions", () {
       expect(actionsOf(barOf(ownUnit('u-1'))), [
         UnitAction.move,

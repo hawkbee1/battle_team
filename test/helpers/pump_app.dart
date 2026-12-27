@@ -11,14 +11,17 @@ import 'helpers.dart';
 extension PumpApp on WidgetTester {
   /// Pumps [widget] in the app's `MaterialApp`, with the backend status
   /// repository and, when given, the account's [authenticationRepository] and
-  /// [authenticationCubit] above it.
+  /// [authenticationBloc] above it, and the [blocs] and [repositories] a test
+  /// gives: above the app, so that a page pushed reaches them too.
   Future<void> pumpApp(
     Widget widget, {
     MockNavigator? navigator,
     BackendStatusRepository? backendStatusRepository,
     AuthenticationRepository? authenticationRepository,
-    AuthenticationCubit? authenticationCubit,
+    AuthenticationBloc? authenticationBloc,
     Locale? locale,
+    List<BlocProvider<StateStreamableSource<Object?>>> blocs = const [],
+    List<RepositoryProvider<Object?>> repositories = const [],
   }) {
     Widget app = MaterialApp(
       locale: locale,
@@ -28,8 +31,14 @@ extension PumpApp on WidgetTester {
           ? MockNavigatorProvider(navigator: navigator, child: widget)
           : widget,
     );
-    if (authenticationCubit != null) {
-      app = BlocProvider.value(value: authenticationCubit, child: app);
+    if (blocs.isNotEmpty) {
+      app = MultiBlocProvider(providers: blocs, child: app);
+    }
+    if (repositories.isNotEmpty) {
+      app = MultiRepositoryProvider(providers: repositories, child: app);
+    }
+    if (authenticationBloc != null) {
+      app = BlocProvider.value(value: authenticationBloc, child: app);
     }
     if (authenticationRepository != null) {
       app = RepositoryProvider.value(

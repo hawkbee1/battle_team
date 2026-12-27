@@ -42,11 +42,14 @@ void main() {
       String password = 'secret-123',
       String? confirmation,
     }) async {
-      await tester.enterText(field('Name'), name);
-      await tester.enterText(field('Email'), email);
-      await tester.enterText(field('Password'), password);
+      await tester.enterText(field(tester.l10n.authenticationName), name);
+      await tester.enterText(field(tester.l10n.authenticationEmail), email);
       await tester.enterText(
-        field('Repeat the password'),
+        field(tester.l10n.authenticationPassword),
+        password,
+      );
+      await tester.enterText(
+        field(tester.l10n.authenticationConfirmPassword),
         confirmation ?? password,
       );
     }
@@ -56,12 +59,12 @@ void main() {
     ) async {
       await pumpPage(tester);
 
-      expect(field('Name'), findsOneWidget);
-      expect(field('Email'), findsOneWidget);
-      expect(field('Password'), findsOneWidget);
-      expect(field('Repeat the password'), findsOneWidget);
-      expect(submit('Create the account'), findsOneWidget);
-      expect(find.text('Already have an account? Sign in'), findsOneWidget);
+      expect(field(tester.l10n.authenticationName), findsOneWidget);
+      expect(field(tester.l10n.authenticationEmail), findsOneWidget);
+      expect(field(tester.l10n.authenticationPassword), findsOneWidget);
+      expect(field(tester.l10n.authenticationConfirmPassword), findsOneWidget);
+      expect(submit(tester.l10n.authenticationSignUpButton), findsOneWidget);
+      expect(find.text(tester.l10n.authenticationGoToSignIn), findsOneWidget);
     });
 
     testWidgets('M7.12 both passwords are hidden as they are typed', (
@@ -86,12 +89,15 @@ void main() {
     ) async {
       await pumpPage(tester);
 
-      await tester.tap(submit('Create the account'));
+      await tester.tap(submit(tester.l10n.authenticationSignUpButton));
       await tester.pump();
 
-      expect(find.text('Enter a name'), findsOneWidget);
-      expect(find.text('Enter your email'), findsOneWidget);
-      expect(find.text('Enter your password'), findsOneWidget);
+      expect(find.text(tester.l10n.authenticationNameEmpty), findsOneWidget);
+      expect(find.text(tester.l10n.authenticationEmailEmpty), findsOneWidget);
+      expect(
+        find.text(tester.l10n.authenticationPasswordEmpty),
+        findsOneWidget,
+      );
       verifyNever(
         () => repository.signUp(
           email: any(named: 'email'),
@@ -105,22 +111,22 @@ void main() {
       tester,
     ) async {
       await pumpPage(tester);
-      await tester.tap(submit('Create the account'));
+      await tester.tap(submit(tester.l10n.authenticationSignUpButton));
       await tester.pump();
-      expect(find.text('Enter a name'), findsOneWidget);
+      expect(find.text(tester.l10n.authenticationNameEmpty), findsOneWidget);
 
-      await tester.enterText(field('Name'), 'Ada');
+      await tester.enterText(field(tester.l10n.authenticationName), 'Ada');
       await tester.pump();
 
-      expect(find.text('Enter a name'), findsNothing);
-      expect(find.text('Enter your email'), findsOneWidget);
+      expect(find.text(tester.l10n.authenticationNameEmpty), findsNothing);
+      expect(find.text(tester.l10n.authenticationEmailEmpty), findsOneWidget);
     });
 
     testWidgets('M7.12 refuses a password that is too short', (tester) async {
       await pumpPage(tester);
       await fill(tester, password: 'short');
 
-      await tester.tap(submit('Create the account'));
+      await tester.tap(submit(tester.l10n.authenticationSignUpButton));
       await tester.pump();
 
       expect(find.text('At least 8 characters'), findsOneWidget);
@@ -137,10 +143,13 @@ void main() {
       await pumpPage(tester);
       await fill(tester, confirmation: 'secret-124');
 
-      await tester.tap(submit('Create the account'));
+      await tester.tap(submit(tester.l10n.authenticationSignUpButton));
       await tester.pump();
 
-      expect(find.text('The passwords differ'), findsOneWidget);
+      expect(
+        find.text(tester.l10n.authenticationConfirmationMismatch),
+        findsOneWidget,
+      );
       verifyNever(
         () => repository.signUp(
           email: any(named: 'email'),
@@ -150,16 +159,88 @@ void main() {
       );
     });
 
-    testWidgets('M7.12 refuses an email that is not one and a name that is '
-        'too long', (tester) async {
+    testWidgets('says when a field holds more than Appwrite keeps, as a '
+        'paste past the cap may', (tester) async {
       await pumpPage(tester);
-      await fill(tester, name: 'a' * 129, email: 'nope');
+      void put(String label, String text) =>
+          tester
+                  .widget<EditableText>(
+                    find.descendant(
+                      of: field(label),
+                      matching: find.byType(EditableText),
+                    ),
+                  )
+                  .controller
+                  .text =
+              text;
 
-      await tester.tap(submit('Create the account'));
+      put(tester.l10n.authenticationName, 'n' * 200);
+      put(tester.l10n.authenticationEmail, '${'a' * 300}@x.local');
+      put(tester.l10n.authenticationPassword, 'p' * 300);
+      put(tester.l10n.authenticationConfirmPassword, 'p' * 300);
+      await tester.tap(submit(tester.l10n.authenticationSignUpButton));
       await tester.pump();
 
-      expect(find.text('This is not an email address'), findsOneWidget);
-      expect(find.text('At most 128 characters'), findsOneWidget);
+      expect(
+        find.text(
+          tester.l10n.authenticationNameTooLong(
+            CredentialValidators.maxNameLength,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          tester.l10n.authenticationEmailTooLong(
+            CredentialValidators.maxEmailLength,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          tester.l10n.authenticationPasswordTooLong(
+            CredentialValidators.maxPasswordLength,
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('M7.12 refuses an email that is not one', (tester) async {
+      await pumpPage(tester);
+      await fill(tester, email: 'nope');
+
+      await tester.tap(submit(tester.l10n.authenticationSignUpButton));
+      await tester.pump();
+
+      expect(find.text(tester.l10n.authenticationEmailInvalid), findsOneWidget);
+    });
+
+    testWidgets('M7.12 takes no name, email or password longer than Appwrite '
+        'keeps', (tester) async {
+      await pumpPage(tester);
+      await fill(
+        tester,
+        name: 'n' * 200,
+        email: 'e' * 300,
+        password: 'p' * 300,
+        confirmation: 'p' * 300,
+      );
+
+      final texts = tester
+          .widgetList<EditableText>(find.byType(EditableText))
+          .map((field) => field.controller.text.length)
+          .toList();
+      expect(
+        texts,
+        equals([
+          CredentialValidators.maxNameLength,
+          CredentialValidators.maxEmailLength,
+          CredentialValidators.maxPasswordLength,
+          CredentialValidators.maxPasswordLength,
+        ]),
+      );
     });
 
     testWidgets('M7.12 sends the name and the email without their spaces', (
@@ -168,7 +249,7 @@ void main() {
       await pumpPage(tester);
       await fill(tester, name: ' Ada ', email: ' a@x.local ');
 
-      await tester.tap(submit('Create the account'));
+      await tester.tap(submit(tester.l10n.authenticationSignUpButton));
       await tester.pump();
 
       verify(
@@ -222,7 +303,7 @@ void main() {
         await pumpPage(tester);
         await fill(tester);
 
-        await tester.tap(submit('Create the account'));
+        await tester.tap(submit(tester.l10n.authenticationSignUpButton));
         await tester.pump();
 
         expect(find.text(text), findsOneWidget);

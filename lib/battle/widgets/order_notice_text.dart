@@ -1,4 +1,4 @@
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/l10n/l10n.dart';
 
 /// What the host answered to an order, in words: accepted, or refused and

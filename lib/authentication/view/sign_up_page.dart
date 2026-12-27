@@ -4,6 +4,7 @@ import 'package:battle_team/authentication/cubit/authentication_form_cubit.dart'
 import 'package:battle_team/authentication/model/credential_validators.dart';
 import 'package:battle_team/authentication/widgets/authentication_submit.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -94,6 +95,11 @@ class _SignUpViewState extends State<SignUpView> {
                   const SizedBox(height: 24),
                   TextFormField(
                     controller: _name,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        CredentialValidators.maxNameLength,
+                      ),
+                    ],
                     decoration: InputDecoration(
                       labelText: l10n.authenticationName,
                     ),
@@ -111,6 +117,11 @@ class _SignUpViewState extends State<SignUpView> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _email,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        CredentialValidators.maxEmailLength,
+                      ),
+                    ],
                     decoration: InputDecoration(
                       labelText: l10n.authenticationEmail,
                     ),
@@ -124,11 +135,19 @@ class _SignUpViewState extends State<SignUpView> {
                       null => null,
                       EmailProblem.empty => l10n.authenticationEmailEmpty,
                       EmailProblem.invalid => l10n.authenticationEmailInvalid,
+                      EmailProblem.tooLong => l10n.authenticationEmailTooLong(
+                        CredentialValidators.maxEmailLength,
+                      ),
                     },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _password,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        CredentialValidators.maxPasswordLength,
+                      ),
+                    ],
                     decoration: InputDecoration(
                       labelText: l10n.authenticationPassword,
                     ),
@@ -146,11 +165,20 @@ class _SignUpViewState extends State<SignUpView> {
                             l10n.authenticationPasswordTooShort(
                               CredentialValidators.minPasswordLength,
                             ),
+                          PasswordProblem.tooLong =>
+                            l10n.authenticationPasswordTooLong(
+                              CredentialValidators.maxPasswordLength,
+                            ),
                         },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _confirmation,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        CredentialValidators.maxPasswordLength,
+                      ),
+                    ],
                     decoration: InputDecoration(
                       labelText: l10n.authenticationConfirmPassword,
                     ),

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:battle_team/authentication/cubit/authentication_cubit.dart';
+import 'package:battle_team/authentication/bloc/authentication_bloc.dart';
 import 'package:battle_team/authentication/widgets/log_out_button.dart';
 import 'package:battle_team/battle/cubit/battle_entry_cubit.dart';
 import 'package:battle_team/battle/data/battle_locator.dart';
@@ -14,7 +14,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget _battlePage(BuildContext context) => BattlePage(
-  playerName: context.read<AuthenticationCubit>().state.accountName,
+  playerName: context.select<AuthenticationBloc, String?>(
+    (authentication) => authentication.state.accountName,
+  ),
 );
 
 /// Every map is available: the list of the app's maps is not known.
@@ -37,7 +39,7 @@ bool _anyMap(String mapId) => true;
 ///
 /// Needs a `BattleLocator`, a `BattleRepositoryFactory`, a
 /// `BattleLogRepository` and an
-/// `AuthenticationCubit` above it.
+/// `AuthenticationBloc` above it.
 /// {@endtemplate}
 class BattleEntryPage extends StatefulWidget {
   /// {@macro battle_entry_page}
@@ -258,9 +260,12 @@ class _Battles extends StatelessWidget {
         ),
         if (problem case final reason?) ...[
           const SizedBox(height: 8),
-          Text(
-            l10n.battleEntryJoinProblem(reason.name),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n.battleEntryJoinProblem(reason.name),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ),
         ],
         const SizedBox(height: 12),

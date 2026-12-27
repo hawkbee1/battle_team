@@ -2,14 +2,14 @@ import 'dart:math' as math;
 
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
-import 'package:battle_team/fog/cubit/fog_cubit.dart';
+import 'package:battle_team/fog/bloc/fog_bloc.dart';
 import 'package:battle_team/fog/model/fog_model.dart';
 import 'package:battle_team/fog/model/fog_tracker.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_host.dart';
 import '../helpers/fog.dart';
-import '../helpers/real_cubit.dart';
+import '../helpers/real_battle.dart';
 
 const _cell = 10.0;
 
@@ -26,7 +26,7 @@ bool _within(Position from, int x, int y, double metres) {
 /// within sight of the section's own units (decision 237): the oracle sees
 /// the snapshot and the fog cubit that followed it. Gives what the stream
 /// held, so that a test can show it was not an empty proof.
-Future<({BattleCubit battle, FogCubit fog, Map<String, int> held})> _play(
+Future<({BattleBloc battle, FogBloc fog, Map<String, int> held})> _play(
   FakeHost host, {
   FogTracker? tracker,
 }) async {
@@ -41,8 +41,11 @@ Future<({BattleCubit battle, FogCubit fog, Map<String, int> held})> _play(
               terrain.vision.heightBonusMPerM,
         )
       : terrain.vision.heightBonusMaxM;
-  final battle = realCubit(host);
-  final fog = realFogCubit(battle, tracker: tracker);
+  final battle = realBattleBloc(host);
+  final fog = realFogBloc(battle, tracker: tracker);
+  // The fog follows the view before the oracle does: it hears each snapshot
+  // first.
+  await pumpEventQueue();
   final held = {'snapshots': 0, 'others': 0, 'lit': 0, 'outside': 0};
   final spy = repositoryOf(battle).snapshots.listen((snapshot) {
     final model = fog.state.model;
@@ -87,7 +90,7 @@ Future<({BattleCubit battle, FogCubit fog, Map<String, int> held})> _play(
   addTearDown(spy.cancel);
   addTearDown(fog.close);
   addTearDown(battle.close);
-  battle.start();
+  await battle.run(const BattleSubscriptionRequested());
   await pumpEventQueue(times: 500);
   return (battle: battle, fog: fog, held: held);
 }
@@ -189,20 +192,21 @@ void main() {
           ),
         ],
       );
-      final battle = realCubit(host);
-      final fog = realFogCubit(
+      final battle = realBattleBloc(host);
+      final fog = realFogBloc(
         battle,
         tracker: testTracker(
           sight: testSight(map: flatMap(width: 100, depth: 100)),
         ),
       );
+      await pumpEventQueue();
       final states = <FogState>[];
       final subscription = fog.stream.listen(states.add);
       addTearDown(subscription.cancel);
       addTearDown(fog.close);
       addTearDown(battle.close);
 
-      battle.start();
+      await battle.run(const BattleSubscriptionRequested());
       await pumpEventQueue(times: 500);
 
       // One state: the view lit the ground around the commander. The hit,

@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/model/building_kinds.dart';
 import 'package:battle_team/battle/shots/shot_effect.dart';
-import 'package:battle_team/battle/world/unit_armies.dart';
 
 /// {@template shot_effects}
 /// Turns what the host tells a section of its tick into the effects the

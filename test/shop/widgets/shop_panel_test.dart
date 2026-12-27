@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
-import 'package:battle_team/l10n/l10n.dart';
-import 'package:battle_team/shop/cubit/shop_cubit.dart';
+import 'package:battle_team/shop/bloc/shop_bloc.dart';
 import 'package:battle_team/shop/widgets/shop_panel.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +12,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/fake_host.dart';
 import '../../helpers/helpers.dart';
-import '../../helpers/shop_cubit.dart';
+import '../../helpers/shop_bloc.dart';
 
 /// The blue HQ, a unit its team owns (decision 265): the storage place of
 /// its sections (HQ-03).
@@ -62,18 +61,18 @@ BattleSnapshot _snapshot(
 );
 
 void main() {
-  setUpAll(registerBattleFallbackValues);
-
   group(ShopPanel, () {
+    setUpAll(registerBattleFallbackValues);
+
     late MockBattleRepository repository;
     late StreamController<BattleSnapshot> snapshots;
-    late ShopCubit cubit;
+    late ShopBloc cubit;
 
     setUp(() {
       repository = MockBattleRepository();
       when(() => repository.connection).thenAnswer((_) => const Stream.empty());
       snapshots = StreamController<BattleSnapshot>.broadcast(sync: true);
-      cubit = shopCubit(snapshots.stream, repository: repository);
+      cubit = shopBloc(snapshots.stream, repository: repository);
     });
 
     tearDown(() async {
@@ -91,23 +90,15 @@ void main() {
     }) async {
       snapshots.add(snapshot);
       await tester.runAsync(pumpEventQueue);
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: locale,
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: withClock(
-              repository,
-              child: BlocProvider<ShopCubit>.value(
-                value: cubit,
-                child: SingleChildScrollView(
-                  child: ShopPanel(selected: selected),
-                ),
-              ),
-            ),
+      await tester.pumpApp(
+        Scaffold(
+          body: withClock(
+            repository,
+            child: SingleChildScrollView(child: ShopPanel(selected: selected)),
           ),
         ),
+        locale: locale,
+        blocs: [BlocProvider<ShopBloc>.value(value: cubit)],
       );
       await tester.pump();
     }
@@ -122,8 +113,8 @@ void main() {
     ) async {
       await pump(tester, snapshot: _snapshot([blueCommander], roster: null));
 
-      expect(find.text('Waiting for the host’s list…'), findsOneWidget);
-      expect(find.text('Buy'), findsNothing);
+      expect(find.text(tester.l10n.shopWaiting), findsOneWidget);
+      expect(find.text(tester.l10n.shopBuy), findsNothing);
     });
 
     testWidgets('ECO-04 lists the roster with prices and buys a unit', (
@@ -132,14 +123,14 @@ void main() {
       await pump(tester, snapshot: _snapshot([blueCommander]));
 
       // The title is the tab's: the panel is the body of the Shop tab.
-      expect(find.text('Shop'), findsNothing);
-      expect(find.text('Money: 1,500 w€'), findsOneWidget);
+      expect(find.text(tester.l10n.shopOpen), findsNothing);
+      expect(find.text(tester.l10n.shopMoney(1500)), findsOneWidget);
       expect(find.text('Soldier · 100 w€'), findsOneWidget);
       expect(find.text('Radio · 100 w€'), findsOneWidget);
       expect(find.text('Jeep · 1,500 w€'), findsOneWidget);
-      expect(find.text('Buy'), findsNWidgets(3));
+      expect(find.text(tester.l10n.shopBuy), findsNWidgets(3));
 
-      await tester.tap(find.text('Buy').first);
+      await tester.tap(find.text(tester.l10n.shopBuy).first);
       await settle(tester);
 
       verify(() => repository.send(const BuyUnit(unitType: 'soldier')))
@@ -154,7 +145,9 @@ void main() {
 
       expect(find.text('Not enough money'), findsOneWidget);
       final buttons = tester
-          .widgetList<TextButton>(find.widgetWithText(TextButton, 'Buy'))
+          .widgetList<TextButton>(
+            find.widgetWithText(TextButton, tester.l10n.shopBuy),
+          )
           .toList();
       expect(
         [for (final b in buttons) b.onPressed != null],
@@ -177,7 +170,7 @@ void main() {
       );
       expect(find.text('The section is locked'), findsNWidgets(3));
       final buttons = tester.widgetList<TextButton>(
-        find.widgetWithText(TextButton, 'Buy'),
+        find.widgetWithText(TextButton, tester.l10n.shopBuy),
       );
       expect(buttons.every((b) => b.onPressed == null), isTrue);
     });
@@ -221,7 +214,7 @@ void main() {
           .thenAnswer((_) async => 'unknown_type');
       await pump(tester, snapshot: _snapshot([blueCommander]));
 
-      await tester.tap(find.text('Buy').first);
+      await tester.tap(find.text(tester.l10n.shopBuy).first);
       await settle(tester);
 
       expect(
@@ -251,13 +244,13 @@ void main() {
       );
 
       expect(find.text('Weapons for Soldier'), findsOneWidget);
-      expect(find.text('A weapon goes to the section’s storage.'), findsOne);
+      expect(find.text(tester.l10n.shopWeaponsNote), findsOne);
       expect(find.text('Rifle · 100 w€'), findsOneWidget);
       expect(find.text('Machine gun · 150 w€'), findsOneWidget);
       expect(find.text('Anti-tank · 400 w€'), findsOneWidget);
       expect(find.text('Anti-air · 300 w€'), findsOneWidget);
 
-      await tester.tap(find.text('Buy').at(4));
+      await tester.tap(find.text(tester.l10n.shopBuy).at(4));
       await settle(tester);
 
       verify(() => repository.send(const BuyWeapon(weapon: 'machine_gun')))
@@ -285,14 +278,11 @@ void main() {
         selected: _field('f-1', type: 'radio'),
       );
       expect(find.text('Weapons for Radio'), findsOneWidget);
-      expect(find.text('This unit uses no weapon.'), findsOneWidget);
+      expect(find.text(tester.l10n.shopNoWeapons), findsOneWidget);
 
       await pump(tester, snapshot: _snapshot([blueCommander]));
-      expect(find.text('Weapons'), findsOneWidget);
-      expect(
-        find.text('Select one of your units to see the weapons it can use.'),
-        findsOneWidget,
-      );
+      expect(find.text(tester.l10n.shopWeapons), findsOneWidget);
+      expect(find.text(tester.l10n.shopPickUnit), findsOneWidget);
     });
 
     testWidgets('decision 237 HQ-29 an enemy selected shows no weapons: the '
@@ -312,7 +302,7 @@ void main() {
         selected: red,
       );
 
-      expect(find.text('Weapons'), findsOneWidget);
+      expect(find.text(tester.l10n.shopWeapons), findsOneWidget);
       expect(find.textContaining('Rifle'), findsNothing);
     });
 
@@ -323,7 +313,7 @@ void main() {
       await pump(tester, snapshot: _snapshot([blueCommander], money: 120));
 
       expect(
-        tester.getSemantics(find.text('Units')),
+        tester.getSemantics(find.text(tester.l10n.shopUnits)),
         matchesSemantics(label: 'Units', isHeader: true),
       );
       expect(

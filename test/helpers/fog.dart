@@ -6,10 +6,10 @@ import 'package:battle_map/battle_map.dart';
 import 'package:battle_pathfinding/battle_pathfinding.dart' as nav;
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_rules/battle_rules.dart' as rules;
-import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
+import 'package:battle_team/alerts/bloc/alerts_bloc.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
-import 'package:battle_team/fog/cubit/fog_cubit.dart';
+import 'package:battle_team/fog/bloc/fog_bloc.dart';
 import 'package:battle_team/fog/model/fog_tracker.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -83,17 +83,17 @@ FogTracker testTracker({GroundSight? sight}) =>
 
 /// A fog cubit over a mocked repository that follows [snapshots]; started; the
 /// caller closes it.
-FogCubit fogCubit(Stream<BattleSnapshot> snapshots, {FogTracker? tracker}) {
+FogBloc fogBloc(Stream<BattleSnapshot> snapshots, {FogTracker? tracker}) {
   final repository = MockBattleRepository();
   when(() => repository.snapshots).thenAnswer((_) => snapshots);
-  return FogCubit(repository: repository, tracker: tracker ?? testTracker())
-    ..start();
+  return FogBloc(repository: repository, tracker: tracker ?? testTracker())
+    ..add(const FogSubscriptionRequested());
 }
 
 /// An alerts cubit over a mocked repository ([repository] when given) that
 /// follows [snapshots] and [alerts], at battle time [time]; started; the
 /// caller closes it.
-AlertsCubit alertsCubit(
+AlertsBloc alertsBloc(
   Stream<BattleSnapshot> snapshots, {
   Stream<RelicAlert> alerts = const Stream.empty(),
   Duration? time = const Duration(hours: 1),
@@ -103,5 +103,5 @@ AlertsCubit alertsCubit(
   when(() => repo.snapshots).thenAnswer((_) => snapshots);
   when(() => repo.alerts).thenAnswer((_) => alerts);
   when(() => repo.battleTime).thenReturn(time);
-  return AlertsCubit(repository: repo)..start();
+  return AlertsBloc(repository: repo)..add(const AlertsSubscriptionRequested());
 }

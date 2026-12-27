@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
+import 'package:battle_team/alerts/bloc/alerts_bloc.dart';
 import 'package:battle_team/alerts/widgets/alert_banners.dart';
 import 'package:battle_team/alerts/widgets/status_strip.dart';
 import 'package:battle_team/battle/battle.dart';
@@ -12,6 +12,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/clock.dart';
 import '../../helpers/fog.dart';
+import '../../helpers/l10n.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/pump_app.dart';
 
@@ -36,20 +37,20 @@ BattleSnapshot _snapshot({HoldView? hold}) => BattleSnapshot(
 );
 
 void main() {
-  setUpAll(registerBattleFallbackValues);
-
   group('the alerts on the battle screen', () {
+    setUpAll(registerBattleFallbackValues);
+
     late StreamController<BattleSnapshot> snapshots;
     late StreamController<RelicAlert> alerts;
     late MockBattleRepository repository;
-    late AlertsCubit cubit;
+    late AlertsBloc cubit;
 
     setUp(() {
       snapshots = StreamController<BattleSnapshot>.broadcast(sync: true);
       alerts = StreamController<RelicAlert>.broadcast(sync: true);
       repository = MockBattleRepository();
       when(() => repository.connection).thenAnswer((_) => const Stream.empty());
-      cubit = alertsCubit(
+      cubit = alertsBloc(
         snapshots.stream,
         alerts: alerts.stream,
         repository: repository,
@@ -161,7 +162,7 @@ void main() {
 
       expect(find.text('red took the relic relic-1'), findsOneWidget);
 
-      await tester.tap(find.text('Dismiss'));
+      await tester.tap(find.text(tester.l10n.alertsDismiss));
       await settle(tester);
 
       expect(find.text('red took the relic relic-1'), findsNothing);
@@ -197,8 +198,8 @@ void main() {
 
       snapshots.add(_snapshot());
       await settle(tester);
-      expect(find.text('The victory countdown was reset'), findsOneWidget);
-      expect(find.text('Dismiss'), findsNWidgets(2));
+      expect(find.text(tester.l10n.alertsCountdownReset), findsOneWidget);
+      expect(find.text(tester.l10n.alertsDismiss), findsNWidgets(2));
     });
 
     testWidgets('RELIC-16 the banners read in French', (tester) async {

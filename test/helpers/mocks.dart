@@ -6,10 +6,11 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/backend_status/backend_status.dart';
 import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle/effects/bloc/battle_effects_bloc.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
-import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
-import 'package:battle_team/share/cubit/share_cubit.dart';
-import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/clock/bloc/battle_clock_bloc.dart';
+import 'package:battle_team/share/bloc/share_bloc.dart';
+import 'package:battle_team/storage/bloc/storage_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -33,8 +34,9 @@ class MockAppwriteApiClient extends Mock implements AppwriteApiClient;
 class MockAuthenticationRepository extends Mock
     implements AuthenticationRepository;
 
-class MockAuthenticationCubit extends MockCubit<AuthenticationState>
-    implements AuthenticationCubit;
+class MockAuthenticationBloc
+    extends MockBloc<AuthenticationEvent, AuthenticationState>
+    implements AuthenticationBloc;
 
 class MockBattleLocator extends Mock implements BattleLocator;
 
@@ -54,13 +56,21 @@ void registerBattleFallbackValues() {
   registerFallbackValue(
     const ApView(value: 0, at: Duration.zero, perHour: 1, max: 1),
   );
+  registerFallbackValue(const BattleTicked());
 }
 
-class MockBattleClockCubit extends MockCubit<Duration?>
-    implements BattleClockCubit;
+class MockBattleClockBloc extends MockBloc<BattleClockEvent, Duration?>
+    implements BattleClockBloc;
 
-class MockBattleCubit extends MockCubit<BattleState> implements BattleCubit;
+class MockBattleEffectsBloc
+    extends MockBloc<BattleEffectsEvent, BattleEffectsState>
+    implements BattleEffectsBloc;
 
-class MockStorageCubit extends MockCubit<StorageState> implements StorageCubit;
+class MockBattleBloc extends MockBloc<BattleBlocEvent, BattleState>
+    implements BattleBloc;
 
-class MockShareCubit extends MockCubit<ShareState> implements ShareCubit;
+class MockStorageBloc extends MockBloc<StorageEvent, StorageState>
+    implements StorageBloc;
+
+class MockShareBloc extends MockBloc<ShareEvent, ShareState>
+    implements ShareBloc;

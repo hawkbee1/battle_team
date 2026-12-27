@@ -29,13 +29,13 @@ const AccountBattle _unnamedWar = (
 );
 
 void main() {
-  setUpAll(() => registerFallbackValue(_assignment));
-
   group(BattleEntryPage, () {
+    setUpAll(() => registerFallbackValue(_assignment));
+
     late MockBattleLocator locator;
     late MockBattleRepositoryFactory factory;
     late MockBattleRepository repository;
-    late MockAuthenticationCubit authentication;
+    late MockAuthenticationBloc authentication;
     // The maps the app has, as its assets list them.
     late Future<Set<String>> Function(AssetBundle bundle) loadMapIds;
 
@@ -44,7 +44,7 @@ void main() {
       locator = MockBattleLocator();
       factory = MockBattleRepositoryFactory();
       repository = MockBattleRepository();
-      authentication = MockAuthenticationCubit();
+      authentication = MockAuthenticationBloc();
       when(() => repository.mapId).thenReturn('saint_lo');
       when(repository.close).thenAnswer((_) async {});
       when(() => factory.create(any())).thenReturn(repository);
@@ -55,8 +55,6 @@ void main() {
           accountId: 'a-1',
         ),
       );
-      when(() => authentication.logOut(onFailure: any(named: 'onFailure')))
-          .thenAnswer((_) async {});
     });
 
     void stubBattles(List<AccountBattle> battles) =>
@@ -89,7 +87,7 @@ void main() {
     Future<void> pumpPage(WidgetTester tester, {Locale? locale}) async {
       await tester.pumpApp(
         page(),
-        authenticationCubit: authentication,
+        authenticationBloc: authentication,
         locale: locale,
       );
       await tester.pump();
@@ -108,14 +106,14 @@ void main() {
       when(() => navigator.push<void>(any())).thenAnswer((_) async {});
       await tester.pumpApp(
         page(),
-        authenticationCubit: authentication,
+        authenticationBloc: authentication,
         navigator: navigator,
       );
       // The list of maps, then the search, which finds none.
       await tester.pump();
       await tester.pump();
 
-      await tester.tap(find.byTooltip('Battle logs'));
+      await tester.tap(find.byTooltip(tester.l10n.battleLogsOpen));
 
       final route =
           verify(() => navigator.push<void>(captureAny())).captured.single
@@ -140,7 +138,7 @@ void main() {
       await pumpPage(tester);
 
       expect(
-        find.widgetWithText(LoadingScreen, 'Looking for your battle…'),
+        find.widgetWithText(LoadingScreen, tester.l10n.battleEntryLooking),
         findsOneWidget,
       );
       verify(() => locator.locate('a-1')).called(1);
@@ -153,10 +151,10 @@ void main() {
       loadMapIds = (_) => maps.future;
       stubBattles(const [_mine]);
 
-      await tester.pumpApp(page(), authenticationCubit: authentication);
+      await tester.pumpApp(page(), authenticationBloc: authentication);
       await tester.pump();
 
-      expect(find.text('Looking for your battle…'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryLooking), findsOneWidget);
       verifyNever(() => locator.locate(any()));
 
       maps.complete({'saint_lo'});
@@ -175,9 +173,12 @@ void main() {
 
       // The battle of a map it has stays as before; the two others say why
       // they cannot be entered, and offer no Join.
-      expect(find.text('You are in'), findsOneWidget);
-      expect(find.text('Map not available in this app'), findsNWidgets(2));
-      expect(find.widgetWithText(FilledButton, 'Join'), findsNothing);
+      expect(find.text(tester.l10n.battleEntryYouAreIn), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryNoMap), findsNWidgets(2));
+      expect(
+        find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+        findsNothing,
+      );
 
       await tester.tap(find.text('Battle on valley'));
       await tester.pumpAndSettle();
@@ -197,8 +198,8 @@ void main() {
       await pumpPage(tester);
       await tester.pump();
 
-      expect(find.text('Choose a battle'), findsOneWidget);
-      expect(find.text('Map not available in this app'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryChoose), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryNoMap), findsOneWidget);
       verifyNever(() => factory.create(any()));
     });
 
@@ -210,8 +211,11 @@ void main() {
       await pumpPage(tester);
       await tester.pump();
 
-      expect(find.widgetWithText(FilledButton, 'Join'), findsOneWidget);
-      expect(find.text('Map not available in this app'), findsNothing);
+      expect(
+        find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+        findsOneWidget,
+      );
+      expect(find.text(tester.l10n.battleEntryNoMap), findsNothing);
     });
 
     testWidgets('M7.12 a battle on a map the app does not have says so in '
@@ -250,14 +254,17 @@ void main() {
       await pumpPage(tester);
       await tester.pump();
 
-      expect(find.text('Choose a battle'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryChoose), findsOneWidget);
       expect(find.text('Battle on saint_lo'), findsOneWidget);
       expect(find.text('War w-1'), findsOneWidget);
       expect(find.text('Battle on ridge'), findsOneWidget);
       expect(find.text('Battle on valley'), findsOneWidget);
       expect(find.text('War w-2'), findsOneWidget);
-      expect(find.text('You are in'), findsNWidgets(2));
-      expect(find.widgetWithText(FilledButton, 'Join'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryYouAreIn), findsNWidgets(2));
+      expect(
+        find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+        findsOneWidget,
+      );
       verifyNever(() => factory.create(any()));
     });
 
@@ -284,11 +291,13 @@ void main() {
       await pumpPage(tester);
       await tester.pump();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Join'));
+      await tester.tap(
+        find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+      );
       await tester.pumpAndSettle();
 
       // Asked first, since a player stays in his team for the whole battle.
-      expect(find.text('Join this war?'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryJoinTitle), findsOneWidget);
       expect(
         find.text(
           'A new section is created for you in the war w-2, and you enter '
@@ -303,7 +312,7 @@ void main() {
       await tester.pump();
 
       expect(
-        find.widgetWithText(LoadingScreen, 'Joining the war…'),
+        find.widgetWithText(LoadingScreen, tester.l10n.battleEntryJoining),
         findsOneWidget,
       );
       verify(() => locator.join('w-2')).called(1);
@@ -327,21 +336,23 @@ void main() {
       await tester.tap(find.text('Battle on valley'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Join this war?'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryJoinTitle), findsOneWidget);
     });
 
     testWidgets('SOC-30 a player who cancels joins nothing', (tester) async {
       stubBattles(const [_other]);
       await pumpPage(tester);
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Join'));
+      await tester.tap(
+        find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+      );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text(tester.l10n.moveCancel));
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('Choose a battle'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryChoose), findsOneWidget);
       verifyNever(() => locator.join(any()));
     });
 
@@ -362,13 +373,15 @@ void main() {
         when(() => locator.join('w-2')).thenThrow(BattleJoinFailure(reason));
         await pumpPage(tester);
         await tester.pump();
-        await tester.tap(find.widgetWithText(FilledButton, 'Join'));
+        await tester.tap(
+          find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+        );
         await tester.pumpAndSettle();
 
         await tester.tap(inDialog('Join'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Choose a battle'), findsOneWidget);
+        expect(find.text(tester.l10n.battleEntryChoose), findsOneWidget);
         expect(find.text(text), findsOneWidget);
         expect(find.textContaining('BattleJoinFailure'), findsNothing);
         verifyNever(() => factory.create(any()));
@@ -399,7 +412,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('battle on saint_lo'), findsNothing);
-      expect(find.text('Choose a battle'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryChoose), findsOneWidget);
       expect(find.text('Battle on saint_lo'), findsOneWidget);
       verify(repository.close).called(1);
       verify(() => locator.locate('a-1')).called(2);
@@ -420,7 +433,9 @@ void main() {
       await tester.tap(find.text('switch'));
       await tester.pump();
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Join'));
+      await tester.tap(
+        find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+      );
       await tester.pumpAndSettle();
       await tester.tap(inDialog('Join'));
       await tester.pumpAndSettle();
@@ -436,11 +451,11 @@ void main() {
       await pumpPage(tester);
       await tester.pump();
 
-      await tester.tap(find.text('Check again'));
+      await tester.tap(find.text(tester.l10n.backendStatusRetryButton));
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Choose a battle'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryChoose), findsOneWidget);
       verify(() => locator.locate('a-1')).called(2);
     });
 
@@ -453,9 +468,9 @@ void main() {
       await pumpPage(tester);
       await tester.pump();
 
-      expect(find.text('No battle is running right now.'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryNone), findsOneWidget);
 
-      await tester.tap(find.text('Check again'));
+      await tester.tap(find.text(tester.l10n.backendStatusRetryButton));
       await tester.pump();
       await tester.pump();
 
@@ -554,9 +569,9 @@ void main() {
       await pumpPage(tester);
       expect(find.byType(LoadingScreen), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Log out'));
+      await tester.tap(find.byTooltip(tester.l10n.authenticationLogOut));
 
-      verify(() => authentication.logOut(onFailure: any(named: 'onFailure')))
+      verify(() => authentication.add(const AuthenticationLogOutRequested()))
           .called(1);
     });
 
@@ -566,9 +581,9 @@ void main() {
 
       await pumpPage(tester);
       await tester.pump();
-      await tester.tap(find.text('Log out'));
+      await tester.tap(find.text(tester.l10n.authenticationLogOut));
 
-      verify(() => authentication.logOut(onFailure: any(named: 'onFailure')))
+      verify(() => authentication.add(const AuthenticationLogOutRequested()))
           .called(1);
     });
   });

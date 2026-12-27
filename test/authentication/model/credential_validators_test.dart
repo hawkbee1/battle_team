@@ -22,6 +22,13 @@ void main() {
           );
         }
       });
+
+      test('refuses an address longer than there is', () {
+        const max = CredentialValidators.maxEmailLength;
+        final longest = '${'a' * (max - 8)}@x.local';
+        expect(CredentialValidators.email(longest), isNull);
+        expect(CredentialValidators.email('a$longest'), EmailProblem.tooLong);
+      });
     });
 
     group('passwords', () {
@@ -37,6 +44,20 @@ void main() {
           PasswordProblem.tooShort,
         );
         expect(CredentialValidators.newPassword('12345678'), isNull);
+      });
+
+      test('refuses a password longer than Appwrite takes', () {
+        const max = CredentialValidators.maxPasswordLength;
+        expect(CredentialValidators.signInPassword('a' * max), isNull);
+        expect(CredentialValidators.newPassword('a' * max), isNull);
+        expect(
+          CredentialValidators.signInPassword('a' * (max + 1)),
+          PasswordProblem.tooLong,
+        );
+        expect(
+          CredentialValidators.newPassword('a' * (max + 1)),
+          PasswordProblem.tooLong,
+        );
       });
 
       test('M7.12 the confirmation repeats the password', () {

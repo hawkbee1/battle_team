@@ -7,11 +7,11 @@ import '../../helpers/helpers.dart';
 
 void main() {
   group(LogOutButton, () {
-    late MockAuthenticationCubit cubit;
+    late MockAuthenticationBloc bloc;
 
     setUp(() {
-      cubit = MockAuthenticationCubit();
-      when(() => cubit.state).thenReturn(
+      bloc = MockAuthenticationBloc();
+      when(() => bloc.state).thenReturn(
         const AuthenticationState(
           status: AuthenticationStatus.authenticated,
           accountId: 'u-1',
@@ -19,69 +19,26 @@ void main() {
       );
     });
 
-    Future<void> pumpButton(WidgetTester tester, {Locale? locale}) =>
-        tester.pumpApp(
-          const Scaffold(body: LogOutButton()),
-          authenticationCubit: cubit,
-          locale: locale,
-        );
+    testWidgets('M7.12 asks to log out when pressed', (tester) async {
+      await tester.pumpApp(
+        const Scaffold(body: LogOutButton()),
+        authenticationBloc: bloc,
+      );
 
-    testWidgets('M7.12 logs out when pressed', (tester) async {
-      when(() => cubit.logOut(onFailure: any(named: 'onFailure')))
-          .thenAnswer((_) async {});
-      await pumpButton(tester);
+      await tester.tap(find.text(tester.l10n.authenticationLogOut));
 
-      await tester.tap(find.text('Log out'));
-      await tester.pump();
-
-      verify(() => cubit.logOut(onFailure: any(named: 'onFailure'))).called(1);
-      expect(find.byType(SnackBar), findsNothing);
+      verify(() => bloc.add(const AuthenticationLogOutRequested())).called(1);
     });
 
-    testWidgets('M7.12 says why it could not, and the account stays', (
-      tester,
-    ) async {
-      when(() => cubit.logOut(onFailure: any(named: 'onFailure')))
-          .thenAnswer((invocation) async {
-            (invocation.namedArguments[#onFailure]
-                as void Function(AuthenticationFailureReason))(
-              AuthenticationFailureReason.unreachable,
-            );
-          });
-      await pumpButton(tester);
-
-      await tester.tap(find.text('Log out'));
-      await tester.pump();
-
-      expect(
-        find.text(
-          'Could not log out. Cannot reach the server. Check your connection '
-          'and try again.',
-        ),
-        findsOneWidget,
+    testWidgets('as an icon, asks to log out when pressed', (tester) async {
+      await tester.pumpApp(
+        const Scaffold(body: LogOutButton(icon: true)),
+        authenticationBloc: bloc,
       );
-    });
 
-    testWidgets('M7.12 speaks French', (tester) async {
-      when(() => cubit.logOut(onFailure: any(named: 'onFailure')))
-          .thenAnswer((invocation) async {
-            (invocation.namedArguments[#onFailure]
-                as void Function(AuthenticationFailureReason))(
-              AuthenticationFailureReason.other,
-            );
-          });
-      await pumpButton(tester, locale: const Locale('fr'));
+      await tester.tap(find.byTooltip(tester.l10n.authenticationLogOut));
 
-      await tester.tap(find.text('Se déconnecter'));
-      await tester.pump();
-
-      expect(
-        find.text(
-          'Déconnexion impossible. Un problème est survenu. Réessayez plus '
-          'tard.',
-        ),
-        findsOneWidget,
-      );
+      verify(() => bloc.add(const AuthenticationLogOutRequested())).called(1);
     });
   });
 }

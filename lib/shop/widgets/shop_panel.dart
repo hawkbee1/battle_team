@@ -2,7 +2,7 @@ import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
-import 'package:battle_team/shop/cubit/shop_cubit.dart';
+import 'package:battle_team/shop/bloc/shop_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +19,7 @@ import 'package:material_ui/material_ui.dart';
 /// the host's own words; the host's answer to the last purchase is shown
 /// under the list. A bought unit appears through the normal stream, next to
 /// the portal (HQ-46). The guild camp and the skill tree are not sold here.
-/// Holds no rule: `ShopCubit` and `battle_client` answer. It shows the
+/// Holds no rule: `ShopBloc` and `battle_client` answer. It shows the
 /// section's own money only (HQ-29).
 /// {@endtemplate}
 class ShopPanel extends StatelessWidget {
@@ -33,7 +33,7 @@ class ShopPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return BlocBuilder<ShopCubit, ShopState>(
+    return BlocBuilder<ShopBloc, ShopState>(
       builder: (context, state) {
         final roster = state.roster;
         final section = state.section;
@@ -43,11 +43,8 @@ class ShopPanel extends StatelessWidget {
           _ => null,
         };
         final usable = own == null
-            ? const <String>[]
-            : [
-                for (final unit in roster?.units ?? const <RosterUnit>[])
-                  if (unit.unitType == own.unitType) ...unit.weapons,
-              ];
+            ? const <RosterWeapon>[]
+            : state.weaponsFor(own.unitType);
         final notice = state.notice;
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -64,7 +61,9 @@ class ShopPanel extends StatelessWidget {
                   name: l10n.unitTypeName(unit.unitType),
                   price: unit.price,
                   check: state.unitChecks[unit.unitType] ?? _expectNothing,
-                  onBuy: () => context.read<ShopCubit>().buyUnit(unit.unitType),
+                  onBuy: () => context.read<ShopBloc>().add(
+                    ShopUnitPurchaseRequested(unit.unitType),
+                  ),
                 ),
               Semantics(
                 header: true,
@@ -80,27 +79,29 @@ class ShopPanel extends StatelessWidget {
                 Text(l10n.shopNoWeapons)
               else ...[
                 Text(l10n.shopWeaponsNote),
-                for (final weapon in roster.weapons)
-                  if (usable.contains(weapon.weapon))
-                    _ShopRow(
-                      name: l10n.battleWeapon(weapon.weapon),
-                      price: weapon.price,
-                      check:
-                          state.weaponChecks[weapon.weapon] ?? _expectNothing,
-                      onBuy: () =>
-                          context.read<ShopCubit>().buyWeapon(weapon.weapon),
+                for (final weapon in usable)
+                  _ShopRow(
+                    name: l10n.battleWeapon(weapon.weapon),
+                    price: weapon.price,
+                    check: state.weaponChecks[weapon.weapon] ?? _expectNothing,
+                    onBuy: () => context.read<ShopBloc>().add(
+                      ShopWeaponPurchaseRequested(weapon.weapon),
                     ),
+                  ),
               ],
               if (notice != null)
-                Text(switch (notice.refusal) {
-                  null => l10n.battleOrderAccepted(
-                    l10n.battleOrderName(notice.order),
-                  ),
-                  final reason => l10n.battleOrderRefused(
-                    l10n.battleOrderName(notice.order),
-                    l10n.battleRefusal(reason),
-                  ),
-                }),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(switch (notice.refusal) {
+                    null => l10n.battleOrderAccepted(
+                      l10n.battleOrderName(notice.order),
+                    ),
+                    final reason => l10n.battleOrderRefused(
+                      l10n.battleOrderName(notice.order),
+                      l10n.battleRefusal(reason),
+                    ),
+                  }),
+                ),
             ],
           ],
         );

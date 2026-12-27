@@ -23,9 +23,12 @@ class BattleLogsCubit extends Cubit<BattleLogsState> {
   Future<void> load() async {
     emit(const BattleLogsLoading());
     try {
-      emit(BattleLogsListed(await _repository.endedBattles(_accountId)));
+      final battles = await _repository.endedBattles(_accountId);
+      if (isClosed) return;
+      emit(BattleLogsListed(battles));
     } on BattleLogFailure catch (failure) {
       _log.warning('ended battles not listed: ${failure.reason.name}');
+      if (isClosed) return;
       emit(BattleLogsFailed(failure.reason));
     }
   }

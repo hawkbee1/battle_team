@@ -1,5 +1,5 @@
 import 'package:battle_client/battle_client.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';

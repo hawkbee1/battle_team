@@ -5,7 +5,7 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
-import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/storage/bloc/storage_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,14 +20,14 @@ enum StorageOrder {
 }
 
 /// Asks the player to confirm [order] for [unit] (designer, 2026-12-16), and
-/// sends it through the `StorageCubit` above [context] only once confirmed.
+/// sends it through the `StorageBloc` above [context] only once confirmed.
 /// Cancel, a tap outside or the back button send nothing.
 Future<void> confirmStorageOrder(
   BuildContext context, {
   required StorageOrder order,
   required UnitView unit,
 }) async {
-  final cubit = context.read<StorageCubit>();
+  final storage = context.read<StorageBloc>();
   final label = unitLabel(
     context.l10n,
     context.read<NamesCubit>().state.names,
@@ -36,17 +36,15 @@ Future<void> confirmStorageOrder(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (_) => BlocProvider.value(
-      value: cubit,
+      value: storage,
       child: StorageConfirmDialog(order: order, unit: unit, label: label),
     ),
   );
-  if (confirmed != true || cubit.isClosed) return;
-  switch (order) {
-    case StorageOrder.store:
-      await cubit.storeOrRecall(unit.unitId);
-    case StorageOrder.deploy:
-      await cubit.deploy(unit.unitId);
-  }
+  if (confirmed != true || storage.isClosed) return;
+  storage.add(switch (order) {
+    StorageOrder.store => StorageStoreRequested(unit.unitId),
+    StorageOrder.deploy => StorageDeployRequested(unit.unitId),
+  });
 }
 
 /// {@template storage_confirm_dialog}
@@ -56,7 +54,7 @@ Future<void> confirmStorageOrder(
 /// then there is nothing to confirm. It follows the storage state while it is
 /// open: a unit that walks off from its portal turns a store into a recall
 /// before the player's eyes. Pops `true` on Confirm, `false` on Cancel.
-/// Holds no rule: `StorageCubit` and `battle_client` answer.
+/// Holds no rule: `StorageBloc` and `battle_client` answer.
 /// {@endtemplate}
 class StorageConfirmDialog extends StatelessWidget {
   /// {@macro storage_confirm_dialog}
@@ -79,7 +77,7 @@ class StorageConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return BlocBuilder<StorageCubit, StorageState>(
+    return BlocBuilder<StorageBloc, StorageState>(
       builder: (context, state) {
         final (title, lines, allowed) = switch (order) {
           StorageOrder.store => switch (state.storePlans[unit.unitId] ??

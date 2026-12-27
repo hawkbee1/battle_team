@@ -1,26 +1,29 @@
 import 'package:battle_map/battle_map.dart';
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
+import 'package:battle_team/alerts/bloc/alerts_bloc.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/data/map_assets.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
-import 'package:battle_team/fog/cubit/fog_cubit.dart';
+import 'package:battle_team/battle/effects/bloc/battle_effects_bloc.dart';
+import 'package:battle_team/fog/bloc/fog_bloc.dart';
 import 'package:battle_team/fog/model/fog_model.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:battle_team/settings/cubit/settings_cubit.dart';
-import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/storage/bloc/storage_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/clock.dart';
+import '../../helpers/close_after.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/fake_world.dart';
 import '../../helpers/fog.dart';
+import '../../helpers/l10n.dart';
 import '../../helpers/names.dart';
-import '../../helpers/real_cubit.dart';
+import '../../helpers/real_battle.dart';
 import '../../helpers/settings.dart';
 
 /// The blue section's view with two relics, one of them red, and a victory
@@ -65,18 +68,20 @@ void main() {
       FakeHost host, {
       Locale? locale,
     }) async {
-      final battle = realCubit(host);
-      final storage = realStorageCubit(battle);
-      final fog = realFogCubit(
+      final battle = (await tester.runAsync(() async => realBattleBloc(host)))!;
+      final storage = realStorageBloc(battle);
+      final fog = realFogBloc(
         battle,
         tracker: testTracker(
           sight: testSight(map: flatMap(width: 100, depth: 100)),
         ),
       );
-      final alerts = realAlertsCubit(battle);
-      addTearDown(storage.close);
-      addTearDown(fog.close);
-      addTearDown(alerts.close);
+      final alerts = realAlertsBloc(battle);
+      final effects = realEffectsBloc(battle);
+      closeAfter(effects);
+      closeAfter(storage);
+      closeAfter(fog);
+      closeAfter(alerts);
       addTearDown(battle.close);
       world = FakeWorld(map);
       await tester.pumpWidget(
@@ -86,10 +91,11 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: MultiBlocProvider(
             providers: [
-              BlocProvider<StorageCubit>.value(value: storage),
-              BlocProvider<FogCubit>.value(value: fog),
-              BlocProvider<AlertsCubit>.value(value: alerts),
-              BlocProvider<BattleCubit>.value(value: battle),
+              BlocProvider<StorageBloc>.value(value: storage),
+              BlocProvider<FogBloc>.value(value: fog),
+              BlocProvider<AlertsBloc>.value(value: alerts),
+              BlocProvider<BattleEffectsBloc>.value(value: effects),
+              BlocProvider<BattleBloc>.value(value: battle),
               BlocProvider<NamesCubit>.value(value: namesCubit()),
               clockOver(repositoryOf(battle)),
               BlocProvider<SettingsCubit>.value(value: realSettings()),
@@ -104,8 +110,10 @@ void main() {
           ),
         ),
       );
+      // The real blocs follow the view before it comes.
+      await tester.pump();
       await tester.runAsync(() async {
-        battle.start();
+        await battle.run(const BattleSubscriptionRequested());
         await pumpEventQueue(times: 500);
       });
       await tester.pump();
@@ -231,7 +239,7 @@ void main() {
                 matching: find.byType(Row),
               )
               .first,
-          matching: find.text('Dismiss'),
+          matching: find.text(tester.l10n.alertsDismiss),
         ),
       );
       await tester.pump();

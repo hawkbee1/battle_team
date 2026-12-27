@@ -1,7 +1,7 @@
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/names/names.dart';
-import 'package:battle_team/share/cubit/share_cubit.dart';
+import 'package:battle_team/share/bloc/share_bloc.dart';
 import 'package:battle_team/share/widgets/share_dialog.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -40,7 +40,10 @@ const _names = BattleNames({
   's-blue': SectionNames(units: {'u-1': 'Bo', 'u-2': 'Cy'}),
 });
 
-ShareState _state({ShareNotice? notice}) => ShareState(
+ShareState _state({
+  ShareNotice? notice,
+  ShareAmount amount = const ShareAmount.pure(),
+}) => ShareState(
   sharing: const RosterSharing(radiusM: 10, unitFeePerLevel: 10),
   section: const SectionPrivate(money: 500, xp: 0),
   units: {
@@ -56,16 +59,15 @@ ShareState _state({ShareNotice? notice}) => ShareState(
     'u-2': PreCheckRefused(PreCheckRefusal.notSendable),
   },
   fees: const {'u-1': 20, 'u-2': 10},
+  amount: amount,
 );
 
 void main() {
   group(ShareDialog, () {
-    late MockShareCubit share;
+    late MockShareBloc share;
 
     setUp(() {
-      share = MockShareCubit();
-      when(() => share.sendUnit(any())).thenAnswer((_) async {});
-      when(() => share.sendMoney(any())).thenAnswer((_) async {});
+      share = MockShareBloc();
     });
 
     Future<void> pump(WidgetTester tester, ShareState state) {
@@ -73,7 +75,7 @@ void main() {
       return tester.pumpApp(
         MultiBlocProvider(
           providers: [
-            BlocProvider<ShareCubit>.value(value: share),
+            BlocProvider<ShareBloc>.value(value: share),
             BlocProvider<NamesCubit>.value(value: namesCubit(_names)),
           ],
           child: const ShareDialog(),
@@ -104,19 +106,46 @@ void main() {
       final sends = find.widgetWithText(TextButton, tester.l10n.shareSend);
       await tester.tap(sends.first);
 
-      verify(() => share.sendUnit('u-1')).called(1);
+      verify(() => share.add(const ShareUnitSendRequested('u-1'))).called(1);
       expect(tester.widget<TextButton>(sends.last).onPressed, isNull);
     });
 
-    testWidgets('ECO-08 sends the amount typed', (tester) async {
+    testWidgets('ECO-08 tells the cubit the amount typed', (tester) async {
       await pump(tester, _state());
 
       await tester.enterText(find.byType(TextField), '120');
+
+      verify(() => share.add(const ShareAmountChanged('120'))).called(1);
+    });
+
+    testWidgets('ECO-08 sends a valid amount', (tester) async {
+      await pump(tester, _state(amount: const ShareAmount.dirty('120')));
+
       await tester.tap(
         find.widgetWithText(FilledButton, tester.l10n.shareSend),
       );
 
-      verify(() => share.sendMoney(120)).called(1);
+      verify(() => share.add(const ShareMoneySendRequested())).called(1);
+    });
+
+    testWidgets('sends no amount that is not valid, and says why', (
+      tester,
+    ) async {
+      await pump(tester, _state(amount: const ShareAmount.dirty('0')));
+
+      final send = find.widgetWithText(FilledButton, tester.l10n.shareSend);
+      expect(tester.widget<FilledButton>(send).onPressed, isNull);
+      expect(find.text(tester.l10n.shareAmountInvalid), findsOneWidget);
+    });
+
+    testWidgets('sends nothing before an amount is typed, and says nothing', (
+      tester,
+    ) async {
+      await pump(tester, _state());
+
+      final send = find.widgetWithText(FilledButton, tester.l10n.shareSend);
+      expect(tester.widget<FilledButton>(send).onPressed, isNull);
+      expect(find.text(tester.l10n.shareAmountInvalid), findsNothing);
     });
 
     testWidgets("shows the host's answer", (tester) async {
@@ -153,7 +182,7 @@ void main() {
               context: context,
               builder: (_) => MultiBlocProvider(
                 providers: [
-                  BlocProvider<ShareCubit>.value(value: share),
+                  BlocProvider<ShareBloc>.value(value: share),
                   BlocProvider<NamesCubit>.value(value: namesCubit(_names)),
                 ],
                 child: const ShareDialog(),

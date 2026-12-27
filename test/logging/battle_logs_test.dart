@@ -51,25 +51,34 @@ void main() {
       );
       final apiClient = MockAppwriteApiClient();
       when(apiClient.createJwt).thenAnswer((_) async => 'jwt-secret-value');
-      final cubit = BattleCubit(
+      final cubit = BattleBloc(
         repository: BattleRepository(
           settings: const BattleSettings(
             endpoint: 'http://127.0.0.1:9/v1',
             projectId: 'hawkbee',
             battleId: 'b-1',
           ),
-          apiClient: apiClient,
-          transport: host,
-          address: (_) async => Uri.parse('ws://host/v1/socket'),
+          client: appwriteBattleClient(
+            const BattleSettings(
+              endpoint: 'http://127.0.0.1:9/v1',
+              projectId: 'hawkbee',
+              battleId: 'b-1',
+            ),
+            apiClient,
+            transport: host,
+            address: (_) async => Uri.parse('ws://host/v1/socket'),
+          ),
         ),
         preCheck: testPreCheck(),
       );
       addTearDown(cubit.close);
 
-      cubit.start();
+      await cubit.run(const BattleSubscriptionRequested());
       await pumpEventQueue(times: 500);
-      cubit.select(cubit.state.sectionUnits.first.unitId);
-      await cubit.moveSelectedTo(const Position(52000, 9000, 3100));
+      await cubit.run(
+        BattleUnitSelected(cubit.state.sectionUnits.first.unitId),
+      );
+      await cubit.run(const BattleMoveOrdered(Position(52000, 9000, 3100)));
 
       // The lifecycle of the client and of the order, in the log.
       expect(
@@ -82,7 +91,7 @@ void main() {
       );
       expect(
         log.records.map((record) => record.loggerName).toSet(),
-        containsAll(['battle_client.BattleClient', 'battle_team.BattleCubit']),
+        containsAll(['battle_client.BattleClient', 'battle_team.BattleBloc']),
       );
       // The hit came through, yet no record names the unit it hit, a unit
       // the section does not see, a position, or a secret.

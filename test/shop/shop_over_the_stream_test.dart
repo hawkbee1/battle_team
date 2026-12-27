@@ -1,26 +1,35 @@
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
-import 'package:battle_team/shop/cubit/shop_cubit.dart';
+import 'package:battle_team/shop/bloc/shop_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_host.dart';
 import '../helpers/pre_check.dart';
-import '../helpers/real_cubit.dart';
+import '../helpers/real_battle.dart';
 
 /// Plays [host] through the real cubit, repository, client and codec, and
-/// gives the shop cubit that followed the view.
-Future<({BattleCubit battle, ShopCubit shop})> play(FakeHost host) async {
-  final battle = realCubit(host);
-  final shop = ShopCubit(
+/// gives the shop bloc that followed the view.
+Future<({BattleBloc battle, ShopBloc shop})> play(FakeHost host) async {
+  final battle = realBattleBloc(host);
+  final shop = ShopBloc(
     repository: repositoryOf(battle),
     preCheck: testPreCheck(),
-  )..start();
+  )..add(const ShopSubscriptionRequested());
   addTearDown(shop.close);
   addTearDown(battle.close);
-  battle.start();
+  // The shop follows the view before it comes.
+  await pumpEventQueue();
+  await battle.run(const BattleSubscriptionRequested());
   await pumpEventQueue(times: 500);
   return (battle: battle, shop: shop);
+}
+
+/// Asks [shop] for [event] and waits for its answer.
+Future<void> buy(ShopBloc shop, ShopEvent event) async {
+  final answered = shop.stream.firstWhere((state) => state.notice != null);
+  shop.add(event);
+  await answered;
 }
 
 void main() {
@@ -40,7 +49,7 @@ void main() {
         expect(shop.state.section, isNotNull);
         expect(shop.state.sectionId, host.sectionId);
 
-        await shop.buyWeapon('rifle');
+        await buy(shop, const ShopWeaponPurchaseRequested('rifle'));
         expect(host.orders, [const BuyWeapon(weapon: 'rifle')], reason: name);
       }
     });
@@ -61,7 +70,7 @@ void main() {
       final (battle: _, :shop) = await play(host);
 
       expect(shop.state.roster, shopRoster);
-      await shop.buyUnit('soldier');
+      await buy(shop, const ShopUnitPurchaseRequested('soldier'));
 
       expect(host.orders, [const BuyUnit(unitType: 'soldier')]);
       expect(shop.state.notice!.refusal, isNull);
@@ -86,7 +95,7 @@ void main() {
         shop.state.unitChecks[shopRoster.units.first.unitType],
         const PreCheckPassed(),
       );
-      await shop.buyUnit('soldier');
+      await buy(shop, const ShopUnitPurchaseRequested('soldier'));
 
       expect(host.orders, [const BuyUnit(unitType: 'soldier')]);
       expect(shop.state.notice!.refusal, 'arrival_blocked');
@@ -114,7 +123,7 @@ void main() {
       final (battle: _, :shop) = await play(host);
 
       expect(shop.state.section!.money, 250);
-      await shop.buyUnit('soldier');
+      await buy(shop, const ShopUnitPurchaseRequested('soldier'));
       expect(host.orders, [const BuyUnit(unitType: 'soldier')]);
     });
   });

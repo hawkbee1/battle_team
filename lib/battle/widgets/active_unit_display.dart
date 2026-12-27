@@ -1,8 +1,9 @@
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
-import 'package:battle_team/battle/widgets/hq_card.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/widgets/teammate_card.dart';
+import 'package:battle_team/battle/widgets/unit_card.dart';
 import 'package:battle_team/battle/widgets/unit_meter.dart';
+import 'package:battle_team/battle/widgets/unit_vitals.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
@@ -18,7 +19,7 @@ import 'package:material_ui/material_ui.dart';
 /// rename button; the name opens its stats, M7 Issue 33) with its place on
 /// the map (or whether it is stored, carried or a prisoner), its HP, its AP,
 /// its morale, its level (UNIT-47) and the XP it has earned, or the team's
-/// HQ when it is the selection (`HqCard`, HQ-09, decision 263). Folded, it
+/// HQ when it is the selection (`UnitCard`, HQ-09, decision 263). Folded, it
 /// keeps the first line and the unit's type.
 ///
 /// Holds no rule: it shows what the section's view says, and only of the
@@ -65,7 +66,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final state = context.watch<BattleCubit>().state;
+    final state = context.watch<BattleBloc>().state;
     final names = context.watch<NamesCubit>().state.names;
     final unit = state.selected;
     final team = state.team;
@@ -95,20 +96,27 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
             label: _open ? l10n.activeUnitCollapse : l10n.activeUnitExpand,
             excludeSemantics: true,
             onTap: _toggle,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _toggle,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: heading),
-                  const SizedBox(width: 4),
-                  Icon(
-                    _open ? Icons.expand_less : Icons.expand_more,
-                    size: 20,
-                    color: Colors.white70,
+            // Focusable, so that a keyboard and a switch reach it, and as
+            // tall as a finger.
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: _toggle,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: heading),
+                      const SizedBox(width: 4),
+                      Icon(
+                        _open ? Icons.expand_less : Icons.expand_more,
+                        size: 20,
+                        color: Colors.white70,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -171,7 +179,7 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
             ),
             if (unit != null)
               if (teamOwned)
-                HqCard(unit: unit, titled: false)
+                UnitCard(unit: unit, titled: false)
               else if (teammate)
                 TeammateCard(unit: unit, titled: false)
               else
@@ -194,27 +202,11 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
 
   List<Widget> _unit(AppLocalizations l10n, BattleState state, UnitView unit) {
     final ap = state.ap[unit.unitId];
-    final apMax = unit.private?.ap.max;
     final morale = unit.private?.morale;
     final xp = unit.private?.xpEarned;
     return [
       Text(_where(l10n, unit)),
-      UnitMeter(
-        label: l10n.unitCardHp(
-          unit.hp.toStringAsFixed(0),
-          unit.maxHp.toStringAsFixed(0),
-        ),
-        value: unit.maxHp > 0 ? unit.hp / unit.maxHp : 0,
-        color: const Color(0xFF9CBC7E),
-      ),
-      UnitMeter(
-        label: l10n.unitCardAp(
-          ap == null ? '–' : formatAp(double.parse(ap.toStringAsFixed(1))),
-          formatAp(apMax ?? 0),
-        ),
-        value: ap == null || apMax == null || apMax <= 0 ? 0 : ap / apMax,
-        color: const Color(0xFF82AEE8),
-      ),
+      UnitVitals(unit: unit, ap: ap),
       if (morale != null)
         UnitMeter(
           label: l10n.activeUnitMorale(morale.toStringAsFixed(0)),

@@ -1,9 +1,7 @@
-import 'dart:async';
-
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/widgets/move_panel.dart';
 import 'package:battle_team/battle/widgets/order_preview.dart';
-import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
+import 'package:battle_team/clock/bloc/battle_clock_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,7 +21,7 @@ class PendingOrder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<BattleCubit>().state;
+    final state = context.watch<BattleBloc>().state;
     final move = switch (state.pendingMove) {
       final pending? when pending.unitId == id => pending,
       _ => null,
@@ -36,15 +34,16 @@ class PendingOrder extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BlocBuilder<BattleClockCubit, Duration?>(
+        BlocBuilder<BattleClockBloc, Duration?>(
           builder: (context, time) => MovePanel(
             pending: move,
             note: arrival,
             ap: state.apOf(id),
             time: time,
             onConfirm: () =>
-                unawaited(context.read<BattleCubit>().confirmMove()),
-            onCancel: () => context.read<BattleCubit>().cancelMove(),
+                context.read<BattleBloc>().add(const BattleMoveConfirmed()),
+            onCancel: () =>
+                context.read<BattleBloc>().add(const BattleMoveCancelled()),
           ),
         ),
         OrderPreview(id: id),

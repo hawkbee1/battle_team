@@ -48,7 +48,7 @@ const buildLaterCode = 'build_later';
 abstract final class ActionBar {
   /// The bar of [unit] at battle time [time]. [canView] is whether the battle
   /// can be seen through its eyes now, and [store] what storing it would do
-  /// (`StorageCubit.planStore`).
+  /// (`StorageBloc's store plan`).
   static List<ActionSlot> of({
     required UnitView unit,
     required OrderPreCheck preCheck,

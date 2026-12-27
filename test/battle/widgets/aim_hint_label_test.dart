@@ -13,14 +13,14 @@ import '../../helpers/l10n.dart';
 import '../../helpers/names.dart';
 import '../../helpers/pump_app.dart';
 
-class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit;
+class _MockBattleBloc extends MockCubit<BattleState> implements BattleBloc;
 
 void main() {
   group(AimHintLabel, () {
-    late BattleCubit cubit;
+    late BattleBloc cubit;
 
     setUp(() {
-      cubit = _MockBattleCubit();
+      cubit = _MockBattleBloc();
       when(() => cubit.state).thenReturn(
         const BattleState(
           status: BattleStatus.playing,
@@ -35,7 +35,7 @@ void main() {
       Scaffold(
         body: MultiBlocProvider(
           providers: [
-            BlocProvider<BattleCubit>.value(value: cubit),
+            BlocProvider<BattleBloc>.value(value: cubit),
             BlocProvider<NamesCubit>.value(value: namesCubit()),
           ],
           child: AimHintLabel(hint: hint),

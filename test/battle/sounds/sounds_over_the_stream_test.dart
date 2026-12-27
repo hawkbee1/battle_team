@@ -1,19 +1,29 @@
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle/effects/bloc/battle_effects_bloc.dart';
 import 'package:battle_team/battle/sounds/sound_cue.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_host.dart';
-import '../../helpers/real_cubit.dart';
+import '../../helpers/real_battle.dart';
 
 /// Plays [host] to the end through the real cubit, and gives what the cubit
 /// announced to play, update by update.
 Future<List<List<SoundCue>>> play(FakeHost host) async {
-  final cubit = realCubit(host);
+  final cubit = realBattleBloc(host);
   addTearDown(cubit.close);
   final announced = <List<SoundCue>>[];
-  final subscription = cubit.sounds.listen(announced.add);
+  final effects = BattleEffectsBloc(repository: repositoryOf(cubit))
+    ..add(const BattleEffectsSubscriptionRequested());
+  addTearDown(effects.close);
+  // The effects follow the host before the battle starts.
+  await pumpEventQueue();
+  final subscription = effects.stream
+      .map((state) => state.sounds)
+      .where((announced) => announced.isNotEmpty)
+      .listen(announced.add);
   addTearDown(subscription.cancel);
-  cubit.start();
+  await cubit.run(const BattleSubscriptionRequested());
   await pumpEventQueue(times: 500);
   return announced;
 }

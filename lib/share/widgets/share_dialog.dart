@@ -1,7 +1,7 @@
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
-import 'package:battle_team/share/cubit/share_cubit.dart';
+import 'package:battle_team/share/bloc/share_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 /// Opens the share menu toward the teammate commander [receiverId]
 /// (decision 270): the section's commander sends money and units to him.
 Future<void> showShareDialog(BuildContext context, String receiverId) {
-  final share = context.read<ShareCubit>()..open(receiverId);
+  final share = context.read<ShareBloc>()..add(ShareOpened(receiverId));
   final names = context.read<NamesCubit>();
   return showDialog<void>(
     context: context,
@@ -29,27 +29,14 @@ Future<void> showShareDialog(BuildContext context, String receiverId) {
 /// tap. What the client expects the host to refuse shows beside the unit;
 /// the answer to the last order shows at the bottom.
 /// {@endtemplate}
-class ShareDialog extends StatefulWidget {
+class ShareDialog extends StatelessWidget {
   /// {@macro share_dialog}
   const new({super.key});
 
   @override
-  State<ShareDialog> createState() => _ShareDialogState();
-}
-
-class _ShareDialogState extends State<ShareDialog> {
-  final _amount = TextEditingController();
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final state = context.watch<ShareCubit>().state;
+    final state = context.watch<ShareBloc>().state;
     final names = context.watch<NamesCubit>().state.names;
     final receiver = state.receiver;
     final units = [
@@ -79,17 +66,29 @@ class _ShareDialogState extends State<ShareDialog> {
               children: [
                 Expanded(
                   child: TextField(
-                    controller: _amount,
                     keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(labelText: l10n.shareAmount),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(ShareAmount.maxDigits),
+                    ],
+                    onChanged: (value) => context.read<ShareBloc>().add(
+                      ShareAmountChanged(value),
+                    ),
+                    decoration: InputDecoration(
+                      labelText: l10n.shareAmount,
+                      errorText: state.amount.displayError == null
+                          ? null
+                          : l10n.shareAmountInvalid,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
-                  onPressed: () => context.read<ShareCubit>().sendMoney(
-                    int.tryParse(_amount.text) ?? 0,
-                  ),
+                  onPressed: state.amount.isValid
+                      ? () => context.read<ShareBloc>().add(
+                          const ShareMoneySendRequested(),
+                        )
+                      : null,
                   child: Text(l10n.shareSend),
                 ),
               ],
@@ -108,14 +107,19 @@ class _ShareDialogState extends State<ShareDialog> {
                   null => null,
                 },
                 check: state.unitChecks[unit.unitId]!,
-                onSend: () => context.read<ShareCubit>().sendUnit(unit.unitId),
+                onSend: () => context.read<ShareBloc>().add(
+                  ShareUnitSendRequested(unit.unitId),
+                ),
               ),
             if (notice != null) ...[
               const SizedBox(height: 12),
-              Text(switch (notice.refusal) {
-                final reason? => l10n.battleRefusal(reason),
-                null => l10n.shareSent,
-              }),
+              Semantics(
+                liveRegion: true,
+                child: Text(switch (notice.refusal) {
+                  final reason? => l10n.battleRefusal(reason),
+                  null => l10n.shareSent,
+                }),
+              ),
             ],
           ],
         ),

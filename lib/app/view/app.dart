@@ -113,13 +113,10 @@ class App extends StatelessWidget {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
-            create: (context) {
-              final cubit = AuthenticationCubit(
-                repository: authenticationRepository,
-              );
-              unawaited(cubit.start());
-              return cubit;
-            },
+            create: (context) =>
+                AuthenticationBloc(repository: authenticationRepository)
+                  ..add(const AuthenticationSubscriptionRequested())
+                  ..add(const AuthenticationRestoreRequested()),
           ),
           // Above the navigator, so that the settings screen and the battle
           // both reach it.

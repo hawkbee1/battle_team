@@ -71,9 +71,12 @@ void main() {
       final host = FakeHost();
       final repository = BattleRepository(
         settings: _settings,
-        apiClient: apiClient,
-        transport: host,
-        address: (_) async => Uri.parse('ws://host/v1/socket'),
+        client: appwriteBattleClient(
+          _settings,
+          apiClient,
+          transport: host,
+          address: (_) async => Uri.parse('ws://host/v1/socket'),
+        ),
       );
       await tester.pumpWidget(
         appOf(
@@ -114,9 +117,8 @@ void main() {
       // Decision 273: the world draws the relics' statues of its battle.
       expect(worldBattleId, equals('pt-1'));
       await tester.pumpWidget(const SizedBox());
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
+      // The repository is its provider's to close: this test's.
+      await tester.runAsync(repository.close);
     });
 
     group('while it loads', () {
@@ -129,7 +131,10 @@ void main() {
         map = Completer<MapData>();
         return tester.pumpWidget(
           appOf(
-            BattleRepository(settings: _settings, apiClient: apiClient),
+            BattleRepository(
+              settings: _settings,
+              client: appwriteBattleClient(_settings, apiClient),
+            ),
             BattlePage(
               loadMap: (_, _) => map.future,
               loadBodies: (_) => Completer<UnitBodies>().future,
@@ -175,20 +180,61 @@ void main() {
       });
     });
 
-    testWidgets('M7.1 says why the map did not load', (tester) async {
-      final repository = BattleRepository(
-        settings: _settings,
-        apiClient: apiClient,
-      );
-      await tester.pumpWidget(
-        appOf(
-          repository,
-          BattlePage(loadMap: (_, _) async => throw StateError('no map')),
-        ),
-      );
-      await tester.pump();
+    group('when a load fails', () {
+      late int loads;
+      late MockBattleEntryCubit entry;
 
-      expect(find.textContaining('no map'), findsOneWidget);
+      Future<void> pumpFailing(WidgetTester tester) async {
+        loads = 0;
+        entry = MockBattleEntryCubit();
+        when(entry.choose).thenAnswer((_) async {});
+        await tester.pumpWidget(
+          BlocProvider<BattleEntryCubit>.value(
+            value: entry,
+            child: appOf(
+              BattleRepository(
+                settings: _settings,
+                client: appwriteBattleClient(_settings, apiClient),
+              ),
+              BattlePage(
+                loadMap: (_, _) async {
+                  loads++;
+                  throw StateError('no map');
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+      }
+
+      testWidgets('M7.1 says the battle did not load, without the error', (
+        tester,
+      ) async {
+        await pumpFailing(tester);
+
+        expect(find.text(tester.l10n.battleLoadFailed), findsOneWidget);
+        expect(find.textContaining('no map'), findsNothing);
+      });
+
+      testWidgets('loads again', (tester) async {
+        await pumpFailing(tester);
+
+        await tester.tap(find.text(tester.l10n.battleLoadRetry));
+        await tester.pump();
+
+        expect(loads, equals(2));
+        expect(find.text(tester.l10n.battleLoadFailed), findsOneWidget);
+      });
+
+      testWidgets('switches battle', (tester) async {
+        await pumpFailing(tester);
+
+        await tester.tap(find.text(tester.l10n.battleEntrySwitch));
+        await tester.pump();
+
+        verify(entry.choose).called(1);
+      });
     });
   });
 }

@@ -1,4 +1,4 @@
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/widgets/order_notice_text.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';

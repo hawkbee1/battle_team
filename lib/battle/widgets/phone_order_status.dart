@@ -1,4 +1,4 @@
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/widgets/order_notice_text.dart';
 import 'package:battle_team/battle/widgets/pending_order.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -21,7 +21,7 @@ class PhoneOrderStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<BattleCubit>().state;
+    final state = context.watch<BattleBloc>().state;
     final selected = state.selected?.unitId;
     final notice = state.notice;
     final answered =
@@ -34,7 +34,11 @@ class PhoneOrderStatus extends StatelessWidget {
         children: [
           if (selected != null && state.hasPendingOrder)
             PendingOrder(id: selected),
-          if (answered) Text(orderNoticeText(context.l10n, notice)),
+          if (answered)
+            Semantics(
+              liveRegion: true,
+              child: Text(orderNoticeText(context.l10n, notice)),
+            ),
         ],
       ),
     );

@@ -12,6 +12,7 @@ import 'package:battle_team/battle/widgets/unit_meter.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:battle_team/unit_stats/view/unit_stats_sheet.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/helpers.dart';
 import '../../helpers/move_previewer.dart';
-import '../../helpers/real_cubit.dart';
+import '../../helpers/real_battle.dart';
 
 SectionView _view({List<UnitView> extra = const []}) => SectionView(
   weather: 'clear',
@@ -47,7 +48,7 @@ SectionView _view({List<UnitView> extra = const []}) => SectionView(
 void main() {
   group("a phone's widgets", () {
     late FakeHost host;
-    late BattleCubit cubit;
+    late BattleBloc cubit;
 
     Future<void> pump(
       WidgetTester tester,
@@ -63,14 +64,16 @@ void main() {
         view: _view(extra: extra),
         manager: manager,
       );
-      cubit = realCubit(host, previewer: testMovePreviewer());
+      cubit = (await tester.runAsync(
+        () async => realBattleBloc(host, previewer: testMovePreviewer()),
+      ))!;
       addTearDown(cubit.close);
       if (started) {
         await tester.runAsync(() async {
-          cubit.start();
+          await cubit.run(const BattleSubscriptionRequested());
           await pumpEventQueue(times: 500);
         });
-        cubit.select(select);
+        await tester.runAsync(() => cubit.run(BattleUnitSelected(select)));
       }
       await tester.pumpWidget(
         MaterialApp(
@@ -82,7 +85,7 @@ void main() {
               repositoryOf(cubit),
               child: MultiBlocProvider(
                 providers: [
-                  BlocProvider<BattleCubit>.value(value: cubit),
+                  BlocProvider<BattleBloc>.value(value: cubit),
                   BlocProvider<NamesCubit>.value(value: namesCubit(names)),
                 ],
                 child: RepositoryProvider.value(
@@ -183,7 +186,7 @@ void main() {
 
         expect(find.text('Toto - Blue One'), findsOneWidget);
         expect(find.text('Big Joe (Soldier)'), findsOneWidget);
-        expect(find.byTooltip('Rename your section'), findsOneWidget);
+        expect(find.byTooltip(tester.l10n.namesRenameSection), findsOneWidget);
         expect(find.byTooltip('Rename Big Joe'), findsOneWidget);
         // The section and its own selected unit, nothing of another player.
         expect(find.byType(RenameButton), findsNWidgets(2));
@@ -228,7 +231,7 @@ void main() {
       testWidgets('says no unit is selected, and shows no bar', (tester) async {
         await pump(tester, display());
 
-        expect(find.text('No unit selected'), findsOneWidget);
+        expect(find.text(tester.l10n.activeUnitNone), findsOneWidget);
         expect(find.byType(LinearProgressIndicator), findsNothing);
       });
 
@@ -305,9 +308,13 @@ void main() {
         await pump(tester, display(), select: 'hq-blue', manager: 'bt-blue');
         expect(find.text(tester.l10n.hqCardYouManage), findsOneWidget);
 
-        await cubit.chooseAction(UnitAction.heal);
-        await cubit.aimAt(const AimPoint(unitId: 'u-1'));
-        await cubit.confirm();
+        await tester.runAsync(
+          () => cubit.run(const BattleActionChosen(UnitAction.heal)),
+        );
+        await tester.runAsync(
+          () => cubit.run(const BattleAimed(AimPoint(unitId: 'u-1'))),
+        );
+        await tester.runAsync(() => cubit.run(const BattleConfirmed()));
         await tester.runAsync(() => pumpEventQueue(times: 500));
         await tester.pump();
 
@@ -339,6 +346,24 @@ void main() {
         expect(find.text('HP 100 / 100'), findsOneWidget);
       });
 
+      testWidgets('its fold header is as tall as a finger and folds from '
+          'the keyboard', (tester) async {
+        await pump(tester, display(), select: 'u-1');
+        final heading = find.text('saint_lo_1km - blue');
+        final header = find.ancestor(
+          of: heading,
+          matching: find.byType(InkWell),
+        );
+
+        expect(tester.getSize(header).height, greaterThanOrEqualTo(48));
+
+        Focus.of(tester.element(heading)).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(find.text('HP 100 / 100'), findsNothing);
+      });
+
       testWidgets('speaks French', (tester) async {
         await pump(
           tester,
@@ -366,28 +391,50 @@ void main() {
 
       testWidgets("HQ-50 shows the HQ's heal to confirm", (tester) async {
         await pump(tester, status(), select: 'hq-blue', manager: 'bt-blue');
-        await cubit.chooseAction(UnitAction.heal);
-        await cubit.aimAt(const AimPoint(unitId: 'u-1'));
+        await tester.runAsync(
+          () => cubit.run(const BattleActionChosen(UnitAction.heal)),
+        );
+        await tester.runAsync(
+          () => cubit.run(const BattleAimed(AimPoint(unitId: 'u-1'))),
+        );
         await tester.pump();
 
-        expect(find.widgetWithText(FilledButton, 'Confirm'), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, tester.l10n.orderPreviewConfirm),
+          findsOneWidget,
+        );
       });
 
       testWidgets('shows the order to confirm', (tester) async {
         await pump(tester, status(), select: 'g-1');
-        await cubit.chooseAction(UnitAction.pound);
-        await cubit.aimAt(AimPoint(place: Position.metres(600, 100, 0)));
+        await tester.runAsync(
+          () => cubit.run(const BattleActionChosen(UnitAction.pound)),
+        );
+        await tester.runAsync(
+          () => cubit.run(
+            BattleAimed(AimPoint(place: Position.metres(600, 100, 0))),
+          ),
+        );
         await tester.pump();
 
         expect(find.text('Pound this place'), findsOneWidget);
-        expect(find.widgetWithText(FilledButton, 'Confirm'), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, tester.l10n.orderPreviewConfirm),
+          findsOneWidget,
+        );
       });
 
       testWidgets('shows what the host answered', (tester) async {
         await pump(tester, status(), select: 'g-1');
-        await cubit.chooseAction(UnitAction.pound);
-        await cubit.aimAt(AimPoint(place: Position.metres(600, 100, 0)));
-        await cubit.confirm();
+        await tester.runAsync(
+          () => cubit.run(const BattleActionChosen(UnitAction.pound)),
+        );
+        await tester.runAsync(
+          () => cubit.run(
+            BattleAimed(AimPoint(place: Position.metres(600, 100, 0))),
+          ),
+        );
+        await tester.runAsync(() => cubit.run(const BattleConfirmed()));
         await tester.runAsync(() => pumpEventQueue(times: 500));
         await tester.pump();
 
@@ -395,6 +442,32 @@ void main() {
           find.textContaining('accepted', findRichText: true),
           findsOneWidget,
         );
+      });
+
+      testWidgets("announces the host's answer to a screen reader", (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await pump(tester, status(), select: 'g-1');
+        await tester.runAsync(
+          () => cubit.run(const BattleActionChosen(UnitAction.pound)),
+        );
+        await tester.runAsync(
+          () => cubit.run(
+            BattleAimed(AimPoint(place: Position.metres(600, 100, 0))),
+          ),
+        );
+        await tester.runAsync(() => cubit.run(const BattleConfirmed()));
+        await tester.runAsync(() => pumpEventQueue(times: 500));
+        await tester.pump();
+
+        expect(
+          tester.getSemantics(
+            find.textContaining('accepted', findRichText: true),
+          ),
+          isSemantics(isLiveRegion: true),
+        );
+        semantics.dispose();
       });
     });
 

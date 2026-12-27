@@ -1,7 +1,5 @@
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/data/battle_repository.dart';
-import 'package:battle_team/battle_log/data/battle_log_repository.dart';
-import 'package:battle_team/battle_log/data/live_battle_log.dart';
 import 'package:battle_team/battle_log/view/battle_log_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,13 +14,6 @@ void openBattleLog(BuildContext context, BattleState state) {
   Navigator.of(context).push(
     state.ended || section == null
         ? BattleLogPage.route(battleId)
-        : BattleLogPage.liveRoute(
-            LiveBattleLog(
-              battleId: battleId,
-              sectionId: section,
-              page: context.read<BattleRepository>().requestLog,
-              repository: context.read<BattleLogRepository>(),
-            ),
-          ),
+        : BattleLogPage.liveRoute(context.read<BattleRepository>(), section),
   );
 }

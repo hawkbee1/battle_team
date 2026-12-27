@@ -5,6 +5,9 @@ enum EmailProblem {
 
   /// It is not an email address.
   invalid,
+
+  /// Longer than [CredentialValidators.maxEmailLength].
+  tooLong,
 }
 
 /// What is wrong with a password.
@@ -14,6 +17,9 @@ enum PasswordProblem {
 
   /// Shorter than [CredentialValidators.minPasswordLength].
   tooShort,
+
+  /// Longer than [CredentialValidators.maxPasswordLength].
+  tooLong,
 }
 
 /// What is wrong with a name.
@@ -35,6 +41,12 @@ abstract final class CredentialValidators {
   /// The shortest password a new account may have (Appwrite's own minimum).
   static const minPasswordLength = 8;
 
+  /// The longest password Appwrite takes.
+  static const maxPasswordLength = 256;
+
+  /// The longest email address there is (RFC 5321).
+  static const maxEmailLength = 254;
+
   /// The longest name Appwrite keeps.
   static const maxNameLength = 128;
 
@@ -44,19 +56,25 @@ abstract final class CredentialValidators {
   static EmailProblem? email(String email) {
     final text = email.trim();
     if (text.isEmpty) return EmailProblem.empty;
+    if (text.length > maxEmailLength) return EmailProblem.tooLong;
     if (!_email.hasMatch(text)) return EmailProblem.invalid;
     return null;
   }
 
-  /// What is wrong with the password of a sign-in: only that it is empty. An
-  /// account made under other rules still signs in.
-  static PasswordProblem? signInPassword(String password) =>
-      password.isEmpty ? PasswordProblem.empty : null;
+  /// What is wrong with the password of a sign-in: only that it is empty or
+  /// longer than Appwrite takes. An account made under other rules still
+  /// signs in.
+  static PasswordProblem? signInPassword(String password) {
+    if (password.isEmpty) return PasswordProblem.empty;
+    if (password.length > maxPasswordLength) return PasswordProblem.tooLong;
+    return null;
+  }
 
   /// What is wrong with the password of a new account.
   static PasswordProblem? newPassword(String password) {
     if (password.isEmpty) return PasswordProblem.empty;
     if (password.length < minPasswordLength) return PasswordProblem.tooShort;
+    if (password.length > maxPasswordLength) return PasswordProblem.tooLong;
     return null;
   }
 

@@ -1,9 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Release builds talk to Appwrite. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No backup and no device transfer: the app's files hold the Appwrite
+         session, which a backup would let another device sign in with. -->
     <application
         android:label="${appName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <!-- flutter_scene renders through Flutter GPU, which is off by default. -->
         <meta-data
             android:name="io.flutter.embedding.android.EnableFlutterGPU"

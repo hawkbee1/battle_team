@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:battle_team/authentication/widgets/log_out_button.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/cubit/battle_entry_cubit.dart';
 import 'package:battle_team/battle/widgets/battle_dialogs.dart';
 import 'package:battle_team/battle/widgets/open_battle_log.dart';
@@ -50,10 +50,11 @@ class PhoneMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final state = context.watch<BattleCubit>().state;
+    final state = context.watch<BattleBloc>().state;
     final status = [
       l10n.battleStatus(state.status.name),
-      ?state.problem,
+      if (state.stopReason case final reason?)
+        l10n.battleStopReason(reason.name),
       if (state.ended) l10n.battleLogEnded,
     ].join('\n');
     Widget entry(IconData icon, String label, VoidCallback onTap) => ListTile(

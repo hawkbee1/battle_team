@@ -16,10 +16,24 @@ const _appwriteProjectId = String.fromEnvironment('APPWRITE_PROJECT_ID');
 
 /// [trustSelfSigned] accepts the Appwrite endpoint's self-signed certificate
 /// (the local Appwrite behind Traefik's default one).
+///
+/// Throws a [StateError] before it sets anything up when the build has no
+/// Appwrite settings.
 Future<void> bootstrap(
   FutureOr<Widget> Function(AppwriteApiClient apiClient) builder, {
   bool trustSelfSigned = false,
 }) async {
+  if (_appwriteEndpoint.isEmpty || _appwriteProjectId.isEmpty) {
+    throw StateError(
+      'APPWRITE_ENDPOINT and APPWRITE_PROJECT_ID are not set. Run with '
+      '--dart-define-from-file=../../env/<flavor>.json',
+    );
+  }
+
+  // coverage:ignore-start
+  // Past the settings check, the app starts for real: tests have no Appwrite
+  // settings to start it with.
+
   // The Appwrite client reads the documents directory as soon as it is built.
   WidgetsFlutterBinding.ensureInitialized();
   holdFirstFrameForLoadingPicture(WidgetsBinding.instance);
@@ -34,13 +48,6 @@ Future<void> bootstrap(
     yield LicenseEntryWithLineBreaks(['poppins'], poppins);
   });
 
-  if (_appwriteEndpoint.isEmpty || _appwriteProjectId.isEmpty) {
-    throw StateError(
-      'APPWRITE_ENDPOINT and APPWRITE_PROJECT_ID are not set. Run with '
-      '--dart-define-from-file=../../env/<flavor>.json',
-    );
-  }
-
   final apiClient = AppwriteApiClient(
     endpoint: _appwriteEndpoint,
     projectId: _appwriteProjectId,
@@ -48,4 +55,5 @@ Future<void> bootstrap(
   );
 
   runApp(await builder(apiClient));
+  // coverage:ignore-end
 }

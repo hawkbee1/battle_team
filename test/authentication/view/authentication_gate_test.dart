@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:appwrite_api_client/appwrite_api_client.dart';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/loading/loading.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -16,7 +17,7 @@ void main() {
     group('by status', () {
       late MockAuthenticationRepository repository;
       late StreamController<AuthenticationStatus> statuses;
-      late AuthenticationCubit cubit;
+      late AuthenticationBloc bloc;
 
       setUp(() {
         repository = MockAuthenticationRepository();
@@ -27,19 +28,20 @@ void main() {
             .thenReturn(AuthenticationStatus.unknown);
       });
 
-      tearDown(() async {
-        await cubit.close();
-        await statuses.close();
-      });
+      tearDown(() => statuses.close());
 
       Future<void> pumpGate(WidgetTester tester) async {
-        cubit = AuthenticationCubit(repository: repository);
+        // Not closed: closing the status stream in tearDown ends its
+        // subscription, and a bloc made in the test's fake time cannot be
+        // closed after it.
+        bloc = AuthenticationBloc(repository: repository)
+          ..add(const AuthenticationSubscriptionRequested());
         await tester.pumpApp(
           AuthenticationGate(
             signedIn: (context, accountId) => Text('signed in as $accountId'),
           ),
           authenticationRepository: repository,
-          authenticationCubit: cubit,
+          authenticationBloc: bloc,
         );
       }
 
@@ -102,7 +104,7 @@ void main() {
         await pumpGate(tester);
         statuses.add(AuthenticationStatus.unauthenticated);
         await tester.pump();
-        await tester.tap(find.text('No account yet? Create one'));
+        await tester.tap(find.text(tester.l10n.authenticationGoToSignUp));
         await tester.pumpAndSettle();
         expect(find.byType(SignUpPage), findsOneWidget);
 
@@ -119,23 +121,82 @@ void main() {
       });
     });
 
+    group('when a log-out fails', () {
+      Future<void> pumpFailed(
+        WidgetTester tester,
+        AuthenticationFailureReason reason, {
+        Locale? locale,
+      }) {
+        const signedIn = AuthenticationState(
+          status: AuthenticationStatus.authenticated,
+          accountId: 'u-1',
+        );
+        final bloc = MockAuthenticationBloc();
+        whenListen(
+          bloc,
+          Stream.value(signedIn.copyWith(logOutFailure: () => reason)),
+          initialState: signedIn,
+        );
+        return tester.pumpApp(
+          AuthenticationGate(
+            signedIn: (context, accountId) =>
+                Scaffold(body: Text('signed in as $accountId')),
+          ),
+          authenticationBloc: bloc,
+          locale: locale,
+        );
+      }
+
+      testWidgets('M7.12 says why, and the account stays', (tester) async {
+        await pumpFailed(tester, AuthenticationFailureReason.unreachable);
+        await tester.pump();
+
+        expect(
+          find.text(
+            tester.l10n.authenticationLogOutFailed(
+              tester.l10n.authenticationFailure('unreachable'),
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('signed in as u-1'), findsOneWidget);
+      });
+
+      testWidgets('M7.12 speaks French', (tester) async {
+        await pumpFailed(
+          tester,
+          AuthenticationFailureReason.other,
+          locale: const Locale('fr'),
+        );
+        await tester.pump();
+
+        expect(
+          find.text(
+            'Déconnexion impossible. Un problème est survenu. Réessayez plus '
+            'tard.',
+          ),
+          findsOneWidget,
+        );
+      });
+    });
+
     group('with the real repository', () {
       late MockAppwriteApiClient apiClient;
-      late AuthenticationCubit cubit;
+      late AuthenticationBloc bloc;
 
       setUp(() {
         apiClient = MockAppwriteApiClient();
       });
 
-      // The repository and the cubit are made inside the test, in its zone:
+      // The repository and the bloc are made inside the test, in its zone:
       // `pump` flushes the streams of what the test body made.
       Future<void> pumpGate(WidgetTester tester) {
         final repository = AuthenticationRepository(apiClient: apiClient);
-        cubit = AuthenticationCubit(repository: repository);
-        addTearDown(() async {
-          await cubit.close();
-          await repository.close();
-        });
+        // The bloc follows the repository's status until the repository
+        // closes; made in the test's fake time, it cannot be closed after it.
+        bloc = AuthenticationBloc(repository: repository)
+          ..add(const AuthenticationSubscriptionRequested());
+        addTearDown(repository.close);
         return tester.pumpApp(
           AuthenticationGate(
             signedIn: (context, accountId) => Scaffold(
@@ -145,7 +206,7 @@ void main() {
             ),
           ),
           authenticationRepository: repository,
-          authenticationCubit: cubit,
+          authenticationBloc: bloc,
         );
       }
 
@@ -156,14 +217,14 @@ void main() {
         await pumpGate(tester);
         expect(find.byType(LoadingScreen), findsOneWidget);
 
-        unawaited(cubit.start());
+        bloc.add(const AuthenticationRestoreRequested());
         await tester.pump();
         await tester.pump();
 
         expect(find.text('in as u-1'), findsOneWidget);
         expect(find.byType(SignInPage), findsNothing);
 
-        await tester.tap(find.text('Log out'));
+        await tester.tap(find.text(tester.l10n.authenticationLogOut));
         await tester.pump();
         await tester.pump();
 
@@ -185,20 +246,28 @@ void main() {
         });
         await pumpGate(tester);
 
-        unawaited(cubit.start());
+        bloc.add(const AuthenticationRestoreRequested());
         await tester.pump();
         await tester.pump();
         expect(find.byType(SignInPage), findsOneWidget);
 
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'Email'),
+          find.widgetWithText(TextFormField, tester.l10n.authenticationEmail),
           'a@x.local',
         );
         await tester.enterText(
-          find.widgetWithText(TextFormField, 'Password'),
+          find.widgetWithText(
+            TextFormField,
+            tester.l10n.authenticationPassword,
+          ),
           'secret-123',
         );
-        await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+        await tester.tap(
+          find.widgetWithText(
+            FilledButton,
+            tester.l10n.authenticationSignInTitle,
+          ),
+        );
         await tester.pump();
         await tester.pump();
         await tester.pump();

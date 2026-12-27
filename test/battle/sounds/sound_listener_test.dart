@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:battle_team/battle/battle.dart';
+import 'package:battle_team/battle/effects/bloc/battle_effects_bloc.dart';
 import 'package:battle_team/battle/sounds/battle_audio.dart';
 import 'package:battle_team/battle/sounds/sound_cue.dart';
 import 'package:battle_team/battle/sounds/sound_listener.dart';
@@ -18,7 +18,9 @@ import '../../helpers/settings.dart';
 
 class _MockWorld extends Mock implements BattleWorld;
 
-class _MockBattleCubit extends MockCubit<BattleState> implements BattleCubit;
+class _MockBattleEffectsBloc
+    extends MockBloc<BattleEffectsEvent, BattleEffectsState>
+    implements BattleEffectsBloc;
 
 class _FakeAudio implements BattleAudio {
   final List<SoundCue> played = [];
@@ -37,24 +39,35 @@ class _FakeAudio implements BattleAudio {
 
 void main() {
   group(SoundListener, () {
-    late _MockBattleCubit cubit;
+    late _MockBattleEffectsBloc effects;
     late SettingsCubit settings;
-    late StreamController<List<SoundCue>> sounds;
+    late StreamController<BattleEffectsState> states;
     late List<_FakeAudio> audios;
+    var sequence = 0;
 
     setUp(() {
-      cubit = _MockBattleCubit();
+      effects = _MockBattleEffectsBloc();
       settings = realSettings();
-      sounds = StreamController<List<SoundCue>>.broadcast(sync: true);
+      states = StreamController<BattleEffectsState>.broadcast();
       audios = [];
-      when(() => cubit.sounds).thenAnswer((_) => sounds.stream);
+      whenListen(
+        effects,
+        states.stream,
+        initialState: const BattleEffectsState(),
+      );
     });
 
-    tearDown(() => sounds.close());
+    tearDown(() => states.close());
+
+    /// The bloc announces [cues], and the frame is built.
+    Future<void> announce(WidgetTester tester, List<SoundCue> cues) async {
+      states.add(BattleEffectsState(sounds: cues, sequence: ++sequence));
+      await tester.pump();
+    }
 
     Widget app(BattleWorld world) => MultiBlocProvider(
       providers: [
-        BlocProvider<BattleCubit>.value(value: cubit),
+        BlocProvider<BattleEffectsBloc>.value(value: effects),
         BlocProvider<NamesCubit>.value(value: namesCubit()),
         BlocProvider<SettingsCubit>.value(value: settings),
       ],
@@ -69,12 +82,12 @@ void main() {
       ),
     );
 
-    testWidgets('M7.14 shows its child and plays what the cubit announces', (
+    testWidgets('M7.14 shows its child and plays what is announced', (
       tester,
     ) async {
       await tester.pumpWidget(app(_MockWorld()));
 
-      sounds.add(const [
+      await announce(tester, const [
         SoundCue(Sound.shot, subject: 'rifle'),
         SoundCue(Sound.death),
       ]);
@@ -93,7 +106,7 @@ void main() {
       final audio = audios.single;
 
       await tester.pumpWidget(const SizedBox());
-      sounds.add(const [SoundCue(Sound.death)]);
+      await announce(tester, const [SoundCue(Sound.death)]);
 
       expect(audio.disposed, isTrue);
       expect(audio.played, isEmpty);
@@ -108,7 +121,7 @@ void main() {
       expect(audios, hasLength(1));
 
       await tester.pumpWidget(app(_MockWorld()));
-      sounds.add(const [SoundCue(Sound.victory)]);
+      await announce(tester, const [SoundCue(Sound.victory)]);
 
       expect(audios, hasLength(2));
       expect(audios.first.disposed, isTrue);
@@ -122,11 +135,11 @@ void main() {
       await tester.pumpWidget(app(_MockWorld()));
 
       await settings.setSoundEffects(on: false);
-      sounds.add(const [SoundCue(Sound.shot)]);
+      await announce(tester, const [SoundCue(Sound.shot)]);
       expect(audios.single.played, isEmpty);
 
       await settings.setSoundEffects(on: true);
-      sounds.add(const [SoundCue(Sound.death)]);
+      await announce(tester, const [SoundCue(Sound.death)]);
       expect(audios.single.played, const [SoundCue(Sound.death)]);
     });
 

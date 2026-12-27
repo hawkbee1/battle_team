@@ -1,10 +1,11 @@
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/widgets/order_notice_text.dart';
-import 'package:battle_team/battle/widgets/unit_meter.dart';
+import 'package:battle_team/battle/widgets/unit_vitals.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/battle/widgets/weapon_panel.dart';
-import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
+import 'package:battle_team/clock/battle_time.dart';
+import 'package:battle_team/clock/bloc/battle_clock_bloc.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:battle_team/unit_stats/view/unit_name_button.dart';
@@ -12,36 +13,35 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template unit_card}
-/// The short card of the selected own unit (M7 Issue 17): its name, which
-/// the player renames there (decision 260) and presses for its stats (M7
-/// Issue 33, `UnitNameButton`), its type, its hit
-/// points and its AP as bars, its sight with its camouflage beside it
-/// (MAP-51, decision 267), its weapon with its rounds (`WeaponPanel`), the
-/// orders of it that wait for its weapon and until when (`UnitPrivate.waiting`,
-/// Q-CBT-41: no order waits for AP, decision 245), and the host's answer to its
-/// last order. Holds no rule: it shows what the section's view and the host
-/// say, and only of the section's own unit (decision 237).
+/// The short card of the selected unit the player orders (M7 Issue 17), made
+/// of the parts the unit has. A unit of a section: its name, which the
+/// player renames there (decision 260) and presses for its stats (M7 Issue
+/// 33, `UnitNameButton`), its type and its level. A unit its team owns (the
+/// HQ, decision 265, HQ-09): its type, as it has no name of its own
+/// (Q-HQ-19), and whether the player manages it. Then its hit points and its
+/// AP as bars (`UnitVitals`); for a unit of a section, its sight with its
+/// camouflage beside it (MAP-51, decision 267), its weapon with its rounds
+/// (`WeaponPanel`) and the orders of it that wait for its weapon and until
+/// when (`UnitPrivate.waiting`, Q-CBT-41: no order waits for AP, decision
+/// 245); and the host's answer to its last order. Holds no rule: it shows
+/// what the section's view and the host say (decision 237).
 /// {@endtemplate}
 class UnitCard extends StatelessWidget {
   /// {@macro unit_card}
-  const new({required this.unit, required this.sectionId, super.key});
+  const new({required this.unit, this.titled = true, super.key});
 
-  /// The selected unit, one of the section's.
+  /// The selected unit: one of the section's, or one its team owns.
   final UnitView unit;
 
-  /// The section it belongs to, which names it.
-  final String sectionId;
+  /// Whether a unit its team owns starts with its type's name: a phone's
+  /// display names the selection itself.
+  final bool titled;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final state = context.watch<BattleCubit>().state;
-    final name = context.watch<NamesCubit>().state.names.unitName(
-      sectionId,
-      unit.unitId,
-    );
-    final ap = state.ap[unit.unitId];
-    final max = unit.private?.ap.max;
+    final state = context.watch<BattleBloc>().state;
+    final sectionId = unit.sectionId;
     final notice = state.notice;
     final answers = [
       // The answer to an order of the selected unit, not to another unit's.
@@ -52,46 +52,60 @@ class UnitCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: UnitNameButton(
-                unit: unit,
-                name: name,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+        if (sectionId == null) ...[
+          if (titled)
+            Text(
+              l10n.unitTypeName(unit.unitType),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-            RenameButton(
-              sectionId: sectionId,
-              unitId: unit.unitId,
-              current: name,
-            ),
-          ],
-        ),
-        Text(l10n.unitTypeName(unit.unitType)),
-        if (unit.level case final level?) Text(l10n.activeUnitLevel(level)),
-        UnitMeter(
-          label: l10n.unitCardHp(
-            unit.hp.toStringAsFixed(0),
-            unit.maxHp.toStringAsFixed(0),
+          Text(
+            state.managesHq ? l10n.hqCardYouManage : l10n.hqCardOtherManages,
           ),
-          value: unit.maxHp > 0 ? unit.hp / unit.maxHp : 0,
-          color: const Color(0xFF9CBC7E),
-        ),
-        UnitMeter(
-          label: l10n.unitCardAp(
-            ap == null ? '–' : formatAp(double.parse(ap.toStringAsFixed(1))),
-            formatAp(max ?? 0),
+        ] else ...[
+          _Name(unit: unit, sectionId: sectionId),
+          Text(l10n.unitTypeName(unit.unitType)),
+          if (unit.level case final level?) Text(l10n.activeUnitLevel(level)),
+        ],
+        UnitVitals(unit: unit, ap: state.ap[unit.unitId]),
+        if (sectionId != null) ...[
+          if (unit.private case final private?)
+            _Sight(sightM: private.sightRangeM, camouflageM: state.camouflage),
+          WeaponPanel(unit: unit),
+          _Waiting(unit: unit),
+        ],
+        // The host's answers are announced as they come.
+        for (final line in answers)
+          Semantics(liveRegion: true, child: Text(line)),
+      ],
+    );
+  }
+}
+
+/// The name of the section's unit [unit], which the player presses for its
+/// stats and renames.
+class _Name extends StatelessWidget {
+  const new({required this.unit, required this.sectionId});
+
+  final UnitView unit;
+  final String sectionId;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = context.watch<NamesCubit>().state.names.unitName(
+      sectionId,
+      unit.unitId,
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: UnitNameButton(
+            unit: unit,
+            name: name,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          value: ap == null || max == null || max <= 0 ? 0 : ap / max,
-          color: const Color(0xFF82AEE8),
         ),
-        if (unit.private case final private?)
-          _Sight(sightM: private.sightRangeM, camouflageM: state.camouflage),
-        WeaponPanel(unit: unit),
-        _Waiting(unit: unit),
-        for (final line in answers) Text(line),
+        RenameButton(sectionId: sectionId, unitId: unit.unitId, current: name),
       ],
     );
   }
@@ -143,9 +157,11 @@ class _Waiting extends StatelessWidget {
     final waiting = unit.private?.waiting ?? const <WaitingOrder>[];
     if (waiting.isEmpty) return const SizedBox.shrink();
     final l10n = context.l10n;
-    final state = context.read<BattleCubit>().state;
+    final units = context.select<BattleBloc, Map<String, UnitView>>(
+      (cubit) => cubit.state.units,
+    );
     final names = context.watch<NamesCubit>().state.names;
-    return BlocBuilder<BattleClockCubit, Duration?>(
+    return BlocBuilder<BattleClockBloc, Duration?>(
       builder: (context, time) => Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Column(
@@ -158,7 +174,7 @@ class _Waiting extends StatelessWidget {
             for (final order in waiting)
               Row(
                 children: [
-                  Expanded(child: Text(_name(l10n, order.order, state, names))),
+                  Expanded(child: Text(_name(l10n, order.order, units, names))),
                   Text(
                     l10n.unitCardWaitingIn(
                       formatWait(remainingOf(order.until, time)),
@@ -182,10 +198,10 @@ class _Waiting extends StatelessWidget {
   static String _name(
     AppLocalizations l10n,
     UnitOrder order,
-    BattleState state,
+    Map<String, UnitView> units,
     BattleNames names,
   ) => switch (order) {
-    Fire(:final targetId) => switch (state.units[targetId]) {
+    Fire(:final targetId) => switch (units[targetId]) {
       final target? => l10n.orderPreviewTitle(
         'fire',
         unitLabel(l10n, names, target),

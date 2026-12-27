@@ -37,6 +37,9 @@ class FakeWorld implements BattleWorld {
   /// The relics last shown, as the view gave them.
   List<RelicView> relicsShown = const [];
 
+  /// How many times it was shown the units.
+  int shows = 0;
+
   @override
   void show({
     required Iterable<UnitView> units,
@@ -45,6 +48,7 @@ class FakeWorld implements BattleWorld {
     required String? target,
     required Duration? battleTime,
   }) {
+    shows++;
     this.selected = selected;
     this.target = target;
     this.battleTime = battleTime;

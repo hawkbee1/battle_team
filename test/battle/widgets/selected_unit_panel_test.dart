@@ -12,7 +12,7 @@ import 'package:battle_team/battle/widgets/unit_action_bar.dart';
 import 'package:battle_team/battle/widgets/unit_card.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
-import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/storage/bloc/storage_bloc.dart';
 import 'package:battle_team/unit_stats/view/unit_stats_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,7 +23,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/helpers.dart';
 import '../../helpers/move_previewer.dart';
-import '../../helpers/real_cubit.dart';
+import '../../helpers/real_battle.dart';
 
 /// The blue section with a rifleman 5 m from its HQ, a mortar, a scout, a
 /// medic, an engineer, a radio and an enemy 29.5 m off, and a relic.
@@ -55,8 +55,8 @@ SectionView _view({
 void main() {
   group(SelectedUnitPanel, () {
     late FakeHost host;
-    late BattleCubit cubit;
-    late StorageCubit storage;
+    late BattleBloc cubit;
+    late StorageBloc storage;
 
     Future<void> pump(
       WidgetTester tester, {
@@ -67,15 +67,19 @@ void main() {
       BattleNames names = const BattleNames(),
     }) async {
       host = FakeHost(view: view ?? _view());
-      cubit = realCubit(host, previewer: testMovePreviewer());
-      storage = realStorageCubit(cubit);
-      addTearDown(storage.close);
+      cubit = (await tester.runAsync(
+        () async => realBattleBloc(host, previewer: testMovePreviewer()),
+      ))!;
+      storage = realStorageBloc(cubit);
+      closeAfter(storage);
       addTearDown(cubit.close);
+      // The real blocs follow the view before it comes.
+      await tester.pump();
       await tester.runAsync(() async {
-        cubit.start();
+        await cubit.run(const BattleSubscriptionRequested());
         await pumpEventQueue(times: 500);
       });
-      cubit.select(select);
+      await tester.runAsync(() => cubit.run(BattleUnitSelected(select)));
       await tester.pumpWidget(
         MaterialApp(
           locale: locale,
@@ -86,9 +90,9 @@ void main() {
               repositoryOf(cubit),
               child: MultiBlocProvider(
                 providers: [
-                  BlocProvider<BattleCubit>.value(value: cubit),
+                  BlocProvider<BattleBloc>.value(value: cubit),
                   BlocProvider<NamesCubit>.value(value: namesCubit(names)),
-                  BlocProvider<StorageCubit>.value(value: storage),
+                  BlocProvider<StorageBloc>.value(value: storage),
                 ],
                 child: RepositoryProvider.value(
                   value: testUnitStats(),
@@ -146,7 +150,7 @@ void main() {
       expect(find.text('AP 30 / 30'), findsOneWidget);
       expect(find.text('Rifle · Rounds 10/10'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
-      expect(find.text('Orders waiting'), findsNothing);
+      expect(find.text(tester.l10n.unitCardWaiting), findsNothing);
     });
 
     testWidgets('UNIT-48 the card shows the level of an own unit', (
@@ -245,7 +249,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Orders waiting'), findsOneWidget);
+      expect(find.text(tester.l10n.unitCardWaiting), findsOneWidget);
       expect(
         find.text('Fire at ${drawnUnitName('r-1')} (Soldier)'),
         findsOneWidget,
@@ -253,7 +257,7 @@ void main() {
       expect(find.textContaining('in 1'), findsWidgets);
       expect(find.text('Pound'), findsOneWidget);
       expect(find.text('order'), findsOneWidget);
-      expect(find.text('It waits for its weapon, not for AP.'), findsOneWidget);
+      expect(find.text(tester.l10n.unitCardWaitingNote), findsOneWidget);
     });
 
     testWidgets('decision 237 a waiting order at a target the section does not '
@@ -383,15 +387,15 @@ void main() {
       expect(find.byTooltip('Pound'), findsOneWidget);
       expect(find.byTooltip('Fire'), findsNothing);
 
-      cubit.select('s-1');
+      await tester.runAsync(() => cubit.run(const BattleUnitSelected('s-1')));
       await settle(tester);
       expect(find.byTooltip('Observe'), findsOneWidget);
 
-      cubit.select('m-1');
+      await tester.runAsync(() => cubit.run(const BattleUnitSelected('m-1')));
       await settle(tester);
       expect(find.byTooltip('Heal'), findsOneWidget);
 
-      cubit.select('e-1');
+      await tester.runAsync(() => cubit.run(const BattleUnitSelected('e-1')));
       await settle(tester);
       expect(find.byTooltip('Repair'), findsOneWidget);
       expect(
@@ -448,11 +452,11 @@ void main() {
       await pump(tester);
 
       await press(tester, 'Reload');
-      await press(tester, 'Store now');
+      await press(tester, tester.l10n.storageStoreNow);
       await openDialog(tester);
       expect(host.orders, [const Reload(unitId: 'u-1')]);
 
-      await tester.tap(find.text('Confirm'));
+      await tester.tap(find.text(tester.l10n.orderPreviewConfirm));
       await tester.pump();
       await settle(tester);
 
@@ -467,7 +471,7 @@ void main() {
     ) async {
       final aim = Direction.of(0, -1, 0.1);
       await pump(tester, aim: () => aim);
-      cubit.enterFirstPerson();
+      await tester.runAsync(() => cubit.run(const BattleFirstPersonEntered()));
       await tester.pump();
 
       await press(tester, 'Fire');
@@ -571,7 +575,11 @@ void main() {
         'the zone it hits; Confirm sends the one shot', (tester) async {
       await pump(tester, select: 'g-1');
       await press(tester, 'Pound');
-      await cubit.aimAt(AimPoint(place: Position.metres(600, 100, 0)));
+      await tester.runAsync(
+        () => cubit.run(
+          BattleAimed(AimPoint(place: Position.metres(600, 100, 0))),
+        ),
+      );
       await tester.pump();
 
       expect(find.text('Pound this place'), findsOneWidget);
@@ -580,7 +588,9 @@ void main() {
       expect(find.text('Impact zone: 6 m'), findsOneWidget);
       expect(host.orders, isEmpty);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+      await tester.tap(
+        find.widgetWithText(FilledButton, tester.l10n.orderPreviewConfirm),
+      );
       await settle(tester);
 
       expect(host.orders.single, isA<FireAtPosition>());
@@ -590,18 +600,29 @@ void main() {
         'why; Cancel gives it up', (tester) async {
       await pump(tester, select: 'g-1');
       await press(tester, 'Pound');
-      await cubit.aimAt(AimPoint(place: Position.metres(5000, 100, 0)));
+      await tester.runAsync(
+        () => cubit.run(
+          BattleAimed(AimPoint(place: Position.metres(5000, 100, 0))),
+        ),
+      );
       await tester.pump();
 
       expect(find.text('Out of range'), findsOneWidget);
       expect(
         tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Confirm'))
+            .widget<FilledButton>(
+              find.widgetWithText(
+                FilledButton,
+                tester.l10n.orderPreviewConfirm,
+              ),
+            )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.tap(find.widgetWithText(TextButton, tester.l10n.moveCancel));
+      // The bloc lives in real time: let the event run, then rebuild.
+      await tester.runAsync(pumpEventQueue);
       await tester.pump();
       expect(cubit.state.pendingAction, isNull);
       expect(find.text('Out of range'), findsNothing);
@@ -619,7 +640,9 @@ void main() {
         ),
       );
       await press(tester, 'Capture');
-      await cubit.aimAt(const AimPoint(relicId: 'relic-1'));
+      await tester.runAsync(
+        () => cubit.run(const BattleAimed(AimPoint(relicId: 'relic-1'))),
+      );
       await tester.pump();
 
       expect(find.text('Capture relic-1'), findsOneWidget);
@@ -641,7 +664,9 @@ void main() {
       expect(find.textContaining('Cost'), findsOneWidget);
       expect(host.orders, isEmpty);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
+      await tester.tap(
+        find.widgetWithText(FilledButton, tester.l10n.orderPreviewConfirm),
+      );
       await settle(tester);
 
       expect(host.orders.single, isA<Observe>());
@@ -652,11 +677,15 @@ void main() {
     ) async {
       await pump(tester);
       await press(tester, 'Move');
-      await cubit.aimAt(AimPoint(place: Position.metres(515, 70, 0)));
+      await tester.runAsync(
+        () => cubit.run(
+          BattleAimed(AimPoint(place: Position.metres(515, 70, 0))),
+        ),
+      );
       await tester.pump();
 
       expect(find.textContaining('Move: 10 AP of 30'), findsOneWidget);
-      await tester.tap(find.text('Confirm move'));
+      await tester.tap(find.text(tester.l10n.moveConfirm));
       await settle(tester);
 
       expect(host.orders.single, isA<Move>());
@@ -669,7 +698,7 @@ void main() {
       await press(tester, 'Reload');
       expect(find.textContaining('reload refused: Not enough AP'), findsOne);
 
-      cubit.select(null);
+      await tester.runAsync(() => cubit.run(const BattleUnitSelected(null)));
       await tester.pump();
       expect(find.text('Soldier'), findsNothing);
       expect(find.textContaining('reload refused: Not enough AP'), findsOne);
@@ -682,7 +711,7 @@ void main() {
       await press(tester, 'Reload');
       expect(find.textContaining('reload accepted'), findsOneWidget);
 
-      cubit.select(null);
+      await tester.runAsync(() => cubit.run(const BattleUnitSelected(null)));
       await tester.pump();
       expect(find.text('Soldier'), findsNothing);
       // The answer was a unit's, so it shows with no unit.
@@ -691,9 +720,9 @@ void main() {
   });
 
   group(OrderPreview, () {
-    late MockBattleCubit cubit;
+    late MockBattleBloc cubit;
 
-    setUp(() => cubit = MockBattleCubit());
+    setUp(() => cubit = MockBattleBloc());
 
     testWidgets('decision 251 a pot one order from full shows no countdown: '
         'that order captures the relic', (tester) async {
@@ -731,7 +760,7 @@ void main() {
       await tester.pumpApp(
         MultiBlocProvider(
           providers: [
-            BlocProvider<BattleCubit>.value(value: cubit),
+            BlocProvider<BattleBloc>.value(value: cubit),
             BlocProvider<NamesCubit>.value(value: namesCubit()),
           ],
           child: Scaffold(body: OrderPreview(id: capturer.unitId)),

@@ -1,6 +1,7 @@
-import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
+import 'package:battle_team/alerts/bloc/alerts_bloc.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
-import 'package:battle_team/clock/cubit/battle_clock_cubit.dart';
+import 'package:battle_team/clock/battle_time.dart';
+import 'package:battle_team/clock/bloc/battle_clock_bloc.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -24,7 +25,7 @@ class StatusStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return BlocBuilder<AlertsCubit, AlertsState>(
+    return BlocBuilder<AlertsBloc, AlertsState>(
       builder: (context, state) {
         if (state.relics.isEmpty && state.hold == null) {
           return const SizedBox.shrink();
@@ -42,7 +43,7 @@ class StatusStrip extends StatelessWidget {
                 Text(l10n.alertsRelicsOwned(team, '${state.owned(team)}')),
               if (free > 0) Text(l10n.alertsRelicsFree('$free')),
               if (hold != null)
-                BlocBuilder<BattleClockCubit, Duration?>(
+                BlocBuilder<BattleClockBloc, Duration?>(
                   builder: (context, time) => Text(
                     l10n.alertsCountdown(
                       hold.team,

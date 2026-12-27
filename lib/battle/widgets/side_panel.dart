@@ -2,10 +2,11 @@ import 'dart:math' as math;
 
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
+import 'package:battle_team/battle/widgets/selectable_row_button.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/shop/widgets/shop_panel.dart';
-import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/storage/bloc/storage_bloc.dart';
 import 'package:battle_team/storage/widgets/storage_panel.dart';
 import 'package:battle_team/storage/widgets/store_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -93,11 +94,7 @@ class _SidePanelState extends State<SidePanel>
               tabs: [
                 Tab(
                   child:
-                      BlocSelector<
-                        StorageCubit,
-                        StorageState,
-                        SectionCapacity?
-                      >(
+                      BlocSelector<StorageBloc, StorageState, SectionCapacity?>(
                         selector: (state) => state.capacity,
                         builder: (context, capacity) => Text(switch (capacity) {
                           final full? => l10n.sideUnitsCount(
@@ -110,11 +107,7 @@ class _SidePanelState extends State<SidePanel>
                 ),
                 Tab(
                   child:
-                      BlocSelector<
-                        StorageCubit,
-                        StorageState,
-                        SectionCapacity?
-                      >(
+                      BlocSelector<StorageBloc, StorageState, SectionCapacity?>(
                         selector: (state) => state.capacity,
                         builder: (context, capacity) => Text(switch (capacity) {
                           final full? => l10n.storageOpen(
@@ -140,15 +133,17 @@ class _SidePanelState extends State<SidePanel>
                           onCentreUnit: widget.onCentreUnit,
                         ),
                         SideTab.storage =>
-                          BlocSelector<BattleCubit, BattleState, String?>(
+                          BlocSelector<BattleBloc, BattleState, String?>(
                             selector: (state) => state.selectedId,
                             builder: (context, selectedId) => StoragePanel(
                               selectedId: selectedId,
-                              onSelect: context.read<BattleCubit>().select,
+                              onSelect: (id) => context.read<BattleBloc>().add(
+                                BattleUnitSelected(id),
+                              ),
                             ),
                           ),
                         SideTab.shop =>
-                          BlocSelector<BattleCubit, BattleState, UnitView?>(
+                          BlocSelector<BattleBloc, BattleState, UnitView?>(
                             selector: (state) => state.selected,
                             builder: (context, selected) =>
                                 ShopPanel(selected: selected),
@@ -177,7 +172,7 @@ class _UnitsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     // The cubit looks at the AP again as time goes.
-    return BlocBuilder<BattleCubit, BattleState>(
+    return BlocBuilder<BattleBloc, BattleState>(
       builder: (context, state) {
         final active = [
           for (final unit in state.sectionUnits)
@@ -193,10 +188,14 @@ class _UnitsTab extends StatelessWidget {
                 hq: hq,
                 ap: state.ap[hq.unitId],
                 selected: hq.unitId == state.selectedId,
-                onSelect: () => context.read<BattleCubit>().select(hq.unitId),
+                onSelect: () => context.read<BattleBloc>().add(
+                  BattleUnitSelected(hq.unitId),
+                ),
                 onCentre: switch (hq.position) {
                   final at? => () {
-                    context.read<BattleCubit>().select(hq.unitId);
+                    context.read<BattleBloc>().add(
+                      BattleUnitSelected(hq.unitId),
+                    );
                     onCentreUnit(at);
                   },
                   null => null,
@@ -208,10 +207,14 @@ class _UnitsTab extends StatelessWidget {
                 unit: unit,
                 ap: state.ap[unit.unitId],
                 selected: unit.unitId == state.selectedId,
-                onSelect: () => context.read<BattleCubit>().select(unit.unitId),
+                onSelect: () => context.read<BattleBloc>().add(
+                  BattleUnitSelected(unit.unitId),
+                ),
                 onCentre: switch (unit.position) {
                   final at? => () {
-                    context.read<BattleCubit>().select(unit.unitId);
+                    context.read<BattleBloc>().add(
+                      BattleUnitSelected(unit.unitId),
+                    );
                     onCentreUnit(at);
                   },
                   null => null,
@@ -249,17 +252,13 @@ class _HqRow extends StatelessWidget {
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        TextButton(
+        SelectableRowButton(
+          selected: selected,
           onPressed: onSelect,
-          child: Text(
-            l10n.unitsHq(
-              hq.hp.toStringAsFixed(0),
-              hq.maxHp.toStringAsFixed(0),
-              ap?.toStringAsFixed(1) ?? '–',
-            ),
-            style: TextStyle(
-              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            ),
+          label: l10n.unitsHq(
+            hq.hp.toStringAsFixed(0),
+            hq.maxHp.toStringAsFixed(0),
+            ap?.toStringAsFixed(1) ?? '–',
           ),
         ),
         IconButton(
@@ -295,18 +294,14 @@ class _UnitRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextButton(
+        SelectableRowButton(
+          selected: selected,
           onPressed: onSelect,
-          child: Text(
-            l10n.storageUnit(
-              unit.unitType,
-              unit.hp.toStringAsFixed(0),
-              unit.maxHp.toStringAsFixed(0),
-              ap?.toStringAsFixed(1) ?? '–',
-            ),
-            style: TextStyle(
-              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            ),
+          label: l10n.storageUnit(
+            unit.unitType,
+            unit.hp.toStringAsFixed(0),
+            unit.maxHp.toStringAsFixed(0),
+            ap?.toStringAsFixed(1) ?? '–',
           ),
         ),
         // A wrap: the store button's label and hint are longer in some

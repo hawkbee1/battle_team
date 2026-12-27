@@ -3,8 +3,11 @@
 // shared vehicle and the HQ's building, kept apart from the GPU code so they
 // are tested.
 
+import 'package:battle_team/battle/model/building_kinds.dart';
 import 'package:battle_team/battle/world/team_colours.dart';
 import 'package:equatable/equatable.dart';
+
+export 'package:battle_team/battle/model/building_kinds.dart';
 
 /// An army: the models the designer made for the units of one team.
 enum Army {
@@ -81,21 +84,6 @@ final class SoldierModel extends DrawnModel {
   @override
   String get name => 'soldier';
 }
-
-/// The HQ: the building, 12 m tall and about 10 m wide, which fits inside
-/// the ring of its team; its hit volume is the same (decision 248).
-const ({String asset, double heightM, double widthM}) hqKind = (
-  asset: 'assets/3d_models/hq_near.glb',
-  heightM: 12,
-  widthM: 10,
-);
-
-/// The unit types drawn as a building, by type: their model is a block a
-/// shot ends on and a mark hides inside (decision 265: the HQ is a unit,
-/// and its model by type is its building).
-const buildingKinds = <String, ({String asset, double heightM, double widthM})>{
-  'hq': hqKind,
-};
 
 /// The building a unit of [unitType] is drawn as (`buildingKinds`): the HQ
 /// (decision 265). It is no instance: the world draws it whole, with its

@@ -1,6 +1,5 @@
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
-import 'package:battle_team/battle/widgets/hq_card.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/widgets/order_notice_text.dart';
 import 'package:battle_team/battle/widgets/pending_order.dart';
 import 'package:battle_team/battle/widgets/teammate_card.dart';
@@ -17,7 +16,7 @@ import 'package:material_ui/material_ui.dart';
 /// preview to confirm of the move or the order the player prepared. (A phone
 /// shows them apart: `ActiveUnitDisplay`, the action menu, `PendingOrder`.)
 /// The team's HQ, selected like a unit (HQ-09, decision 263), shows the
-/// same way: its card (`HqCard`), and, for its manager, its bar and its
+/// same way: its card (`UnitCard`), and, for its manager, its bar and its
 /// preview. With nothing selected it holds only the host's answer to the
 /// last order.
 ///
@@ -39,7 +38,7 @@ class SelectedUnitPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final state = context.watch<BattleCubit>().state;
+    final state = context.watch<BattleBloc>().state;
     final unit = state.selected;
     final notice = state.notice;
     if (unit == null) {
@@ -49,13 +48,12 @@ class SelectedUnitPanel extends StatelessWidget {
     }
     final preview = PendingOrder(id: unit.unitId);
     final showsPreview = state.hasPendingOrder;
-    // A unit its team owns (the HQ) has a card of its own (decision 265).
-    final card = switch (unit.sectionId) {
-      // A teammate's unit is seen, never ordered (decision 270).
-      _ when state.isTeammate(unit) => TeammateCard(unit: unit),
-      final section? => UnitCard(unit: unit, sectionId: section),
-      null => HqCard(unit: unit),
-    };
+    // A teammate's unit is seen, never ordered (decision 270); the others
+    // have the card of the units the player orders, the HQ's included
+    // (decision 265).
+    final card = state.isTeammate(unit)
+        ? TeammateCard(unit: unit)
+        : UnitCard(unit: unit);
     final bar = UnitActionBar(unit: unit, aim: aim);
     return Column(
       mainAxisSize: MainAxisSize.min,

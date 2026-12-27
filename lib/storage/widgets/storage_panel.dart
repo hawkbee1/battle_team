@@ -1,9 +1,10 @@
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
+import 'package:battle_team/battle/widgets/selectable_row_button.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
-import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/storage/bloc/storage_bloc.dart';
 import 'package:battle_team/storage/widgets/storage_confirm_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,7 @@ import 'package:material_ui/material_ui.dart';
 /// a deployment that only waits for AP stays on and says how long (COMBAT-06).
 /// A tap on a stored unit selects it (`onSelect`); `selectedId` is the
 /// selected unit, shown in bold.
-/// Holds no rule: `StorageCubit` and `battle_client` answer.
+/// Holds no rule: `StorageBloc` and `battle_client` answer.
 /// {@endtemplate}
 class StoragePanel extends StatelessWidget {
   /// {@macro storage_panel}
@@ -41,7 +42,7 @@ class StoragePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return BlocBuilder<StorageCubit, StorageState>(
+    return BlocBuilder<StorageBloc, StorageState>(
       builder: (context, state) {
         final names = context.watch<NamesCubit>().state.names;
         final stored = state.stored;
@@ -102,15 +103,18 @@ class StoragePanel extends StatelessWidget {
               for (final prisoner in state.prisoners) Text(prisoner.unitType),
             ],
             if (notice != null && notice.order == 'deploy')
-              Text(switch (notice.refusal) {
-                null => l10n.battleOrderAccepted(
-                  l10n.battleOrderName(notice.order),
-                ),
-                final reason => l10n.battleOrderRefused(
-                  l10n.battleOrderName(notice.order),
-                  l10n.battleRefusal(reason),
-                ),
-              }),
+              Semantics(
+                liveRegion: true,
+                child: Text(switch (notice.refusal) {
+                  null => l10n.battleOrderAccepted(
+                    l10n.battleOrderName(notice.order),
+                  ),
+                  final reason => l10n.battleOrderRefused(
+                    l10n.battleOrderName(notice.order),
+                    l10n.battleRefusal(reason),
+                  ),
+                }),
+              ),
           ],
         );
       },
@@ -157,18 +161,14 @@ class _StoredRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
-              child: TextButton(
+              child: SelectableRowButton(
+                selected: selected,
                 onPressed: onSelect,
-                child: Text(
-                  l10n.storageUnit(
-                    label,
-                    unit.hp.toStringAsFixed(0),
-                    unit.maxHp.toStringAsFixed(0),
-                    ap?.toStringAsFixed(1) ?? '–',
-                  ),
-                  style: TextStyle(
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                  ),
+                label: l10n.storageUnit(
+                  label,
+                  unit.hp.toStringAsFixed(0),
+                  unit.maxHp.toStringAsFixed(0),
+                  ap?.toStringAsFixed(1) ?? '–',
                 ),
               ),
             ),

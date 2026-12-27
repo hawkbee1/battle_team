@@ -1,5 +1,5 @@
 import 'package:battle_protocol/battle_protocol.dart' show UnitView;
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:battle_team/share/widgets/share_dialog.dart';
@@ -28,7 +28,7 @@ class TeammateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final state = context.watch<BattleCubit>().state;
+    final state = context.watch<BattleBloc>().state;
     final names = context.watch<NamesCubit>().state.names;
     return Column(
       mainAxisSize: MainAxisSize.min,

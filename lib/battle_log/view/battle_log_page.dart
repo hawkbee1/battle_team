@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:battle_team/battle/data/battle_repository.dart';
 import 'package:battle_team/battle_log/cubit/battle_log_cubit.dart';
 import 'package:battle_team/battle_log/data/battle_log_repository.dart';
-import 'package:battle_team/battle_log/data/live_battle_log.dart';
 import 'package:battle_team/battle_log/model/log_column.dart';
 import 'package:battle_team/battle_log/model/log_line_texts.dart';
 import 'package:battle_team/battle_log/model/log_selection.dart';
@@ -22,49 +22,51 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// The player filters the lines by words typed in a field and orders them by
 /// any column, ascending or descending (M7.19).
+///
+/// With a [sectionId] the battle still runs: the log holds what that section
+/// learned so far, and may be read again for the lines since (decision 249);
+/// it needs the battle's `BattleRepository` above it too.
 /// {@endtemplate}
 class BattleLogPage extends StatelessWidget {
   /// {@macro battle_log_page}
-  const new({
-    required this.battleId,
-    required this.read,
-    this.live = false,
-    super.key,
-  });
+  const new({required this.battleId, this.sectionId, super.key});
 
   /// The battle whose log it is.
   final String battleId;
 
-  /// Reads the log, again each time the player asks.
-  final Future<SectionLog> Function() read;
-
-  /// Whether the battle still runs: the log holds what the section learned so
-  /// far, and may be read again for the lines since (decision 249).
-  final bool live;
+  /// The player's own section, while the battle runs; null once it ended.
+  final String? sectionId;
 
   /// The route to the whole log of the ended battle [battleId].
-  static Route<void> route(String battleId) => MaterialPageRoute(
-    builder: (context) {
-      final repository = context.read<BattleLogRepository>();
-      return BattleLogPage(
-        battleId: battleId,
-        read: () => repository.read(battleId),
-      );
-    },
-  );
+  static Route<void> route(String battleId) =>
+      MaterialPageRoute(builder: (_) => BattleLogPage(battleId: battleId));
 
-  /// The route to the log of [log]'s section so far, during its battle.
-  static Route<void> liveRoute(LiveBattleLog log) => MaterialPageRoute(
-    builder: (context) =>
-        BattleLogPage(battleId: log.battleId, read: log.read, live: true),
-  );
+  /// The route to the log of [sectionId] so far, during the battle of
+  /// [battle], which the page pushed above the battle's screen reads it from.
+  static Route<void> liveRoute(BattleRepository battle, String sectionId) =>
+      MaterialPageRoute(
+        builder: (_) => RepositoryProvider.value(
+          value: battle,
+          child: BattleLogPage(battleId: battle.battleId, sectionId: sectionId),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider(
         create: (context) {
-          final cubit = BattleLogCubit(read: read);
+          final section = sectionId;
+          final cubit = BattleLogCubit(
+            logs: context.read<BattleLogRepository>(),
+            battleId: battleId,
+            live: section == null
+                ? null
+                : (
+                    battle: context.read<BattleRepository>(),
+                    sectionId: section,
+                  ),
+          );
           unawaited(cubit.load());
           return cubit;
         },
@@ -82,7 +84,7 @@ class BattleLogPage extends StatelessWidget {
         },
       ),
     ],
-    child: BattleLogView(live: live),
+    child: BattleLogView(live: sectionId != null),
   );
 }
 

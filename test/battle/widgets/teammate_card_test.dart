@@ -2,7 +2,7 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/widgets/teammate_card.dart';
 import 'package:battle_team/names/names.dart';
-import 'package:battle_team/share/cubit/share_cubit.dart';
+import 'package:battle_team/share/bloc/share_bloc.dart';
 import 'package:battle_team/share/widgets/share_dialog.dart';
 import 'package:battle_team/unit_stats/view/unit_stats_sheet.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -30,12 +30,12 @@ const _names = BattleNames({
 
 void main() {
   group(TeammateCard, () {
-    late MockBattleCubit battle;
-    late MockShareCubit share;
+    late MockBattleBloc battle;
+    late MockShareBloc share;
 
     setUp(() {
-      battle = MockBattleCubit();
-      share = MockShareCubit();
+      battle = MockBattleBloc();
+      share = MockShareBloc();
       when(() => share.state).thenReturn(const ShareState());
     });
 
@@ -54,8 +54,8 @@ void main() {
       return tester.pumpApp(
         MultiBlocProvider(
           providers: [
-            BlocProvider<BattleCubit>.value(value: battle),
-            BlocProvider<ShareCubit>.value(value: share),
+            BlocProvider<BattleBloc>.value(value: battle),
+            BlocProvider<ShareBloc>.value(value: share),
             BlocProvider<NamesCubit>.value(value: namesCubit(_names)),
           ],
           child: RepositoryProvider.value(
@@ -88,7 +88,7 @@ void main() {
       await tester.tap(find.text(tester.l10n.shareOpen));
       await tester.pumpAndSettle();
 
-      verify(() => share.open('c-green')).called(1);
+      verify(() => share.add(const ShareOpened('c-green'))).called(1);
       expect(find.byType(ShareDialog), findsOneWidget);
     });
 

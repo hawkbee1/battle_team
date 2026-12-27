@@ -13,9 +13,9 @@ import '../../helpers/settings.dart';
 class _MockRepository extends Mock implements PlayerSettingsRepository;
 
 void main() {
-  setUpAll(() => registerFallbackValue(const PlayerSettings()));
-
   group(SettingsCubit, () {
+    setUpAll(() => registerFallbackValue(const PlayerSettings()));
+
     late PlayerSettingsRepository repository;
 
     setUp(() => repository = PlayerSettingsRepository(emptyPreferences()));

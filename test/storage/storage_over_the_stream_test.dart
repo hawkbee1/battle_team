@@ -1,22 +1,31 @@
 import 'package:battle_client/battle_client.dart';
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
-import 'package:battle_team/storage/cubit/storage_cubit.dart';
+import 'package:battle_team/storage/bloc/storage_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_host.dart';
-import '../helpers/real_cubit.dart';
+import '../helpers/real_battle.dart';
 
 /// Plays [host] through the real cubit, repository, client and codec, and
-/// gives the storage cubit that followed the view.
-Future<({BattleCubit battle, StorageCubit storage})> play(FakeHost host) async {
-  final battle = realCubit(host);
-  final storage = realStorageCubit(battle);
+/// gives the storage bloc that followed the view.
+Future<({BattleBloc battle, StorageBloc storage})> play(FakeHost host) async {
+  final battle = realBattleBloc(host);
+  final storage = realStorageBloc(battle);
   addTearDown(storage.close);
   addTearDown(battle.close);
-  battle.start();
+  // The storage follows the view before it comes.
+  await pumpEventQueue();
+  await battle.run(const BattleSubscriptionRequested());
   await pumpEventQueue(times: 500);
   return (battle: battle, storage: storage);
+}
+
+/// Deploys [unitId] through [storage] and waits for the host's answer.
+Future<void> deploy(StorageBloc storage, String unitId) async {
+  final answered = storage.stream.firstWhere((state) => state.notice != null);
+  storage.add(StorageDeployRequested(unitId));
+  await answered;
 }
 
 void main() {
@@ -57,7 +66,7 @@ void main() {
       );
       final (battle: _, :storage) = await play(host);
 
-      await storage.deploy('s-1');
+      await deploy(storage, 's-1');
 
       expect(host.orders, [const Deploy(unitId: 's-1')]);
       expect(storage.state.notice!.refusal, isNull);
@@ -81,7 +90,7 @@ void main() {
         storage.state.deployChecks[storedSoldier.unitId],
         const PreCheckPassed(),
       );
-      await storage.deploy('s-1');
+      await deploy(storage, 's-1');
 
       expect(host.orders, [const Deploy(unitId: 's-1')]);
       expect(storage.state.notice!.refusal, 'blocked_by_enemy');

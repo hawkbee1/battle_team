@@ -1,4 +1,4 @@
-import 'package:battle_team/alerts/cubit/alerts_cubit.dart';
+import 'package:battle_team/alerts/bloc/alerts_bloc.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,7 +22,7 @@ class AlertBanners extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return BlocBuilder<AlertsCubit, AlertsState>(
+    return BlocBuilder<AlertsBloc, AlertsState>(
       buildWhen: (before, after) => before.banners != after.banners,
       builder: (context, state) => Column(
         mainAxisSize: MainAxisSize.min,
@@ -52,8 +52,9 @@ class AlertBanners extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     TextButton(
-                      onPressed: () =>
-                          context.read<AlertsCubit>().dismiss(banner.id),
+                      onPressed: () => context.read<AlertsBloc>().add(
+                        AlertsBannerDismissed(banner.id),
+                      ),
                       child: Text(l10n.alertsDismiss),
                     ),
                   ],

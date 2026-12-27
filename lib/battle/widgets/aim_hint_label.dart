@@ -1,5 +1,5 @@
 import 'package:battle_protocol/battle_protocol.dart';
-import 'package:battle_team/battle/cubit/battle_cubit.dart';
+import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/orders/aim_hint.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -24,7 +24,7 @@ class AimHintLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final target = context.select<BattleCubit, UnitView?>(
+    final target = context.select<BattleBloc, UnitView?>(
       (cubit) => cubit.state.units[hint.targetId],
     );
     final names = context.watch<NamesCubit>().state.names;

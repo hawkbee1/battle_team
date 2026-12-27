@@ -21,9 +21,9 @@ import '../../helpers/helpers.dart';
 const _account = AppwriteAccount(id: 'u-1', email: 'a@x.local', name: 'Ada');
 
 void main() {
-  setUpAll(() => registerFallbackValue((battleId: '', mapId: '')));
-
   group(App, () {
+    setUpAll(() => registerFallbackValue((battleId: '', mapId: '')));
+
     late MockAppwriteApiClient apiClient;
     late BackendStatusRepository backendStatusRepository;
     late MockBattleLocator battleLocator;
@@ -85,7 +85,7 @@ void main() {
       await settle(tester);
 
       expect(find.byType(SignInPage), findsOneWidget);
-      expect(find.text('Connected to Appwrite'), findsOneWidget);
+      expect(find.text(tester.l10n.backendStatusReachable), findsOneWidget);
       verifyNever(() => battleLocator.locate(any()));
     });
 
@@ -98,7 +98,7 @@ void main() {
 
       expect(find.byType(SignInPage), findsNothing);
       verify(() => battleLocator.locate('u-1')).called(1);
-      expect(find.text('No battle is running right now.'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryNone), findsOneWidget);
     });
 
     testWidgets('SOC-30 an account that is in no battle is shown the '
@@ -134,13 +134,16 @@ void main() {
       await tester.pumpWidget(app());
       await settle(tester);
 
-      expect(find.text('Choose a battle'), findsOneWidget);
+      expect(find.text(tester.l10n.battleEntryChoose), findsOneWidget);
       expect(find.text('War w-1'), findsOneWidget);
       expect(find.text('War w-3'), findsOneWidget);
       // The app has the map `saint_lo_1km` only: the others cannot be shown.
-      expect(find.text('You are in'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Join'), findsOneWidget);
-      expect(find.text('Map not available in this app'), findsNWidgets(2));
+      expect(find.text(tester.l10n.battleEntryYouAreIn), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+        findsOneWidget,
+      );
+      expect(find.text(tester.l10n.battleEntryNoMap), findsNWidgets(2));
       expect(find.byType(BattlePage), findsNothing);
     });
 
@@ -150,7 +153,7 @@ void main() {
       await tester.pumpWidget(app());
       await settle(tester);
 
-      await tester.tap(find.text('Log out'));
+      await tester.tap(find.text(tester.l10n.authenticationLogOut));
       when(apiClient.currentAccount).thenAnswer((_) async => null);
       await settle(tester);
 
@@ -166,14 +169,19 @@ void main() {
         when(apiClient.currentAccount).thenAnswer((_) async => _account);
       });
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Email'),
+        find.widgetWithText(TextFormField, tester.l10n.authenticationEmail),
         'a@x.local',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Password'),
+        find.widgetWithText(TextFormField, tester.l10n.authenticationPassword),
         'secret-123',
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.tap(
+        find.widgetWithText(
+          FilledButton,
+          tester.l10n.authenticationSignInTitle,
+        ),
+      );
       await settle(tester);
 
       expect(find.byType(SignInPage), findsNothing);
