@@ -283,6 +283,11 @@ flutter:
     - assets/maps/vieux/tiles/5_3/
     - assets/maps/mesnil_au_grain/
     - assets/maps/mesnil_au_grain/tiles/0_0/
+    - assets/maps/voiteur/
+    - assets/maps/voiteur/tiles/0_0/
+    - assets/maps/voiteur/tiles/0_1/
+    - assets/maps/voiteur/tiles/1_0/
+    - assets/maps/voiteur/tiles/1_1/
     # The unit types' data: the first-person view looks from the top of the
     # unit's hit volume (decision 235). The same file as the plan's.
     - plan/data/units.yaml
