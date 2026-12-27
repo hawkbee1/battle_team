@@ -34,6 +34,9 @@ class FakeWorld implements BattleWorld {
   /// The units last shown, as the view gave them.
   List<UnitView> shown = const [];
 
+  /// The relics last shown, as the view gave them.
+  List<RelicView> relicsShown = const [];
+
   @override
   void show({
     required Iterable<UnitView> units,
@@ -46,6 +49,7 @@ class FakeWorld implements BattleWorld {
     this.target = target;
     this.battleTime = battleTime;
     shown = units.toList();
+    relicsShown = relics.toList();
     drawn
       ..clear()
       ..addAll({

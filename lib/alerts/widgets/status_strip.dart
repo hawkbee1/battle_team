@@ -6,11 +6,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// {@template status_strip}
-/// What every section knows, whatever it sees (MAP-49, decision 232), shown
-/// all the time: how many relics each team owns and how many are free, and
-/// the victory countdown of the team that holds the relics (RELIC-16), counting
-/// down between the host's messages by the battle time of the client. Nothing
-/// of any unit (decision 237). Empty until the host's view came.
+/// Shown all the time: of the relics in sight (RELIC-30, decision 274), how
+/// many each team owns and how many are free; and the victory countdown of
+/// the team that holds the relics (RELIC-16), which every section knows
+/// whatever it sees (MAP-49, decision 232), counting down between the host's
+/// messages by the battle time of the client. Nothing of any unit (decision
+/// 237). Empty until the host's view came.
 /// {@endtemplate}
 class StatusStrip extends StatelessWidget {
   /// {@macro status_strip}

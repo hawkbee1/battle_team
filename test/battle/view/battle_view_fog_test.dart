@@ -165,12 +165,12 @@ void main() {
     });
 
     testWidgets(
-      'MAP-49 the strip shows the owners of the relics and the countdown '
-      'of every team, whatever the fog',
+      'RELIC-30 MAP-49 the strip shows the owners of the relics in sight '
+      'and the countdown of every team, whatever the fog',
       (tester) async {
         await play(tester, FakeHost(view: _view));
 
-        expect(find.text('Relics:'), findsOneWidget);
+        expect(find.text('Relics in sight:'), findsOneWidget);
         expect(find.text('red 1'), findsOneWidget);
         expect(find.text('free 1'), findsOneWidget);
         expect(find.text('red wins in 24.0 h'), findsOneWidget);
@@ -180,9 +180,32 @@ void main() {
     testWidgets('MAP-49 the strip reads in French', (tester) async {
       await play(tester, FakeHost(view: _view), locale: const Locale('fr'));
 
-      expect(find.text('Reliques:'), findsOneWidget);
+      expect(find.text('Reliques en vue:'), findsOneWidget);
       expect(find.text('libres 1'), findsOneWidget);
       expect(find.text('red gagne dans 24.0 h'), findsOneWidget);
+    });
+
+    testWidgets('RELIC-30 decision 237 a relic gone out of sight is no more '
+        'drawn nor counted in the strip', (tester) async {
+      final host = FakeHost(view: _view);
+      await play(tester, host);
+      expect(
+        world.relicsShown.map((relic) => relic.relicId),
+        unorderedEquals(['relic-1', 'relic-2']),
+      );
+
+      host.sockets.single.deliver(
+        const TickUpdate(
+          at: Duration(hours: 1, seconds: 5),
+          relicsGone: ['relic-1'],
+        ),
+      );
+      await tester.runAsync(() => pumpEventQueue(times: 500));
+      await tester.pump();
+
+      expect(world.relicsShown.map((relic) => relic.relicId), ['relic-2']);
+      expect(find.text('red 1'), findsNothing);
+      expect(find.text('free 1'), findsOneWidget);
     });
 
     testWidgets('RELIC-10 decision 233 the relic alert the host sends on '

@@ -97,7 +97,7 @@
   "moveRefused": "Déplacement impossible : {reason}",
   "moveLater": "L’hôte fait arriver l’unité {time} plus tard que prévu",
   "moveSooner": "L’hôte fait arriver l’unité {time} plus tôt que prévu",
-  "alertsRelics": "Reliques",
+  "alertsRelics": "Reliques en vue",
   "alertsRelicsOwned": "{team} {count}",
   "alertsRelicsFree": "libres {count}",
   "alertsCountdown": "{team} gagne dans {time}",

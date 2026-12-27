@@ -606,9 +606,9 @@
       }
     }
   },
-  "alertsRelics": "Relics",
+  "alertsRelics": "Relics in sight",
   "@alertsRelics": {
-    "description": "Title of the relics in the status strip"
+    "description": "Title of the relics in the status strip: only those the section's units see now (relics hide in the fog of war)"
   },
   "alertsRelicsOwned": "{team} {count}",
   "@alertsRelicsOwned": {

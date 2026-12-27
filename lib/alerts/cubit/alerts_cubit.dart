@@ -14,8 +14,9 @@ part 'alerts_state.dart';
 /// The alerts of the battle (M7 Issue 9): the relic alert (RELIC-10, decision
 /// 233), which the host sends at once to the team that lost the relic and, to
 /// those who were not connected, on their next connection; and the victory
-/// countdown (RELIC-16), which every section knows, with the relics and their
-/// owners (MAP-49, decision 232), for the status strip.
+/// countdown (RELIC-16), which every section knows (MAP-49, decision 232),
+/// with the relics in sight and their owners (RELIC-30), for the status
+/// strip.
 ///
 /// A cubit of its own, on the same repository as the `BattleCubit`. An alert
 /// shows once: the host may send the same one again after a crash (M6.4), and

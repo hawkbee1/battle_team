@@ -62,14 +62,14 @@ final class CountdownReset extends AlertBanner {
   List<Object?> get props => [id];
 }
 
-/// A relic and the team that owns it, as every section knows it (MAP-49).
+/// A relic in sight and the team that owns it (RELIC-30).
 typedef RelicOwner = ({String relicId, String? owner});
 
 /// {@template alerts_state}
-/// What the status strip and the banners show: the relics and their owners,
-/// the victory countdown (MAP-49, RELIC-16) and the alerts not yet
-/// dismissed. All of it is what every section knows, or what the host told
-/// this one (decision 237).
+/// What the status strip and the banners show: the relics in sight and their
+/// owners (RELIC-30), the victory countdown (MAP-49, RELIC-16) and the alerts
+/// not yet dismissed. All of it is what every section knows, or what the
+/// host told this one (decision 237).
 /// {@endtemplate}
 class AlertsState extends Equatable {
   /// {@macro alerts_state}
@@ -80,7 +80,7 @@ class AlertsState extends Equatable {
     this.revision = 0,
   });
 
-  /// Every relic and its owner, in the host's order.
+  /// The relics in sight and their owners, in the host's order.
   final List<RelicOwner> relics;
 
   /// The running victory countdown, when a team holds.

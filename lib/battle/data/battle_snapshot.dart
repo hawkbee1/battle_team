@@ -3,12 +3,12 @@ import 'package:equatable/equatable.dart';
 
 /// {@template battle_snapshot}
 /// What the section's view holds at one moment: the units it knows, the HQs
-/// among them (decision 265), the relics, its own state (its spare weapons,
-/// its lock, its prisoners), the recalls it runs, what the battle lets it
-/// buy (the host's `Roster`), the weather and the delta layer (which every
-/// section knows, MAP-49), the victory countdown, and the seat the player
-/// signed in as. The host sends only what the section sees (decision 237):
-/// a snapshot holds nothing more.
+/// among them (decision 265), the relics in sight (RELIC-30), its own state
+/// (its spare weapons, its lock, its prisoners), the recalls it runs, what
+/// the battle lets it buy (the host's `Roster`), the weather and the delta
+/// layer (which every section knows, MAP-49), the victory countdown, and the
+/// seat the player signed in as. The host sends only what the section sees
+/// (decision 237): a snapshot holds nothing more.
 /// {@endtemplate}
 class BattleSnapshot extends Equatable {
   /// {@macro battle_snapshot}

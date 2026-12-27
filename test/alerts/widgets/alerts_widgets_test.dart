@@ -73,11 +73,14 @@ void main() {
         repository,
         child: BlocProvider.value(
           value: cubit,
-          child: Column(
-            children: [
-              StatusStrip(builder: (child) => child),
-              AlertBanners(builder: (child) => child),
-            ],
+          // The French strip runs on two lines in the test font.
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                StatusStrip(builder: (child) => child),
+                AlertBanners(builder: (child) => child),
+              ],
+            ),
           ),
         ),
       ),
@@ -92,30 +95,29 @@ void main() {
     });
 
     testWidgets(
-      'MAP-49 the strip shows the owners of the relics whatever the fog, '
-      'in English',
+      'RELIC-30 the strip shows the owners of the relics in sight, in '
+      'English',
       (tester) async {
         await pump(tester);
 
         snapshots.add(_snapshot());
         await settle(tester);
 
-        expect(find.text('Relics:'), findsOneWidget);
+        expect(find.text('Relics in sight:'), findsOneWidget);
         expect(find.text('red 2'), findsOneWidget);
         expect(find.text('blue 1'), findsOneWidget);
         expect(find.text('free 1'), findsOneWidget);
       },
     );
 
-    testWidgets('MAP-49 the strip shows the owners of the relics, in French', (
-      tester,
-    ) async {
+    testWidgets('RELIC-30 the strip shows the owners of the relics in sight, '
+        'in French', (tester) async {
       await pump(tester, locale: const Locale('fr'));
 
       snapshots.add(_snapshot());
       await settle(tester);
 
-      expect(find.text('Reliques:'), findsOneWidget);
+      expect(find.text('Reliques en vue:'), findsOneWidget);
       expect(find.text('libres 1'), findsOneWidget);
     });
 
