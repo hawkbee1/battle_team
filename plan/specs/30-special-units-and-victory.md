@@ -7,6 +7,7 @@ Status: **ready**. Decisions come from the Q&A with the game designer; changes g
 - **RELIC-02** They are placed on solid ground when a battle starts, a floating island included (decision 216).
 - **RELIC-03** They are **movable objects**, but move very slowly and are too big to be carried by a transport.
 - **RELIC-04** They are different from radios (radios are purchasable units that relay scout information).
+- **RELIC-30** **Relics hide in the fog of war** (decision 274): a section sees a relic only while it is out of its fog of war, so players explore the map to find the relics (MAP-49).
 
 ## 2. Capture (decision 97)
 - **RELIC-05** **Any unit within the capture radius** of a relic can start a **capture action**, if capturing is one of its actions (decision 132). It needs a **team pot of 50 AP**: any unit inside the radius adds **5 AP** per capture action, as often as it likes (decision 170). The contribution that **fills the pot captures the relic**, at once: there is no capture duration (decision 251).

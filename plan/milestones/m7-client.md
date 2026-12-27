@@ -532,6 +532,25 @@ Acceptance criteria:
 - Its section of `maps/README.md` gives its area, its data dates, its heights (lowest, highest) and what the ground left (where pushed relics cannot go).
 - The app bundles it and a battle runs on it.
 
+## Issue 39: Relics hide in the fog of war
+Rules: RELIC-30, MAP-49; decision 274 (designer, 2026-12-27), revising decision 232; Q-REL-22; RELIC-10, RELIC-16, UNIT-34, UNIT-36; decisions 237, 246.
+Packages: `battle_team` (plan, app), `battle_protocol`, `battle_host`, `battle_client`.
+Depends on: none.
+
+- Designer, 2026-12-27: *Relics are not visible if in the fog of war, players have to explore the map and find the relics.*
+- Q-REL-22 says what is assumed of what shows a relic, what stays known, the orders and the battle log.
+- An update says which relics went out of sight, as it does for units: the wire changes.
+
+Acceptance criteria:
+- A section is sent a relic, whole, when one of its units, its team's HQ or a scout reporting through a radio comes to see the ground it stands on, and is told it is gone when none does any more; its allies' units do not show it.
+- The whole view of a section, after a sign-in or a resync, holds only the relics it sees.
+- A relic pushed out of every unit's sight is gone; one pushed into sight appears.
+- The victory countdown and the relic alert still reach every section they did.
+- The battle log shows an event of a relic only to the sections Q-REL-22 names.
+- The app draws, lists and counts only the relics in sight (decision 237 test); the status strip says so.
+- The AI player's view lists the relics in sight and tells it to explore for the others.
+- The wire format changes: the hosts and the app are rebuilt together.
+
 ---
 
-Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. 29 runs after M7.28. 30 runs after 29, 31 after 30; the hosts and the app are rebuilt after each. 33 runs alone; 34, 35 and 36 in that order (the same ground and building files); 37 then 38 (both change `battle_map`), beside the app's. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
+Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. 29 runs after M7.28. 30 runs after 29, 31 after 30; the hosts and the app are rebuilt after each. 33 runs alone; 34, 35 and 36 in that order (the same ground and building files); 37 then 38 (both change `battle_map`), beside the app's. 39 runs alone. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
