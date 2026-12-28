@@ -9,12 +9,7 @@ import '../../helpers/helpers.dart';
 
 AppwriteRow _section(String id, String warId) => AppwriteRow(
   id: id,
-  data: SectionRow(
-    id: id,
-    warId: warId,
-    accountId: 'a-1',
-    kept: const KeptSection(money: 500, xp: 0),
-  ).toData(),
+  data: SectionRow(id: id, warId: warId, accountId: 'a-1').toData(),
 );
 
 AppwriteRow _battle(String id, String warId, List<String> sections) =>

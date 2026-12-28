@@ -14,7 +14,6 @@ AppwriteRow _section(String id, {String? name, Map<String, String>? units}) =>
         id: id,
         warId: 'w-1',
         accountId: 'a-$id',
-        kept: const KeptSection(money: 500, xp: 0),
         name: name,
         unitNames: units ?? const {},
       ).toData(),
