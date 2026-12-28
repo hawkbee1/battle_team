@@ -6,16 +6,9 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/helpers.dart';
 
-const _kept = KeptSection(money: 500, xp: 0);
-
 AppwriteRow _section(String id, String warId, String accountId) => AppwriteRow(
   id: id,
-  data: SectionRow(
-    id: id,
-    warId: warId,
-    accountId: accountId,
-    kept: _kept,
-  ).toData(),
+  data: SectionRow(id: id, warId: warId, accountId: accountId).toData(),
 );
 
 AppwriteRow _battle(
@@ -29,7 +22,6 @@ AppwriteRow _battle(
     id: id,
     warId: warId,
     mapId: mapId,
-    seed: 7,
     status: BattleStatus.running,
     teams: teams,
   ).toData(),
