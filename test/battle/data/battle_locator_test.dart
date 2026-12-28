@@ -29,7 +29,6 @@ AppwriteRow _battle(
     id: id,
     warId: warId,
     mapId: mapId,
-    seed: 7,
     status: BattleStatus.running,
     teams: teams,
   ).toData(),

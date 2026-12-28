@@ -26,7 +26,6 @@ AppwriteRow _battle(Map<String, List<String>> teams) => AppwriteRow(
     id: 'b-1',
     warId: 'w-1',
     mapId: 'valley',
-    seed: 7,
     status: BattleStatus.running,
     teams: teams,
   ).toData(),

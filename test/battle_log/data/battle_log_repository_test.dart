@@ -24,7 +24,6 @@ AppwriteRow _battle(String id, String warId, List<String> sections) =>
         id: id,
         warId: warId,
         mapId: 'valley',
-        seed: 7,
         status: BattleStatus.ended,
         teams: {'red': sections},
       ).toData(),
