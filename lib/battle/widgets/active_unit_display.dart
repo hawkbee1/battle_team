@@ -7,6 +7,7 @@ import 'package:battle_team/battle/widgets/unit_vitals.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
+import 'package:battle_team/storage/widgets/deploy_icon_button.dart';
 import 'package:battle_team/unit_stats/view/unit_name_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,8 +20,10 @@ import 'package:material_ui/material_ui.dart';
 /// rename button; the name opens its stats, M7 Issue 33) with its place on
 /// the map (or whether it is stored, carried or a prisoner), its HP, its AP,
 /// its morale, its level (UNIT-47) and the XP it has earned, or the team's
-/// HQ when it is the selection (`UnitCard`, HQ-09, decision 263). Folded, it
-/// keeps the first line and the unit's type.
+/// HQ when it is the selection (`UnitCard`, HQ-09, decision 263). Beside the
+/// unit's name, a button centres the view on it while it is on the field, and
+/// a stored unit of the section has the one that deploys it
+/// (`DeployIconButton`). Folded, it keeps the first line and the unit's type.
 ///
 /// Holds no rule: it shows what the section's view says, and only of the
 /// section's own unit (decision 237). [panel] puts a child in the view's panel
@@ -175,6 +178,10 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
                     visualDensity: VisualDensity.compact,
                     onPressed: () => widget.onCentre!(at),
                   ),
+                if (unit != null &&
+                    state.orders(unit) &&
+                    unit.private?.place == UnitPlace.stored)
+                  DeployIconButton(unit: unit, compact: true),
               ],
             ),
             if (unit != null)

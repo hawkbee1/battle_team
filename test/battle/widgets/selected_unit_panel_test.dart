@@ -5,6 +5,7 @@ import 'package:battle_team/battle/orders/order_planner.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/relic_pot.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:battle_team/battle/widgets/action_icons.dart';
 import 'package:battle_team/battle/widgets/order_preview.dart';
 import 'package:battle_team/battle/widgets/selected_unit_panel.dart';
 import 'package:battle_team/battle/widgets/teammate_card.dart';
@@ -64,6 +65,7 @@ void main() {
       String select = 'u-1',
       Locale? locale,
       Direction Function()? aim,
+      void Function(Position at)? onCentre,
       BattleNames names = const BattleNames(),
     }) async {
       host = FakeHost(view: view ?? _view());
@@ -97,7 +99,11 @@ void main() {
                 child: RepositoryProvider.value(
                   value: testUnitStats(),
                   child: SingleChildScrollView(
-                    child: SelectedUnitPanel(aim: aim, panel: (child) => child),
+                    child: SelectedUnitPanel(
+                      aim: aim,
+                      panel: (child) => child,
+                      onCentre: onCentre,
+                    ),
                   ),
                 ),
               ),
@@ -689,6 +695,129 @@ void main() {
       await settle(tester);
 
       expect(host.orders.single, isA<Move>());
+    });
+
+    group('the centre icon', () {
+      testWidgets('looks at the place of the unit on the field', (
+        tester,
+      ) async {
+        final centred = <Position>[];
+        await pump(tester, onCentre: centred.add);
+
+        await press(tester, 'Centre on ${drawnUnitName('u-1')} (Soldier)');
+
+        expect(centred, [cubit.state.units['u-1']!.position]);
+        expect(host.orders, isEmpty);
+      });
+
+      testWidgets("shows for a teammate's unit too", (tester) async {
+        const mate = UnitView(
+          unitId: 'm-1',
+          unitType: 'soldier',
+          sectionId: 's-green',
+          team: 'blue',
+          hp: 100,
+          maxHp: 100,
+          position: Position(50600, 6000, 3000),
+        );
+        final centred = <Position>[];
+        await pump(
+          tester,
+          view: _view(extra: const [mate]),
+          select: 'm-1',
+          onCentre: centred.add,
+        );
+
+        await tester.tap(find.byIcon(centreIcon));
+        await settle(tester);
+
+        expect(centred, [mate.position]);
+      });
+
+      testWidgets('is gone while the battle is seen from the eyes of the '
+          'unit', (tester) async {
+        await pump(tester, onCentre: (_) {});
+        expect(find.byIcon(centreIcon), findsOneWidget);
+
+        await tester.runAsync(
+          () => cubit.run(const BattleFirstPersonEntered()),
+        );
+        await tester.pump();
+
+        expect(find.byIcon(centreIcon), findsNothing);
+      });
+
+      testWidgets('is not offered with nothing to call', (tester) async {
+        await pump(tester);
+
+        expect(find.byIcon(centreIcon), findsNothing);
+      });
+    });
+
+    group('HQ-33 the deploy icon', () {
+      const deploy = 'Deploy Big Joe (Soldier)';
+      const names = BattleNames({
+        's-blue': SectionNames(units: {'st-1': 'Big Joe'}),
+      });
+
+      /// The blue section with its commander on the field, room for more,
+      /// and the stored soldier `st-1` with [ap].
+      SectionView stored({double ap = 30}) => SectionView(
+        weather: 'clear',
+        at: armedView.at,
+        section: armedView.section,
+        units: [
+          blueCommander,
+          blueHq,
+          ownUnit('st-1', place: UnitPlace.stored, ap: ap),
+        ],
+        relics: const [],
+        world: armedView.world,
+      );
+
+      testWidgets('a stored unit has it instead of the bar and of the centre '
+          'icon; it deploys once confirmed', (tester) async {
+        await pump(
+          tester,
+          view: stored(),
+          select: 'st-1',
+          onCentre: (_) {},
+          names: names,
+        );
+        await settle(tester);
+
+        expect(find.byType(UnitActionBar), findsNothing);
+        expect(find.byIcon(centreIcon), findsNothing);
+        expect(iconButton(tester, deploy).onPressed, isNotNull);
+
+        await press(tester, deploy);
+        await openDialog(tester);
+        expect(host.orders, isEmpty);
+        await tester.tap(find.text(tester.l10n.orderPreviewConfirm));
+        await tester.pump();
+        await settle(tester);
+
+        expect(host.orders, [const Deploy(unitId: 'st-1')]);
+      });
+
+      testWidgets('COMBAT-06 is off for a unit short of AP, and says why', (
+        tester,
+      ) async {
+        await pump(tester, view: stored(ap: 4), select: 'st-1', names: names);
+        await settle(tester);
+
+        const off = '$deploy: Not enough AP';
+        expect(iconButton(tester, off).onPressed, isNull);
+        await tester.tap(find.byTooltip(off));
+        await settle(tester);
+        expect(host.orders, isEmpty);
+      });
+
+      testWidgets('a unit on the field has none', (tester) async {
+        await pump(tester);
+
+        expect(find.byIcon(deployIcon), findsNothing);
+      });
     });
 
     testWidgets('M7.17 a refusal of the host shows on the card of its unit, '

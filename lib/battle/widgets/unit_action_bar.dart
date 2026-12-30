@@ -6,6 +6,7 @@ import 'package:battle_team/battle/bloc/battle_bloc.dart';
 import 'package:battle_team/battle/orders/action_bar.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
 import 'package:battle_team/battle/widgets/action_icons.dart';
+import 'package:battle_team/battle/widgets/bar_icon_button.dart';
 import 'package:battle_team/battle/widgets/transfer_hq_dialog.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
@@ -64,17 +65,19 @@ class UnitActionBar extends StatelessWidget {
       builder: (context, state) {
         final buttons = [
           for (final slot in state.actionBar)
-            _ActionButton(
-              slot: slot,
+            BarIconButton(
+              icon: actionIcon(slot.action),
               label: _label(l10n, slot, state.storePlan),
               pressed: switch (slot.action) {
                 UnitAction.view => state.viewMode is FirstPersonMode,
                 final action => state.aiming == action,
               },
-              onPressed: () {
-                _press(context, slot.action);
-                onChosen?.call();
-              },
+              onPressed: slot.isOn
+                  ? () {
+                      _press(context, slot.action);
+                      onChosen?.call();
+                    }
+                  : null,
             ),
         ];
         return Semantics(
@@ -120,45 +123,4 @@ class UnitActionBar extends StatelessWidget {
       null => name,
     };
   }
-}
-
-class _ActionButton extends StatelessWidget {
-  const new({
-    required this.slot,
-    required this.label,
-    required this.pressed,
-    required this.onPressed,
-  });
-
-  final ActionSlot slot;
-  final String label;
-  final bool pressed;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: label,
-    button: true,
-    enabled: slot.isOn,
-    selected: pressed,
-    excludeSemantics: true,
-    onTap: slot.isOn ? onPressed : null,
-    child: IconButton(
-      tooltip: label,
-      onPressed: slot.isOn ? onPressed : null,
-      isSelected: pressed,
-      icon: Icon(actionIcon(slot.action)),
-      selectedIcon: Icon(actionIcon(slot.action)),
-      style: IconButton.styleFrom(
-        minimumSize: const Size.square(48),
-        foregroundColor: Colors.white,
-        disabledForegroundColor: Colors.white30,
-        backgroundColor: pressed ? const Color(0xFF4A4220) : Colors.white10,
-        side: BorderSide(
-          color: pressed ? const Color(0xFFF6C344) : Colors.white24,
-          width: pressed ? 2 : 1,
-        ),
-      ),
-    ),
-  );
 }

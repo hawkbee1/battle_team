@@ -4,6 +4,7 @@ import 'package:battle_rules/battle_rules.dart'
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/orders/place_menu.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:battle_team/battle/widgets/action_icons.dart';
 import 'package:battle_team/battle/widgets/active_unit_display.dart';
 import 'package:battle_team/battle/widgets/phone_button.dart';
 import 'package:battle_team/battle/widgets/phone_order_status.dart';
@@ -11,6 +12,7 @@ import 'package:battle_team/battle/widgets/teammate_card.dart';
 import 'package:battle_team/battle/widgets/unit_meter.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
+import 'package:battle_team/storage/bloc/storage_bloc.dart';
 import 'package:battle_team/unit_stats/view/unit_stats_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -49,6 +51,7 @@ void main() {
   group("a phone's widgets", () {
     late FakeHost host;
     late BattleBloc cubit;
+    late StorageBloc storage;
 
     Future<void> pump(
       WidgetTester tester,
@@ -68,6 +71,8 @@ void main() {
         () async => realBattleBloc(host, previewer: testMovePreviewer()),
       ))!;
       addTearDown(cubit.close);
+      storage = realStorageBloc(cubit);
+      closeAfter(storage);
       if (started) {
         await tester.runAsync(() async {
           await cubit.run(const BattleSubscriptionRequested());
@@ -87,6 +92,7 @@ void main() {
                 providers: [
                   BlocProvider<BattleBloc>.value(value: cubit),
                   BlocProvider<NamesCubit>.value(value: namesCubit(names)),
+                  BlocProvider<StorageBloc>.value(value: storage),
                 ],
                 child: RepositoryProvider.value(
                   value: testUnitStats(),
@@ -279,6 +285,33 @@ void main() {
 
         await pump(tester, display(), select: 'u-1');
         expect(find.byIcon(Icons.my_location), findsNothing);
+      });
+
+      testWidgets('HQ-33 a stored unit has the button that deploys it, '
+          'once confirmed', (tester) async {
+        await pump(tester, display(onCentre: (_) {}), select: 's-1');
+        await tester.runAsync(() => pumpEventQueue(times: 500));
+        await tester.pump();
+
+        final deploy = find.byTooltip('Deploy ${drawnUnitName('s-1')} (Scout)');
+        expect(deploy, findsOneWidget);
+        await tester.tap(deploy);
+        await openDialog(tester);
+        expect(host.orders, isEmpty);
+        await tester.tap(find.text(tester.l10n.orderPreviewConfirm));
+        await tester.pump();
+        await tester.runAsync(() => pumpEventQueue(times: 500));
+
+        expect(host.orders, [const Deploy(unitId: 's-1')]);
+      });
+
+      testWidgets('HQ-33 a unit on the field or the HQ has no '
+          'deploy button', (tester) async {
+        await pump(tester, display(), select: 'u-1');
+        expect(find.byIcon(deployIcon), findsNothing);
+
+        await pump(tester, display(), select: 'hq-blue');
+        expect(find.byIcon(deployIcon), findsNothing);
       });
 
       testWidgets("HQ-09 decision 263 shows the team's HQ when it is the "

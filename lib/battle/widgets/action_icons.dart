@@ -19,3 +19,11 @@ IconData actionIcon(UnitAction action) => switch (action) {
   UnitAction.store => Icons.inventory_2,
   UnitAction.transfer => Icons.swap_horiz,
 };
+
+/// The icon of the selected unit panel's button that centres the view on the
+/// unit: the side panel's centre buttons' own.
+const IconData centreIcon = Icons.my_location;
+
+/// The icon of the button that deploys the selected stored unit (HQ-33): the
+/// box of storing, opened.
+const IconData deployIcon = Icons.unarchive;

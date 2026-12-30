@@ -41,9 +41,10 @@ const buildLaterCode = 'build_later';
 /// is the host's to give (decision 237).
 ///
 /// A unit that is not on the field (stored, carried, a prisoner) has no bar:
-/// only the storage panel acts on it. A unit its team owns, which no section
-/// does (the HQ, decision 265), is neither seen from nor stored: its bar is
-/// its actions and Hand over, for its manager (HQ-09, HQ-51).
+/// deploying a stored one is the storage's (`StorageBloc`). A unit its team
+/// owns, which no section does (the HQ, decision 265), is neither seen from
+/// nor stored: its bar is its actions and Hand over, for its manager (HQ-09,
+/// HQ-51).
 /// {@endtemplate}
 abstract final class ActionBar {
   /// The bar of [unit] at battle time [time]. [canView] is whether the battle

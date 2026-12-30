@@ -42,6 +42,7 @@ extension _Overlays on _BattleViewState {
     valueListenable: _frame,
     builder: (context, _, _) => SelectedUnitPanel(
       panel: _panel,
+      onCentre: _centreOn,
       aim: switch (_firstPerson) {
         final inside? => () => directionOf(inside.forward),
         null => null,
