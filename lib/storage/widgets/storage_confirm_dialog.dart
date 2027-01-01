@@ -6,6 +6,7 @@ import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
 import 'package:battle_team/storage/bloc/storage_bloc.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -118,10 +119,12 @@ class StorageConfirmDialog extends StatelessWidget {
           title: Text(title),
           content: Semantics(
             liveRegion: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [for (final line in lines) Text(line)],
+            child: CopyableArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [for (final line in lines) Text(line)],
+              ),
             ),
           ),
           actions: [

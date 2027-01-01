@@ -71,6 +71,56 @@ void main() {
       expect((confirmed, cancelled), (1, 1));
     });
 
+    testWidgets('a screen reader says the cost as the preview comes, and '
+        'does not say again the AP and the time, which run on', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester, pending: _pending());
+      final l10n = tester.l10n;
+
+      Matcher said(String ap, String time) => isSemantics(
+        label: l10n.moveReady('12.5'),
+        value: l10n.moveReadyNow(ap, time),
+        isLiveRegion: true,
+      );
+      final cost = find.bySemanticsLabel(l10n.moveReady('12.5'));
+      expect(tester.getSemantics(cost), said('30', '6 min'));
+
+      await pump(
+        tester,
+        pending: _pending(),
+        ap: 28.5,
+        time: const Duration(hours: 1, minutes: 2),
+      );
+      expect(tester.getSemantics(cost), said('28.5', '4 min'));
+      handle.dispose();
+    });
+
+    testWidgets('a screen reader says why a move is refused', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(
+        tester,
+        pending: const PendingMove(
+          unitId: 'u-1',
+          from: _from,
+          plan: MoveRefused(PreCheckRefusal.notEnoughAp, costAp: 40),
+        ),
+      );
+      final l10n = tester.l10n;
+      final why = l10n.moveRefused(
+        l10n.battleRefusal(PreCheckRefusal.notEnoughAp.code),
+      );
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(why)),
+        isSemantics(
+          label: why,
+          value: l10n.moveCostOver('40', '30'),
+          isLiveRegion: true,
+        ),
+      );
+      handle.dispose();
+    });
+
     testWidgets("COMBAT-06 a move beyond the unit's AP shows its cost, is "
         'refused and has nothing to confirm', (tester) async {
       await pump(

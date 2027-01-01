@@ -7,12 +7,17 @@ import 'package:battle_rules/battle_rules.dart' as rules;
 
 /// A map of 10 m cells where any cell can be reached by a straight path of
 /// the cells between, each cell of grass: a planner that needs no map files.
-/// `blocked` cells are never reached.
+/// `blocked` cells are never reached. The path is one step of 10 m whatever
+/// its length, or with `everyCell` goes east or west, then north or south,
+/// 10 m a cell.
 final class StraightPlanner implements PathPlanner {
-  new({this.blocked = const {}});
+  new({this.blocked = const {}, this.everyCell = false});
 
   /// Cells (x, y) no path leads to.
   final Set<(int, int)> blocked;
+
+  /// Whether the path has every cell it crosses.
+  final bool everyCell;
 
   @override
   double get cellSizeM => 10;
@@ -39,7 +44,11 @@ final class StraightPlanner implements PathPlanner {
     required nav.CellRef to,
   }) {
     if (blocked.contains((to.x, to.y))) return null;
-    final cells = [from, if (from != to) to];
+    final cells = [
+      from,
+      if (everyCell) ..._between(from, to),
+      if (from != to && !everyCell) to,
+    ];
     final length = (cells.length - 1) * 10.0;
     return PlannedPath(
       cells: cells,
@@ -53,6 +62,17 @@ final class StraightPlanner implements PathPlanner {
       cost: length * mover.apPerM,
     );
   }
+}
+
+/// The cells after [from] on the way to [to], along x then along y.
+List<nav.CellRef> _between(nav.CellRef from, nav.CellRef to) {
+  final cells = <nav.CellRef>[];
+  var (x, y) = (from.x, from.y);
+  while (x != to.x || y != to.y) {
+    x != to.x ? x += (to.x - x).sign : y += (to.y - y).sign;
+    cells.add(nav.CellRef(x, y));
+  }
+  return cells;
 }
 
 /// The move preview over [planner], on the plan's own unit types and terrain.

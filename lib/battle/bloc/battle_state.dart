@@ -311,7 +311,8 @@ class BattleState extends Equatable {
   /// (`openPlaceMenu`), until the menu closes.
   final List<PlaceOption> placeOptions;
 
-  /// The place the menu of `placeOptions` was opened at.
+  /// The place the menu of `placeOptions` was opened at; null while it has
+  /// nothing to offer.
   final Position? placeAt;
 
   /// The type of ground at `placeAt`, when the map says.
@@ -374,6 +375,9 @@ class BattleState extends Equatable {
 
   /// The selected unit, while the section sees it.
   UnitView? get selected => units[selectedId];
+
+  /// Whether a move or an order is prepared and waits for its confirmation.
+  bool get awaitsConfirm => pendingMove != null || pendingAction != null;
 
   /// Whether the selected unit has a move or an order to confirm, or an
   /// arrival to read about.

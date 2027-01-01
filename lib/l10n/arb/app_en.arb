@@ -578,6 +578,27 @@
       }
     }
   },
+  "moveReady": "Move to confirm: {cost} AP",
+  "@moveReady": {
+    "description": "Said by a screen reader when a move is previewed: its AP cost",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "moveReadyNow": "The unit has {ap} AP, arrives in {time}",
+  "@moveReadyNow": {
+    "description": "Read by a screen reader after the cost of the previewed move: what changes with time",
+    "placeholders": {
+      "ap": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "moveCostOver": "Move: {cost} AP, the unit has {ap}",
   "@moveCostOver": {
     "description": "A move longer than the unit's AP pay for, refused (COMBAT-06): its AP cost against the unit's AP",
@@ -1237,6 +1258,15 @@
       }
     }
   },
+  "placeMenuTowards": "Go towards it, {metres} m",
+  "@placeMenuTowards": {
+    "description": "A line of the place menu: the unit cannot go there, and goes as far as its AP pay for",
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
   "placeMenuCost": "{ap} AP",
   "@placeMenuCost": {
     "description": "The AP cost of a line of the place menu",
@@ -1373,6 +1403,23 @@
   "battleLogRefresh": "Read the log again",
   "@battleLogRefresh": {
     "description": "Tooltip of the button that reads the live battle log again"
+  },
+  "battleLogCopy": "Copy all lines",
+  "@battleLogCopy": {
+    "description": "Copies all the lines the log shows, filtered or not"
+  },
+  "battleLogCopied": "{count, plural, =1{1 line copied} other{{count} lines copied}}",
+  "@battleLogCopied": {
+    "description": "After the lines of the log were copied",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "battleLogCopyFailed": "Could not copy the lines. Filter them to copy fewer at a time.",
+  "@battleLogCopyFailed": {
+    "description": "The clipboard refused the lines of the log"
   },
   "battleLogLiveNote": "What your section has seen so far. Nothing of the units it has not seen.",
   "@battleLogLiveNote": {
@@ -1887,5 +1934,148 @@
         "type": "int"
       }
     }
+  },
+  "surroundingsTitle": "What is around {unit}",
+  "@surroundingsTitle": {
+    "description": "The list of what the section sees around the selected unit: its title and the button that opens it",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "surroundingsHere": "Your unit is at x {x}, y {y}. x grows to the east and y to the south, in metres. Choose a line to know what your unit can do there.",
+  "@surroundingsHere": {
+    "description": "The top of the list: where the selected unit stands, and how to use the list",
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "surroundingsEnemies": "{count, plural, =0{No enemy in sight} other{Enemies in sight: {count}}}",
+  "@surroundingsEnemies": {
+    "description": "Heading of the enemies",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "surroundingsRelics": "{count, plural, =0{No relic in sight} other{Relics in sight: {count}}}",
+  "@surroundingsRelics": {
+    "description": "Heading of the relics",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "surroundingsFriends": "{count, plural, =0{No friend in sight} other{Friends in sight: {count}}}",
+  "@surroundingsFriends": {
+    "description": "Heading of the units of the player's team",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "surroundingsEnemy": "Enemy {unit}, team {team}",
+  "@surroundingsEnemy": {
+    "description": "An enemy of the list",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "surroundingsRelic": "Relic {relic}",
+  "@surroundingsRelic": {
+    "description": "A relic of the list",
+    "placeholders": {
+      "relic": {
+        "type": "String"
+      }
+    }
+  },
+  "surroundingsWhere": "{direction, select, north{{metres} m north} northEast{{metres} m north-east} east{{metres} m east} southEast{{metres} m south-east} south{{metres} m south} southWest{{metres} m south-west} west{{metres} m west} northWest{{metres} m north-west} other{Right here}}, x {x}, y {y}",
+  "@surroundingsWhere": {
+    "description": "Where something is: its distance and direction from the selected unit, and its coordinates on the map",
+    "placeholders": {
+      "direction": {},
+      "metres": {
+        "type": "String"
+      },
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "surroundingsHp": "HP {hp} of {max}",
+  "@surroundingsHp": {
+    "description": "The hit points of a unit of the list",
+    "placeholders": {
+      "hp": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "surroundingsMoving": "on its way there",
+  "@surroundingsMoving": {
+    "description": "The unit is still moving to the place the list gives"
+  },
+  "surroundingsHeld": "{holder, select, own{held by your team} nobody{held by nobody} other{held by team {team}}}",
+  "@surroundingsHeld": {
+    "description": "Who holds a relic of the list",
+    "placeholders": {
+      "holder": {},
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "surroundingsPlace": "Another place",
+  "@surroundingsPlace": {
+    "description": "Heading of the fields that take the coordinates of a place"
+  },
+  "surroundingsX": "x (east)",
+  "@surroundingsX": {
+    "description": "The field of the x coordinate of a place"
+  },
+  "surroundingsY": "y (south)",
+  "@surroundingsY": {
+    "description": "The field of the y coordinate of a place"
+  },
+  "surroundingsOutside": "{field}: a number from 0 to {max}",
+  "@surroundingsOutside": {
+    "description": "What a field of coordinates takes, when it holds something else: x or y",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "surroundingsGone": "This unit can no longer act. Close the list.",
+  "@surroundingsGone": {
+    "description": "In place of the list, when the unit died, was stored or changed hands while it was open"
+  },
+  "surroundingsClose": "Close",
+  "@surroundingsClose": {
+    "description": "Closes the list of what is around the unit"
   }
 }

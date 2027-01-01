@@ -43,6 +43,7 @@ extension _Overlays on _BattleViewState {
     builder: (context, _, _) => SelectedUnitPanel(
       panel: _panel,
       onCentre: _centreOn,
+      onSurroundings: _openSurroundings,
       aim: switch (_firstPerson) {
         final inside? => () => directionOf(inside.forward),
         null => null,
@@ -147,6 +148,7 @@ extension _Overlays on _BattleViewState {
                           playerName: widget.playerName,
                           guildName: widget.guildName,
                           onCentre: _centreOn,
+                          onSurroundings: _openSurroundings,
                           panel: _panel,
                         ),
                       ),

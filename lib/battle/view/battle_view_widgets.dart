@@ -30,11 +30,13 @@ class _Header extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Panel(child: status),
+        _Panel(child: CopyableArea(child: status)),
         const SizedBox(width: 12),
         Flexible(
           child: _Panel(
-            child: Text(help, style: const TextStyle(fontSize: 12)),
+            child: CopyableArea(
+              child: Text(help, style: const TextStyle(fontSize: 12)),
+            ),
           ),
         ),
       ],

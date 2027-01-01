@@ -1,3 +1,4 @@
+import 'package:battle_client/battle_client.dart' show MovePreview;
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/orders/aim_hint.dart';
@@ -447,6 +448,68 @@ void main() {
           expect(await placeOptionsOf(cubit, const Position(0, 0, 0)), isEmpty);
         },
       );
+
+      test('a place with nothing to offer is not kept: asked for again, it '
+          'opens once there is something', () async {
+        const there = Position(12000, 10500, 0);
+        await play();
+
+        await placeOptionsOf(cubit, there);
+        expect(cubit.state.placeAt, isNull);
+
+        await cubit.run(const BattleUnitSelected('u-1'));
+        await placeOptionsOf(cubit, there);
+        expect(cubit.state.placeAt, equals(there));
+      });
+
+      group('a place too far for the AP', () {
+        const far = Position(90500, 10500, 0);
+
+        setUp(() async {
+          host = FakeHost(view: _view());
+          cubit = realBattleBloc(
+            host,
+            previewer: testMovePreviewer(
+              planner: StraightPlanner(everyCell: true),
+            ),
+          )..add(const BattleSubscriptionRequested());
+          await pumpEventQueue(times: 500);
+          await cubit.run(const BattleUnitSelected('u-1'));
+        });
+
+        test('chosen in the list of what is around, offers the way towards '
+            'it, which is previewed and then sent', () async {
+          final nearer = (await placeOptionsOf(
+            cubit,
+            far,
+          )).singleWhere((option) => option.towardsM != null);
+          await cubit.run(BattlePlaceOptionChosen(nearer));
+
+          expect(
+            cubit.state.pendingMove?.plan,
+            isA<MovePreview>().having(
+              (plan) => plan.destination,
+              'destination',
+              nearer.point.place,
+            ),
+          );
+          expect(host.orders, isEmpty);
+
+          await cubit.run(const BattleConfirmed());
+          expect(
+            host.orders.single,
+            isA<Move>().having((move) => move.to, 'to', nearer.point.place),
+          );
+        });
+
+        test('pressed, does not', () async {
+          await cubit.run(const BattlePressed(BattlePick(place: far)));
+
+          final options = cubit.state.placeOptions;
+          expect(options.first.refusal, equals('not_enough_ap'));
+          expect(options.where((option) => option.towardsM != null), isEmpty);
+        });
+      });
     });
 
     group('the cost under the pointer', () {

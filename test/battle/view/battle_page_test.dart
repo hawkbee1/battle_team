@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/clipboard.dart';
 import '../../helpers/fake_host.dart';
 import '../../helpers/fake_world.dart';
 import '../../helpers/l10n.dart';
@@ -215,6 +216,12 @@ void main() {
 
         expect(find.text(tester.l10n.battleLoadFailed), findsOneWidget);
         expect(find.textContaining('no map'), findsNothing);
+      });
+
+      testWidgets('its message can be copied', (tester) async {
+        await pumpFailing(tester);
+
+        await tester.expectCopyable(find.text(tester.l10n.battleLoadFailed));
       });
 
       testWidgets('loads again', (tester) async {

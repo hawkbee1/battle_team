@@ -5,18 +5,31 @@ part of 'battle_view.dart';
 extension _Keys on _BattleViewState {
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
-    // Enter confirms the preview of an order, when there is one.
+    // Ctrl or Cmd with a key is a shortcut, such as the copy of a selected
+    // text: never a command of the view.
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed || keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    // Enter confirms the preview of an order, when there is one: a new press,
+    // not the one still held that chose the order in a menu. On a button the
+    // keyboard reached, Cancel for one, it presses the button.
     final battle = context.read<BattleBloc>();
-    if ((event.logicalKey == LogicalKeyboardKey.enter ||
+    final focused = FocusManager.instance.primaryFocus?.context;
+    final onButton =
+        focused != null && Actions.maybeFind<ActivateIntent>(focused) != null;
+    if (event is KeyDownEvent &&
+        !onButton &&
+        (event.logicalKey == LogicalKeyboardKey.enter ||
             event.logicalKey == LogicalKeyboardKey.numpadEnter) &&
-        (battle.state.pendingMove != null ||
-            battle.state.pendingAction != null)) {
+        battle.state.awaitsConfirm) {
       battle.add(const BattleConfirmed());
       return KeyEventResult.handled;
     }
     final command = context.read<SettingsCubit>().state.keys.commandOf(
       event.logicalKey,
     );
+    if (command == BattleCommand.back) _releaseFocus();
     final done = switch (_firstPerson) {
       final inside? => _keyFirstPerson(inside, command),
       null => _keyTopDown(command),

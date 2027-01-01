@@ -388,6 +388,39 @@ void main() {
       });
     }
 
+    testWidgets('why a war cannot be joined can be copied', (tester) async {
+      stubBattles(const [_other]);
+      const reason = BattleJoinFailureReason.warOver;
+      when(() => locator.join('w-2'))
+          .thenThrow(const BattleJoinFailure(reason));
+      await pumpPage(tester);
+      await tester.pump();
+      await tester.tap(
+        find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(inDialog(tester.l10n.battleEntryJoin));
+      await tester.pumpAndSettle();
+
+      await tester.expectCopyable(
+        find.text(tester.l10n.battleEntryJoinProblem(reason.name)),
+      );
+    });
+
+    testWidgets('what joining a war means can be copied', (tester) async {
+      stubBattles(const [_other]);
+      await pumpPage(tester);
+      await tester.pump();
+      await tester.tap(
+        find.widgetWithText(FilledButton, tester.l10n.battleEntryJoin),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.expectCopyable(
+        find.text(tester.l10n.battleEntryJoinBody('w-2')),
+      );
+    });
+
     testWidgets('M7.12 a battle whose war is not known is listed by its '
         'map alone', (tester) async {
       stubBattles(const [_unnamedWar, _third, _other]);
@@ -475,6 +508,16 @@ void main() {
       await tester.pump();
 
       expect(find.text('battle on saint_lo'), findsOneWidget);
+    });
+
+    testWidgets('the message that no battle runs can be copied', (
+      tester,
+    ) async {
+      stubBattles(const []);
+      await pumpPage(tester);
+      await tester.pump();
+
+      await tester.expectCopyable(find.text(tester.l10n.battleEntryNone));
     });
 
     testWidgets('M7.12 says in words that the server did not answer', (

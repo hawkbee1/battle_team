@@ -24,6 +24,9 @@ IconData actionIcon(UnitAction action) => switch (action) {
 /// unit: the side panel's centre buttons' own.
 const IconData centreIcon = Icons.my_location;
 
+/// The icon of the button that lists what is around the selected unit.
+const IconData surroundingsIcon = Icons.explore;
+
 /// The icon of the button that deploys the selected stored unit (HQ-33): the
 /// box of storing, opened.
 const IconData deployIcon = Icons.unarchive;

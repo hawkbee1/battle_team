@@ -708,6 +708,21 @@ void main() {
           verifyNever(() => repository.send(any()));
         });
 
+        testWidgets('what the order does can be copied', (tester) async {
+          final unit = _field('u-1', 5);
+          await pump(
+            tester,
+            StoreButton(unit: unit),
+            snapshot: _snapshot([unit]),
+          );
+          await tester.tap(find.text(tester.l10n.storageStoreNow));
+          await openDialog(tester);
+
+          await tester.expectCopyable(
+            inDialog(tester.l10n.storageConfirmStoreBody),
+          );
+        });
+
         testWidgets('HQ-32 a recall says how long it takes and that nothing '
             'stops it', (tester) async {
           final unit = _field('u-1', 100);

@@ -33,6 +33,7 @@ import 'package:battle_team/names/names.dart';
 import 'package:battle_team/share/bloc/share_bloc.dart';
 import 'package:battle_team/shop/bloc/shop_bloc.dart';
 import 'package:battle_team/storage/bloc/storage_bloc.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:material_ui/material_ui.dart';
@@ -285,7 +286,9 @@ class _LoadFailed extends StatelessWidget {
           children: [
             Semantics(
               liveRegion: true,
-              child: Text(l10n.battleLoadFailed, textAlign: TextAlign.center),
+              child: CopyableArea(
+                child: Text(l10n.battleLoadFailed, textAlign: TextAlign.center),
+              ),
             ),
             FilledButton(
               onPressed: () =>

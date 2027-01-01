@@ -6,6 +6,7 @@ import 'package:battle_team/battle/cubit/battle_entry_cubit.dart';
 import 'package:battle_team/battle/widgets/battle_dialogs.dart';
 import 'package:battle_team/battle/widgets/open_battle_log.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,7 +78,7 @@ class PhoneMenu extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Text(status),
+                child: CopyableArea(child: Text(status)),
               ),
               entry(Icons.groups, l10n.battleMenuUnits, onUnits),
               if (state.battleId != null)

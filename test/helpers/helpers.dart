@@ -1,4 +1,5 @@
 export 'battle_driver.dart';
+export 'clipboard.dart';
 export 'clock.dart';
 export 'close_after.dart';
 export 'dialogs.dart';

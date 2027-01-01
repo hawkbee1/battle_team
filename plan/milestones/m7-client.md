@@ -551,6 +551,25 @@ Acceptance criteria:
 - The AI player's view lists the relics in sight and tells it to explore for the others.
 - The wire format changes: the hosts and the app are rebuilt together.
 
+## Issue 40: What is around a unit, in words
+Rules: decision 275 (designer, 2027-01-01); Q-GEN-03; decisions 3, 236, 237, 245; COMBAT-06, MAP-50; Issue 17.
+Packages: `battle_client`, `battle_team`.
+Depends on: 17.
+
+- Designer, 2027-01-01: *help the blind people, and add coordinates in the description with directions.*
+- A button of the selected unit, in the panel and in the phone's display, opens a list: each enemy, relic and friend in sight with its distance, its direction and its coordinates. A line opens the place menu of Issue 17 at that place.
+- Two fields take the coordinates of any other place, for a player who cannot point at the ground.
+- "Go towards it": the move as near to the place as the unit's AP pay for, when it cannot go the whole way.
+- A screen reader says the cost of a previewed move as the preview comes.
+- The battle log has a button that copies all its lines, those the filter keeps, without a drag or a long press.
+- Left for later: a text alert when a unit is hit out of view; a setting for the text size and the contrast; a mark of the team other than its colour; a trial with blind players.
+
+Acceptance criteria:
+- From the list alone, with the keyboard alone, a unit fires at an enemy, and goes towards a relic its AP do not reach.
+- The list holds nothing the section does not see (decision 237 test), and follows the battle while it is open.
+- Each line is one button a screen reader reads whole; the parts of the list are headings.
+- English and French; phone and desktop; text at twice its size.
+
 ---
 
-Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. 29 runs after M7.28. 30 runs after 29, 31 after 30; the hosts and the app are rebuilt after each. 33 runs alone; 34, 35 and 36 in that order (the same ground and building files); 37 then 38 (both change `battle_map`), beside the app's. 39 runs alone. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.
+Parallel: Issue 2 (packages only) runs beside Issue 1; 3 after 1; 4, 6, 8, 10, 11 and 12 after their dependencies in the order above; 5 after 4; 7 after 6; 9 after 4; 13 after 9, on the designer's devices. 15, 16 and 17 in that order; 18 after 17; 19 and 20 after 18; 21 after 19. 22, 23, 24 and 25 in that order, then one rebuild of the hosts and the app. 26 runs alone. 27 runs alone. 29 runs after M7.28. 30 runs after 29, 31 after 30; the hosts and the app are rebuilt after each. 33 runs alone; 34, 35 and 36 in that order (the same ground and building files); 37 then 38 (both change `battle_map`), beside the app's. 39 runs alone. 40 runs alone. M6 Issue 8 (the network load test, P-04) is still open and independent. Two sessions of one package rebase on `main` before opening their PR.

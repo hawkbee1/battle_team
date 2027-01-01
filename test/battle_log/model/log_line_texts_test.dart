@@ -36,6 +36,31 @@ void main() {
       },
     );
 
+    test('copies lines one a row, without their empty cells', () async {
+      final texts = await _texts('en');
+
+      expect(
+        texts.copyOf(const [
+          LogLine(at: Duration(seconds: 1)),
+          LogLine(
+            at: Duration(seconds: 2),
+            sectionId: 's-1',
+            player: 'Camille',
+            action: LogAction('move', target: '10, 20'),
+            results: [
+              LogResult('moving', detail: '0:02:00'),
+              LogResult('captured', subject: 'relic-1', detail: 'red'),
+            ],
+          ),
+        ]),
+        equals(
+          '0:00:01\n'
+          '0:00:02 · Camille (you) · Move to 10, 20 · '
+          'Moving, arrives at 0:02:00 · relic-1 captured by red',
+        ),
+      );
+    });
+
     test('UNIT-32 names a section by its player, marks the own one, and '
         'never shows an account', () async {
       final texts = await _texts('en');

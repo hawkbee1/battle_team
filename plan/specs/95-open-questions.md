@@ -6,6 +6,7 @@ This is the to-do / done list of the spec phase. Tick a question when it is deci
 - [x] **Q-GEN-01** ~~Tech and stack targets: engine, server architecture. The repository is a Flutter/Flame app with an Appwrite backend; confirm this fits a 3D, 100+ player, real-time game. (00)~~ Out of scope for the spec phase (designer, 2026-10-24). Decided in `stack/` (milestone M2, eight records, confirmed 2026-11-01).
 
 - [x] **Q-GEN-02** When the server that runs a battle stops for a while (a crash, an upgrade), does the battle's time go on (decision 3)? → decision 222
+- [ ] **Q-GEN-03** Decision 275: what exactly does the list around a unit say and do? Assumed (M7.40, 2027-01-01): it holds what the section sees and nothing else, the nearest first, enemies, then relics, then friends; direction is one of eight compass points, distance is on the ground, in metres; an enemy's HP and whether it is moving are told, as the map shows them; x and y are metres east and south of the map's north-west corner. Every player has it, not only blind ones. A place may also be typed by its coordinates, in the fog too, as any player may point at it. When a unit cannot go the whole way, the list offers the move as near as its AP pay for; the menu of a right-click or a long press does not.
 
 ## Map and terrain (10)
 - [x] **Q-MAP-01** Typical map sizes and range of team counts per map. → decision 84

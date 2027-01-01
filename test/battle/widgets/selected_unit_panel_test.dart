@@ -66,6 +66,7 @@ void main() {
       Locale? locale,
       Direction Function()? aim,
       void Function(Position at)? onCentre,
+      VoidCallback? onSurroundings,
       BattleNames names = const BattleNames(),
     }) async {
       host = FakeHost(view: view ?? _view());
@@ -103,6 +104,7 @@ void main() {
                       aim: aim,
                       panel: (child) => child,
                       onCentre: onCentre,
+                      onSurroundings: onSurroundings,
                     ),
                   ),
                 ),
@@ -751,6 +753,45 @@ void main() {
         await pump(tester);
 
         expect(find.byIcon(centreIcon), findsNothing);
+      });
+    });
+
+    group('the icon that lists what is around the unit', () {
+      testWidgets('opens the list, and is named after the unit', (
+        tester,
+      ) async {
+        var opened = 0;
+        await pump(tester, onSurroundings: () => opened++);
+
+        await press(
+          tester,
+          tester.l10n.surroundingsTitle('${drawnUnitName('u-1')} (Soldier)'),
+        );
+
+        expect(opened, equals(1));
+      });
+
+      testWidgets("is not there for a teammate's unit, which he does not "
+          'order, nor with nothing to call', (tester) async {
+        const mate = UnitView(
+          unitId: 'm-1',
+          unitType: 'soldier',
+          sectionId: 's-green',
+          team: 'blue',
+          hp: 100,
+          maxHp: 100,
+          position: Position(50600, 6000, 3000),
+        );
+        await pump(
+          tester,
+          view: _view(extra: const [mate]),
+          select: 'm-1',
+          onSurroundings: () {},
+        );
+        expect(find.byIcon(surroundingsIcon), findsNothing);
+
+        await pump(tester);
+        expect(find.byIcon(surroundingsIcon), findsNothing);
       });
     });
 

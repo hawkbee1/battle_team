@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/clipboard.dart';
 import '../../helpers/clock.dart';
 import '../../helpers/fog.dart';
 import '../../helpers/l10n.dart';
@@ -166,6 +167,22 @@ void main() {
       await settle(tester);
 
       expect(find.text('red took the relic relic-1'), findsNothing);
+    });
+
+    testWidgets('the text of a banner can be copied', (tester) async {
+      await pump(tester);
+      alerts.add(
+        const RelicAlert(
+          at: Duration(hours: 2),
+          relicId: 'relic-1',
+          team: 'red',
+        ),
+      );
+      await settle(tester);
+
+      await tester.expectCopyable(
+        find.text(tester.l10n.alertsRelicTaken('red', 'relic-1')),
+      );
     });
 
     testWidgets('RELIC-10 the banner reads in French', (tester) async {

@@ -2,6 +2,7 @@ import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/unit_stats/model/unit_type_stats.dart';
 import 'package:battle_team/unit_stats/view/unit_name_button.dart';
 import 'package:battle_team/unit_stats/view/unit_stats_sheet.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -190,6 +191,30 @@ void main() {
         expect(find.text(l10n.unitStatsSight), findsNothing);
       });
 
+      testWidgets('its values copy as the table reads', (tester) async {
+        final copied = captureClipboard(tester);
+        await pump(tester, _plain);
+        await tester.pumpAndSettle();
+        final l10n = tester.l10n;
+
+        await tester.dragSelect(
+          find.text('Alix'),
+          find.text(l10n.unitStatsOutOf('80', '100')),
+        );
+        await tester.sendShortcut(LogicalKeyboardKey.keyC);
+
+        expect(
+          copied(),
+          equals(
+            'Alix\n'
+            '${l10n.unitTypeName('soldier')}\n'
+            '${l10n.activeUnitLevel(2)}\n'
+            '${l10n.activeUnitXp('40')}\n'
+            '${l10n.unitStatsHp} · ${l10n.unitStatsOutOf('80', '100')}',
+          ),
+        );
+      });
+
       testWidgets('M7.33 speaks French', (tester) async {
         await pump(tester, ownUnit('u-1'), locale: const Locale('fr'));
 
@@ -248,6 +273,23 @@ void main() {
 
         await tester.tap(find.byType(CloseButton));
         await tester.pumpAndSettle();
+        expect(find.byType(UnitStatsSheet), findsNothing);
+      });
+
+      testWidgets('a click on the close button that moves a little closes the '
+          'dialog', (tester) async {
+        await pump(tester, const Size(1200, 800));
+        await open(tester);
+
+        final click = await tester.startGesture(
+          tester.getCenter(find.byType(CloseButton)),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await click.moveBy(const Offset(-5, 0));
+        await click.up();
+        await tester.pumpAndSettle();
+
         expect(find.byType(UnitStatsSheet), findsNothing);
       });
 

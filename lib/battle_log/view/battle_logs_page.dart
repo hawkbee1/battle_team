@@ -4,6 +4,7 @@ import 'package:battle_team/battle_log/cubit/battle_logs_cubit.dart';
 import 'package:battle_team/battle_log/data/battle_log_repository.dart';
 import 'package:battle_team/battle_log/view/battle_log_page.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,7 +100,7 @@ class _Message extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(text, textAlign: TextAlign.center),
+          CopyableArea(child: Text(text, textAlign: TextAlign.center)),
           if (retry) ...[
             const SizedBox(height: 16),
             FilledButton(

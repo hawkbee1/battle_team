@@ -1,5 +1,6 @@
 import 'package:battle_team/authentication/cubit/authentication_form_cubit.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,9 +30,11 @@ class AuthenticationSubmit extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: Semantics(
               liveRegion: true,
-              child: Text(
-                l10n.authenticationFailure(failure.name),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              child: CopyableArea(
+                child: Text(
+                  l10n.authenticationFailure(failure.name),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ),
             ),
           ),

@@ -70,24 +70,36 @@ Future<PlaceOption?> showPlaceMenu({
             children: [
               Icon(actionIcon(option.action), size: 20),
               const SizedBox(width: 12),
+              // The cost at the far end, or under the action when a phone or
+              // a large text leaves no room beside it.
               Expanded(
-                child: Text(
-                  l10n.placeMenuItem(
-                    option.action.name,
-                    option.targetType == null
-                        ? ''
-                        : l10n.unitTypeName(option.targetType!),
-                  ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 12),
+                      child: Text(switch (option.towardsM) {
+                        final metres? => l10n.placeMenuTowards(
+                          metres.round().toString(),
+                        ),
+                        null => l10n.placeMenuItem(
+                          option.action.name,
+                          option.targetType == null
+                              ? ''
+                              : l10n.unitTypeName(option.targetType!),
+                        ),
+                      }),
+                    ),
+                    Text(switch ((option.refusal, option.costAp)) {
+                      (final reason?, _) => l10n.battleRefusal(reason),
+                      (_, final cost?) => l10n.placeMenuCost(
+                        formatAp(double.parse(cost.toStringAsFixed(1))),
+                      ),
+                      _ => '',
+                    }),
+                  ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Text(switch ((option.refusal, option.costAp)) {
-                (final reason?, _) => l10n.battleRefusal(reason),
-                (_, final cost?) => l10n.placeMenuCost(
-                  formatAp(double.parse(cost.toStringAsFixed(1))),
-                ),
-                _ => '',
-              }),
             ],
           ),
         ),

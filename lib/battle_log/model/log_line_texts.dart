@@ -29,6 +29,22 @@ class LogLineTexts {
   /// The names of the battle's units (decision 260).
   final BattleNames names;
 
+  /// What the line shows, cell by cell, the empty ones left out.
+  List<String> cells(LogLine line) => [
+    for (final text in [
+      time(line),
+      section(line),
+      unit(line),
+      action(line),
+      ...results(line),
+    ])
+      if (text.isNotEmpty) text,
+  ];
+
+  /// [lines] as they paste in another app: one row of text a line.
+  String copyOf(List<LogLine> lines) =>
+      lines.map((line) => cells(line).join(' · ')).join('\n');
+
   /// When: the local date and time, or the battle time for a log with no
   /// start time.
   String time(LogLine line) => switch (line.time) {

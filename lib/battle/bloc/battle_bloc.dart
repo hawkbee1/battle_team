@@ -102,6 +102,7 @@ class BattleBloc extends Bloc<BattleBlocEvent, BattleState> {
         unitAt: event.unitAt,
         enemyAt: event.enemyAt,
         relicAt: event.relicAt,
+        towards: true,
       ),
     );
     on<BattlePlaceMenuClosed>((event, emit) => _closePlaceMenu(_put(emit)));
@@ -952,29 +953,38 @@ class BattleBloc extends Bloc<BattleBlocEvent, BattleState> {
     );
   }
 
-  /// The player pressed [place] (a right-click, a long press): what the
-  /// selected unit can do there, with the cost of each, goes in the state's
-  /// place options; [unitAt] and [relicAt] are what stands there in the
-  /// section's view ([enemyAt] the enemy unit, its HQ included, which Fire
-  /// aims at). What it cannot do stays, off, with the reason.
+  /// The player pressed [place] (a right-click, a long press) or chose it in
+  /// the list of what is around the selected unit: what the unit can do
+  /// there, with the cost of each, goes in the state's place options; [unitAt]
+  /// and [relicAt] are what stands there in the section's view ([enemyAt] the
+  /// enemy unit, its HQ included, which Fire aims at). What it cannot do
+  /// stays, off, with the reason; with [towards], a place it cannot go to also
+  /// has the move that takes it nearer. With nothing to offer there is no
+  /// menu, and the same place may be asked for again.
   void _openPlaceMenu(
     _Emit emit,
     Position place, {
     UnitView? unitAt,
     UnitView? enemyAt,
     RelicView? relicAt,
-  }) => emit(
-    state.copyWith(
-      placeOptions: _placeOptions(
-        place,
-        unitAt: unitAt,
-        enemyAt: enemyAt,
-        relicAt: relicAt,
+    bool towards = false,
+  }) {
+    final options = _placeOptions(
+      place,
+      unitAt: unitAt,
+      enemyAt: enemyAt,
+      relicAt: relicAt,
+      towards: towards,
+    );
+    if (options.isEmpty) return _closePlaceMenu(emit);
+    emit(
+      state.copyWith(
+        placeOptions: options,
+        placeAt: () => place,
+        placeTerrain: () => _movePreviewer?.terrainAt(place),
       ),
-      placeAt: () => place,
-      placeTerrain: () => _movePreviewer?.terrainAt(place),
-    ),
-  );
+    );
+  }
 
   /// The place menu closed with nothing taken.
   void _closePlaceMenu(_Emit emit) => emit(
@@ -990,6 +1000,7 @@ class BattleBloc extends Bloc<BattleBlocEvent, BattleState> {
     UnitView? unitAt,
     UnitView? enemyAt,
     RelicView? relicAt,
+    bool towards = false,
   }) {
     final unit = state.selected;
     final time = _repository.battleTime;
@@ -1008,6 +1019,7 @@ class BattleBloc extends Bloc<BattleBlocEvent, BattleState> {
         for (final slot in _actionBar(state, unit, time, const StoredNow()))
           slot.action,
       ],
+      towards: towards,
     );
   }
 

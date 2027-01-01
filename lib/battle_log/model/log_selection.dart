@@ -51,13 +51,7 @@ class LogSelection {
 
   bool _matches(LogLine line, Iterable<String> words) {
     if (words.isEmpty) return true;
-    final text = [
-      texts.time(line),
-      texts.section(line),
-      texts.unit(line),
-      texts.action(line),
-      ...texts.results(line),
-    ].join('\n').toLowerCase();
+    final text = texts.cells(line).join('\n').toLowerCase();
     return words.every(text.contains);
   }
 

@@ -162,14 +162,15 @@ final class BattleEscaped extends BattleBlocEvent {
   const new();
 }
 
-/// The player pressed [place] (a right-click, a long press): show what the
-/// selected unit can do there. [unitAt], [enemyAt] and [relicAt] are what
-/// stands there in the section's view.
+/// The player chose [place] in the list of what is around the selected unit:
+/// show what the unit can do there, and, when it cannot go there, how near its
+/// AP take it. [unitAt], [enemyAt] and [relicAt] are what stands there in the
+/// section's view.
 final class BattlePlaceMenuOpened extends BattleBlocEvent {
   /// Open the place menu at [place].
   const new(this.place, {this.unitAt, this.enemyAt, this.relicAt});
 
-  /// The place pressed.
+  /// The place chosen.
   final Position place;
 
   /// The unit there.

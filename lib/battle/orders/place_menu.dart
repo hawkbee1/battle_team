@@ -39,6 +39,7 @@ final class PlaceOption extends Equatable {
     this.costAp,
     this.refusal,
     this.targetType,
+    this.towardsM,
   });
 
   /// The action.
@@ -56,11 +57,22 @@ final class PlaceOption extends Equatable {
   /// The type of the unit aimed at, when it is one.
   final String? targetType;
 
+  /// For a move that goes toward the place pressed and stops on the way, how
+  /// far it goes, in metres; null for every other line.
+  final double? towardsM;
+
   /// Whether the pre-check sees nothing against it.
   bool get isOn => refusal == null;
 
   @override
-  List<Object?> get props => [action, point, costAp, refusal, targetType];
+  List<Object?> get props => [
+    action,
+    point,
+    costAp,
+    refusal,
+    targetType,
+    towardsM,
+  ];
 }
 
 /// The refusal code of a capture or a push where no relic is: the menu keeps
@@ -89,7 +101,9 @@ final class PlaceMenu {
   /// unit the player pressed on and [relicAt] the relic, when there is one;
   /// [enemyAt] is the enemy unit there when one is, an HQ among them (a
   /// friend standing beside it is [unitAt] and must not hide it); [seen] are
-  /// the units the section sees.
+  /// the units the section sees. With [towards], a place the unit cannot go to
+  /// (too far for its AP, or taken) has one more line: the move as near to it
+  /// as the AP pay for.
   List<PlaceOption> options({
     required UnitView unit,
     required Position place,
@@ -99,6 +113,7 @@ final class PlaceMenu {
     UnitView? enemyAt,
     RelicView? relicAt,
     Iterable<UnitAction> actions = const [],
+    bool towards = false,
   }) {
     if (unit.position == null) return const [];
     final plan = previewer?.preview(
@@ -119,8 +134,23 @@ final class PlaceMenu {
         _ => null,
       },
     );
+    final nearer = towards && plan is MoveRefused
+        ? previewer?.towards(
+            unit: unit,
+            destination: place,
+            seen: seen,
+            time: time,
+          )
+        : null;
     return [
       move,
+      if (nearer != null)
+        PlaceOption(
+          action: UnitAction.move,
+          point: AimPoint(place: nearer.destination),
+          costAp: nearer.costAp,
+          towardsM: nearer.lengthM,
+        ),
       for (final action in actions)
         ?_option(
           action: action,

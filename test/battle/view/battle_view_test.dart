@@ -44,6 +44,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vector_math/vector_math.dart' show Vector3, degrees2Radians;
 
+import '../../helpers/clipboard.dart';
 import '../../helpers/clock.dart';
 import '../../helpers/close_after.dart';
 import '../../helpers/dialogs.dart';
@@ -663,6 +664,133 @@ void main() {
       });
     });
 
+    group('the texts of its panels', () {
+      TopDownCamera above() => world.cameras.first as TopDownCamera;
+
+      Finder status(WidgetTester tester) =>
+          find.textContaining(tester.l10n.battleStatus('playing'));
+
+      Future<void> selectStatus(WidgetTester tester) =>
+          tester.dragSelect(status(tester), status(tester));
+
+      testWidgets('the status can be copied', (tester) async {
+        await pump(tester);
+
+        await tester.expectCopyable(status(tester));
+      });
+
+      testWidgets('the help can be copied', (tester) async {
+        await pump(tester);
+
+        await tester.expectCopyable(find.textContaining('Drag to pan'));
+      });
+
+      testWidgets("the map's credits can be copied", (tester) async {
+        await pump(tester);
+        await tester.tap(find.byTooltip(tester.l10n.battleCredits));
+        await tester.pumpAndSettle();
+
+        await tester.expectCopyable(
+          find.textContaining(map.spec.attribution.first),
+        );
+      });
+
+      testWidgets('the keys move the camera while one is selected', (
+        tester,
+      ) async {
+        await pump(tester);
+        await selectStatus(tester);
+        final heading = above().heading;
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+
+        expect(above().heading, isNot(equals(heading)));
+      });
+
+      testWidgets('a press on the map ends the selection', (tester) async {
+        final copied = captureClipboard(tester);
+        await pump(tester);
+        await selectStatus(tester);
+
+        await tester.tapAt(tester.getCenter(find.byType(BattleView)));
+        await tester.pumpAndSettle();
+        await tester.sendShortcut(LogicalKeyboardKey.keyC);
+
+        expect(copied(), isNull);
+      });
+
+      testWidgets('the keys move the camera after the selection ended', (
+        tester,
+      ) async {
+        await pump(tester);
+        await selectStatus(tester);
+        await tester.tapAt(tester.getCenter(find.byType(BattleView)));
+        await tester.pumpAndSettle();
+        final heading = above().heading;
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+
+        expect(above().heading, isNot(equals(heading)));
+      });
+
+      testWidgets('Escape ends the selection', (tester) async {
+        final copied = captureClipboard(tester);
+        await pump(tester);
+        await selectStatus(tester);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        await tester.sendShortcut(LogicalKeyboardKey.keyC);
+
+        expect(copied(), isNull);
+      });
+    });
+
+    for (final modifier in [
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.metaLeft,
+    ]) {
+      group('with ${modifier.keyLabel} held, as for a shortcut', () {
+        testWidgets('a key of the view does not move the camera', (
+          tester,
+        ) async {
+          await pump(tester);
+          final camera = world.cameras.first as TopDownCamera;
+          final heading = camera.heading;
+
+          await tester.sendShortcut(
+            LogicalKeyboardKey.keyE,
+            modifiers: [modifier],
+          );
+
+          expect(camera.heading, equals(heading));
+        });
+
+        testWidgets('Enter does not confirm the previewed move', (
+          tester,
+        ) async {
+          when(() => cubit.state).thenReturn(
+            _playing.copyWith(
+              selectedId: () => 'c-1',
+              pendingMove: () => const PendingMove(
+                unitId: 'c-1',
+                from: Position(0, 0, 0),
+                plan: MoveRefused(PreCheckRefusal.noPath),
+              ),
+            ),
+          );
+          await pump(tester);
+
+          await tester.sendShortcut(
+            LogicalKeyboardKey.enter,
+            modifiers: [modifier],
+          );
+
+          verifyNever(() => cubit.add(const BattleConfirmed()));
+        });
+      });
+    }
+
     group('on a phone', () {
       // A tall screen with a status bar and a gesture bar.
       Future<void> pumpPhone(
@@ -920,6 +1048,28 @@ void main() {
           find.textContaining(tester.l10n.battleStopReason('battleEnded')),
           findsOneWidget,
         );
+      });
+
+      testWidgets("the menu's status can be copied", (tester) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        await pumpPhone(tester);
+        await tester.tap(find.byTooltip(tester.l10n.settingsOpen));
+        await tester.pump();
+
+        await tester.expectCopyable(
+          find.text(tester.l10n.battleStatus('playing')),
+        );
+      });
+
+      testWidgets('the help of the menu can be copied', (tester) async {
+        when(() => cubit.state).thenReturn(_fromAbove);
+        await pumpPhone(tester);
+        await tester.tap(find.byTooltip(tester.l10n.settingsOpen));
+        await tester.pump();
+        await tester.tap(find.text(tester.l10n.battleHelpShow));
+        await tester.pumpAndSettle();
+
+        await tester.expectCopyable(find.textContaining('Drag to pan'));
       });
 
       testWidgets('the menu switches battle and logs out', (tester) async {

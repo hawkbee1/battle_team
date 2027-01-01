@@ -58,13 +58,11 @@ class MovePanel extends StatelessWidget {
           MovePreview(:final costAp, :final arrivesAt) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.moveCost(
-                  formatAp(double.parse(costAp.toStringAsFixed(1))),
-                  ap == null
-                      ? '–'
-                      : formatAp(double.parse(ap!.toStringAsFixed(1))),
-                  formatWait(time == null ? Duration.zero : arrivesAt - time!),
+              _previewed(
+                l10n,
+                cost: formatAp(double.parse(costAp.toStringAsFixed(1))),
+                arrives: formatWait(
+                  time == null ? Duration.zero : arrivesAt - time!,
                 ),
               ),
               Row(
@@ -82,18 +80,18 @@ class MovePanel extends StatelessWidget {
           MoveRefused(:final reason, :final costAp) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // COMBAT-06: a move beyond the unit's AP is refused; its cost
-              // shows against the AP the unit has.
-              if (costAp != null)
-                Text(
-                  l10n.moveCostOver(
-                    formatAp(double.parse(costAp.toStringAsFixed(1))),
-                    ap == null
-                        ? '–'
-                        : formatAp(double.parse(ap!.toStringAsFixed(1))),
-                  ),
-                ),
-              Text(l10n.moveRefused(l10n.battleRefusal(reason.code))),
+              _refused(
+                l10n,
+                why: l10n.moveRefused(l10n.battleRefusal(reason.code)),
+                // COMBAT-06: a move beyond the unit's AP is refused; its cost
+                // shows against the AP the unit has.
+                over: costAp == null
+                    ? null
+                    : l10n.moveCostOver(
+                        formatAp(double.parse(costAp.toStringAsFixed(1))),
+                        _ap,
+                      ),
+              ),
               TextButton(onPressed: onCancel, child: Text(l10n.moveCancel)),
             ],
           ),
@@ -108,4 +106,42 @@ class MovePanel extends StatelessWidget {
       ],
     );
   }
+
+  String get _ap => switch (ap) {
+    final ap? => formatAp(double.parse(ap.toStringAsFixed(1))),
+    null => '–',
+  };
+
+  // A screen reader says the label of a live region as it comes, and again
+  // each time it changes. What runs on, the AP that recover and the time
+  // before the arrival, is its value: read on demand, never said again.
+
+  Widget _previewed(
+    AppLocalizations l10n, {
+    required String cost,
+    required String arrives,
+  }) => Semantics(
+    container: true,
+    liveRegion: true,
+    label: l10n.moveReady(cost),
+    value: l10n.moveReadyNow(_ap, arrives),
+    excludeSemantics: true,
+    child: Text(l10n.moveCost(cost, _ap, arrives)),
+  );
+
+  Widget _refused(
+    AppLocalizations l10n, {
+    required String why,
+    required String? over,
+  }) => Semantics(
+    container: true,
+    liveRegion: true,
+    label: why,
+    value: over,
+    excludeSemantics: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [if (over != null) Text(over), Text(why)],
+    ),
+  );
 }

@@ -10,6 +10,7 @@ import 'package:battle_team/battle/view/battle_page.dart';
 import 'package:battle_team/battle_log/view/battle_logs_page.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/loading/loading.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -188,7 +189,9 @@ class _Waiting extends StatelessWidget {
                         problem: problem,
                         mapAvailable: mapAvailable,
                       ),
-                    _ => Text(message, textAlign: TextAlign.center),
+                    _ => CopyableArea(
+                      child: Text(message, textAlign: TextAlign.center),
+                    ),
                   },
                   const SizedBox(height: 16),
                   Center(
@@ -262,9 +265,11 @@ class _Battles extends StatelessWidget {
           const SizedBox(height: 8),
           Semantics(
             liveRegion: true,
-            child: Text(
-              l10n.battleEntryJoinProblem(reason.name),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            child: CopyableArea(
+              child: Text(
+                l10n.battleEntryJoinProblem(reason.name),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
           ),
         ],
@@ -339,7 +344,7 @@ class _JoinDialog extends StatelessWidget {
     final l10n = context.l10n;
     return AlertDialog(
       title: Text(l10n.battleEntryJoinTitle),
-      content: Text(l10n.battleEntryJoinBody(war)),
+      content: CopyableArea(child: Text(l10n.battleEntryJoinBody(war))),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),

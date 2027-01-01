@@ -110,11 +110,13 @@ void main() {
       String? guild = 'The Owls',
       String? player = 'Toto',
       void Function(Position at)? onCentre,
+      VoidCallback? onSurroundings,
     }) => ActiveUnitDisplay(
       battleName: 'saint_lo_1km',
       playerName: player,
       guildName: guild,
       onCentre: onCentre,
+      onSurroundings: onSurroundings,
       panel: (child) => child,
     );
 
@@ -285,6 +287,23 @@ void main() {
 
         await pump(tester, display(), select: 'u-1');
         expect(find.byIcon(Icons.my_location), findsNothing);
+      });
+
+      testWidgets('has the button that lists what is around a unit on the '
+          'field, and not around a stored one', (tester) async {
+        var opened = 0;
+        final shown = display(onSurroundings: () => opened++);
+        await pump(tester, shown, select: 'u-1');
+
+        await tester.tap(
+          find.byTooltip(
+            tester.l10n.surroundingsTitle('${drawnUnitName('u-1')} (Soldier)'),
+          ),
+        );
+        expect(opened, equals(1));
+
+        await pump(tester, shown, select: 's-1');
+        expect(find.byIcon(surroundingsIcon), findsNothing);
       });
 
       testWidgets('HQ-33 a stored unit has the button that deploys it, '

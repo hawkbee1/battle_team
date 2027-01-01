@@ -42,6 +42,8 @@ import 'package:battle_team/settings/cubit/settings_cubit.dart';
 import 'package:battle_team/settings/data/key_bindings.dart';
 import 'package:battle_team/settings/data/player_settings.dart';
 import 'package:battle_team/settings/view/settings_page.dart';
+import 'package:battle_team/surroundings/view/surroundings_dialog.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -70,8 +72,9 @@ typedef BattleSceneBuilder = Widget Function(
 /// of your units, choose an action in its bar, then the place or the target:
 /// a tap on the ground alone gives no order (M7 Issue 17), a preview is
 /// confirmed. A right-click or a long press opens the actions the unit can do
-/// at that place. From a unit, drag to look, choose Move to tap the ground to
-/// move there, and fire where the reticle points.
+/// at that place, and so does a line of the list of what is around the unit,
+/// for a player who does not see the map. From a unit, drag to look, choose
+/// Move to tap the ground to move there, and fire where the reticle points.
 ///
 /// It draws the shots the cubit announces (Observer): the world shows each
 /// for a moment, and nothing of them is kept in the state.
@@ -142,7 +145,9 @@ class _BattleViewState extends State<BattleView> {
   late final TopDownCamera _topDown;
   FirstPersonCamera? _firstPerson;
   final _frame = ValueNotifier<int>(0);
-  final _focus = FocusNode();
+  // A scope: the keys reach the view while a selected text in it has the
+  // focus, and after the text loses it.
+  final _focus = FocusScopeNode();
   final _hidden = <_Overlay>{};
   // What the phone's buttons have open: one at a time.
   _PhoneSheet? _sheet;
@@ -285,6 +290,10 @@ class _BattleViewState extends State<BattleView> {
     if (mounted) _focus.requestFocus();
   }
 
+  /// Gives the keys back to the view. A press on the map, or the back key, so
+  /// ends the selection of a text and closes its menu.
+  void _releaseFocus() => _focus.focusedChild?.unfocus();
+
   /// Looks at the place [at] from above: the overview moves there and keeps
   /// its zoom.
   void _centreOn(Position at) {
@@ -359,6 +368,13 @@ class _BattleViewState extends State<BattleView> {
   void _openMenu(Offset at, Offset global) {
     _menuAt = global;
     context.read<BattleBloc>().add(BattlePressed(_pickAt(at)));
+  }
+
+  /// Lists what is around the selected unit; the place menu of what the player
+  /// chooses there opens in the middle of the screen.
+  void _openSurroundings() {
+    _menuAt = MediaQuery.sizeOf(context).center(Offset.zero);
+    unawaited(showSurroundings(context, surface: widget.world.surface));
   }
 
   /// Shows the place menu of [state] at the place last pressed. Taking a line
@@ -438,6 +454,13 @@ class _BattleViewState extends State<BattleView> {
             _syncCamera(state);
           },
         ),
+        // A preview comes: Enter confirms it, rather than pressing again the
+        // button the keyboard came from.
+        BlocListener<BattleBloc, BattleState>(
+          listenWhen: (before, after) =>
+              !before.awaitsConfirm && after.awaitsConfirm,
+          listener: (context, state) => _releaseFocus(),
+        ),
         // A press put a place menu in the state: it opens, when the selected
         // unit can do something there.
         BlocListener<BattleBloc, BattleState>(
@@ -480,8 +503,8 @@ class _BattleViewState extends State<BattleView> {
               ),
         ),
       ],
-      child: Focus(
-        focusNode: _focus,
+      child: FocusScope(
+        node: _focus,
         autofocus: true,
         onKeyEvent: _key,
         child: Stack(
@@ -491,6 +514,7 @@ class _BattleViewState extends State<BattleView> {
                 builder: (context, constraints) {
                   _size = constraints.biggest;
                   return Listener(
+                    onPointerDown: (_) => _releaseFocus(),
                     onPointerSignal: (signal) {
                       if (signal is PointerScrollEvent &&
                           _firstPerson == null) {

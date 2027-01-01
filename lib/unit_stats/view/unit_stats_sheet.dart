@@ -1,5 +1,6 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:battle_team/unit_stats/model/unit_type_stats.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -80,57 +81,74 @@ class UnitStatsSheet extends StatelessWidget {
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 8, 8, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        // The close button over the texts, not among them: a click on it is
+        // never the start of a selection.
+        child: Stack(
           children: [
-            Row(
-              children: [
-                Expanded(child: Text(name, style: theme.textTheme.titleLarge)),
-                const CloseButton(),
-              ],
-            ),
-            Text(l10n.unitTypeName(unit.unitType)),
-            if (unit.level case final level?) Text(l10n.activeUnitLevel(level)),
-            if (private != null)
-              Text(l10n.activeUnitXp(_number(private.xpEarned))),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Table(
-                columnWidths: const {0: FlexColumnWidth(3)},
-                defaultColumnWidth: const FlexColumnWidth(2),
+            CopyableArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (twoColumns)
-                    TableRow(
+                  // Level with the close button, and clear of it.
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      0,
+                      10,
+                      48,
+                      10,
+                    ),
+                    child: Text(name, style: theme.textTheme.titleLarge),
+                  ),
+                  Text(l10n.unitTypeName(unit.unitType)),
+                  if (unit.level case final level?)
+                    Text(l10n.activeUnitLevel(level)),
+                  if (private != null)
+                    Text(l10n.activeUnitXp(_number(private.xpEarned))),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Table(
+                      columnWidths: const {0: FlexColumnWidth(3)},
+                      defaultColumnWidth: const FlexColumnWidth(2),
                       children: [
-                        const SizedBox.shrink(),
-                        _Head(l10n.unitStatsThisUnit),
-                        _Head(l10n.unitStatsItsType),
+                        if (twoColumns)
+                          TableRow(
+                            children: [
+                              const SizedBox.shrink(),
+                              _Head(l10n.unitStatsThisUnit),
+                              _Head(l10n.unitStatsItsType),
+                            ],
+                          ),
+                        for (final row in rows)
+                          TableRow(
+                            children: [
+                              _Cell(row.label),
+                              if (twoColumns) ...[
+                                _Cell(row.unit ?? ''),
+                                _Cell(row.type ?? ''),
+                              ] else
+                                _Cell(row.unit ?? row.type ?? ''),
+                            ],
+                          ),
                       ],
                     ),
-                  for (final row in rows)
-                    TableRow(
-                      children: [
-                        _Cell(row.label),
-                        if (twoColumns) ...[
-                          _Cell(row.unit ?? ''),
-                          _Cell(row.type ?? ''),
-                        ] else
-                          _Cell(row.unit ?? row.type ?? ''),
-                      ],
+                  ),
+                  if (type == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(l10n.unitStatsUnknownType),
                     ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.unitStatsWeapons,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  ..._weapons(l10n, private),
                 ],
               ),
             ),
-            if (type == null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(l10n.unitStatsUnknownType),
-              ),
-            const SizedBox(height: 12),
-            Text(l10n.unitStatsWeapons, style: theme.textTheme.titleSmall),
-            ..._weapons(l10n, private),
+            const PositionedDirectional(top: 0, end: 0, child: CloseButton()),
           ],
         ),
       ),

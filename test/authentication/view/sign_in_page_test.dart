@@ -269,6 +269,24 @@ void main() {
       });
     }
 
+    testWidgets('why a sign-in failed can be copied', (tester) async {
+      const reason = AuthenticationFailureReason.unreachable;
+      when(
+        () => repository.signIn(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenThrow(const AuthenticationFailure(reason));
+      await pumpPage(tester);
+      await fill(tester, 'a@x.local', 'secret-123');
+      await tester.tap(submit(tester.l10n.authenticationSignInTitle));
+      await tester.pumpAndSettle();
+
+      await tester.expectCopyable(
+        find.text(tester.l10n.authenticationFailure(reason.name)),
+      );
+    });
+
     testWidgets('M7.12 opens the sign-up page, and comes back from it', (
       tester,
     ) async {

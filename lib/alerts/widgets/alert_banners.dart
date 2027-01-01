@@ -1,6 +1,7 @@
 import 'package:battle_team/alerts/bloc/alerts_bloc.dart';
 import 'package:battle_team/battle/widgets/wait_format.dart';
 import 'package:battle_team/l10n/l10n.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,16 +39,18 @@ class AlertBanners extends StatelessWidget {
                     Flexible(
                       child: Semantics(
                         liveRegion: true,
-                        child: Text(switch (banner) {
-                          RelicTaken(:final team, :final relicId) =>
-                            l10n.alertsRelicTaken(team, relicId),
-                          CountdownStarted(:final team, :final remaining) =>
-                            l10n.alertsCountdownStarted(
-                              team,
-                              formatWait(remaining),
-                            ),
-                          CountdownReset() => l10n.alertsCountdownReset,
-                        }),
+                        child: CopyableArea(
+                          child: Text(switch (banner) {
+                            RelicTaken(:final team, :final relicId) =>
+                              l10n.alertsRelicTaken(team, relicId),
+                            CountdownStarted(:final team, :final remaining) =>
+                              l10n.alertsCountdownStarted(
+                                team,
+                                formatWait(remaining),
+                              ),
+                            CountdownReset() => l10n.alertsCountdownReset,
+                          }),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),

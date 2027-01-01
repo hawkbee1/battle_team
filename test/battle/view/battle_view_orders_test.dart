@@ -7,6 +7,7 @@ import 'package:battle_team/battle/data/map_assets.dart';
 import 'package:battle_team/battle/data/unit_bodies.dart';
 import 'package:battle_team/battle/effects/bloc/battle_effects_bloc.dart';
 import 'package:battle_team/battle/orders/unit_action.dart';
+import 'package:battle_team/battle/widgets/action_icons.dart';
 import 'package:battle_team/battle/widgets/relic_pots.dart';
 import 'package:battle_team/battle/world/battle_camera.dart';
 import 'package:battle_team/battle/world/top_down_camera.dart';
@@ -67,10 +68,17 @@ void main() {
     late BattleCamera camera;
     late SettingsCubit settings;
 
-    Future<void> play(WidgetTester tester, [SectionView? view]) async {
+    Future<void> play(
+      WidgetTester tester, [
+      SectionView? view,
+      StraightPlanner? planner,
+    ]) async {
       host = FakeHost(view: view ?? _view());
       cubit = (await tester.runAsync(
-        () async => realBattleBloc(host, previewer: testMovePreviewer()),
+        () async => realBattleBloc(
+          host,
+          previewer: testMovePreviewer(planner: planner),
+        ),
       ))!;
       final storage = realStorageBloc(cubit);
       closeAfter(storage);
@@ -258,6 +266,128 @@ void main() {
       await tester.tap(find.text(tester.l10n.moveConfirm));
       await settle(tester);
       expect(host.orders.single, isA<Move>());
+    });
+
+    group('from the list of what is around the unit', () {
+      /// The view with a relic 300 m east of the rifleman, further than its AP
+      /// take it.
+      Future<void> playAround(WidgetTester tester) async {
+        await play(
+          tester,
+          _view(relics: [relicAt(805, 60)]),
+          StraightPlanner(everyCell: true),
+        );
+        await tester.runAsync(() => cubit.run(const BattleUnitSelected('u-1')));
+        await settle(tester);
+      }
+
+      Future<void> tap(WidgetTester tester, Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await settle(tester);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> tabTo(WidgetTester tester, Finder target) async {
+        for (var tab = 0; tab < 60; tab++) {
+          if (Focus.of(tester.element(target)).hasPrimaryFocus) return;
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        fail('the keyboard never reached $target');
+      }
+
+      /// Tabs to [target] and presses Enter.
+      Future<void> reach(WidgetTester tester, Finder target) async {
+        await tabTo(tester, target);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('an enemy chosen there is fired at, once confirmed', (
+        tester,
+      ) async {
+        await playAround(tester);
+
+        await tap(tester, find.byIcon(surroundingsIcon));
+        await tap(tester, find.text('20 m west, x 485, y 60, HP 100 of 100'));
+        await tap(tester, find.text('Fire at Soldier'));
+        expect(host.orders, isEmpty);
+        await tap(
+          tester,
+          find.widgetWithText(FilledButton, tester.l10n.orderPreviewConfirm),
+        );
+
+        expect(
+          host.orders.single,
+          equals(const Fire(unitId: 'u-1', targetId: 'r-near')),
+        );
+      });
+
+      testWidgets('a relic too far is gone towards, as far as the AP pay '
+          'for, without the mouse', (tester) async {
+        await playAround(tester);
+
+        await reach(tester, find.byIcon(surroundingsIcon));
+        await reach(tester, find.text('Relic 1'));
+        await reach(tester, find.text(tester.l10n.placeMenuTowards('30')));
+        expect(host.orders, isEmpty);
+
+        // The preview has the keys: no button to look for.
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+
+        expect(
+          host.orders.single,
+          isA<Move>().having((move) => (move.to.x, move.to.y), 'to', (535, 65)),
+        );
+      });
+
+      testWidgets('Enter on the Cancel of a preview cancels it, and sends '
+          'nothing', (tester) async {
+        await playAround(tester);
+        await reach(tester, find.byIcon(surroundingsIcon));
+        await reach(tester, find.text('Relic 1'));
+        await reach(tester, find.text(tester.l10n.placeMenuTowards('30')));
+        expect(cubit.state.awaitsConfirm, isTrue);
+
+        await reach(tester, find.text(tester.l10n.moveCancel));
+
+        expect(cubit.state.awaitsConfirm, isFalse);
+        expect(host.orders, isEmpty);
+      });
+
+      testWidgets('the Enter that chose a line, still held, does not confirm '
+          'its preview', (tester) async {
+        await playAround(tester);
+        await reach(tester, find.byIcon(surroundingsIcon));
+        await reach(tester, find.text('Relic 1'));
+        await tabTo(tester, find.text(tester.l10n.placeMenuTowards('30')));
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+        await tester.pumpAndSettle();
+        expect(cubit.state.awaitsConfirm, isTrue);
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+
+        expect(host.orders, isEmpty);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      });
+
+      testWidgets('a phone has it too', (tester) async {
+        tester.view
+          ..physicalSize = const Size(400, 800)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await playAround(tester);
+
+        await tap(tester, find.byIcon(surroundingsIcon));
+        await tap(tester, find.text('Relic 1'));
+
+        expect(find.text(tester.l10n.placeMenuTowards('30')), findsOneWidget);
+      });
     });
 
     testWidgets('M7.17 a long press opens the same menu', (tester) async {

@@ -78,6 +78,99 @@ void main() {
       expect(options.single.refusal, isNull);
     });
 
+    group('with the way towards the place', () {
+      late PlaceMenu onEveryCell;
+
+      setUp(
+        () => onEveryCell = PlaceMenu(
+          planner: OrderPlanner(preCheck),
+          previewer: testMovePreviewer(
+            planner: StraightPlanner(everyCell: true),
+          ),
+        ),
+      );
+
+      List<PlaceOption> options(
+        UnitView unit,
+        Position place, {
+        bool towards = true,
+        Iterable<UnitView> seen = const [],
+      }) => onEveryCell.options(
+        unit: unit,
+        place: place,
+        time: unitsNow,
+        seen: seen,
+        towards: towards,
+      );
+
+      test('COMBAT-06 a place too far for the AP has the move as near to it '
+          'as they pay for, and how far that is', () {
+        final [whole, nearer] = options(
+          ownUnit('u-1', x: 105, y: 105, ap: 35),
+          Position.metres(205, 105, 0),
+        );
+
+        expect(whole.refusal, equals('not_enough_ap'));
+        expect(
+          nearer,
+          equals(
+            PlaceOption(
+              action: UnitAction.move,
+              point: AimPoint(place: Position.metres(135, 105, 0)),
+              costAp: 30,
+              towardsM: 30,
+            ),
+          ),
+        );
+      });
+
+      test('MAP-50 a taken place has the move to the place before it', () {
+        final [whole, nearer] = options(
+          ownUnit('u-1', x: 105, y: 105),
+          Position.metres(125, 105, 0),
+          seen: [
+            for (var i = 0; i < 3; i++)
+              redUnit('t-$i', type: 'tank', x: 125, y: 105),
+          ],
+        );
+
+        expect(whole.refusal, equals('occupied'));
+        expect(nearer.point.place, equals(Position.metres(115, 105, 0)));
+      });
+
+      test('a place the unit can go to needs no other move', () {
+        final only = options(
+          ownUnit('u-1', x: 105, y: 105),
+          Position.metres(125, 105, 0),
+        ).single;
+
+        expect(only.isOn, isTrue);
+        expect(only.towardsM, isNull);
+      });
+
+      test('a place no way leads to has none, nor one with no AP', () {
+        expect(
+          options(ownUnit('u-1'), const Position(-1, 0, 0)).single.refusal,
+          equals('off_map'),
+        );
+        expect(
+          options(ownUnit('u-1', ap: 0), Position.metres(205, 105, 0)),
+          hasLength(1),
+        );
+      });
+
+      test('the menu of a press does not ask for it', () {
+        expect(
+          options(
+            ownUnit('u-1', x: 105, y: 105),
+            Position.metres(905, 105, 0),
+            towards: false,
+          ),
+          hasLength(1),
+        );
+      });
+    });
+
     test('decision 244 the mortar pounds a place: one line, with its cost', () {
       final gun = ownUnit('g-1', type: 'mortar', weapon: 'mortar', rounds: 1);
       final place = Position.metres(300, 100, 0);

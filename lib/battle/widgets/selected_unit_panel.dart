@@ -24,8 +24,9 @@ import 'package:material_ui/material_ui.dart';
 /// preview. Before the bar, an icon centres the view on the unit while it is
 /// on the field and seen from above (`onCentre`), and a stored unit of the
 /// section has the icon that deploys it (`DeployIconButton`) instead of a
-/// bar. With nothing selected it holds only the host's answer to the last
-/// order.
+/// bar. A unit that can act also has the icon that lists what is around it
+/// (`onSurroundings`). With nothing selected it holds only the host's answer
+/// to the last order.
 ///
 /// [panel] puts a child in the view's panel look; [aim] is the direction the
 /// eyes look along, from first person. Holds no rule: the cubits and
@@ -34,7 +35,13 @@ import 'package:material_ui/material_ui.dart';
 /// {@endtemplate}
 class SelectedUnitPanel extends StatelessWidget {
   /// {@macro selected_unit_panel}
-  const new({required this.aim, required this.panel, this.onCentre, super.key});
+  const new({
+    required this.aim,
+    required this.panel,
+    this.onCentre,
+    this.onSurroundings,
+    super.key,
+  });
 
   /// The direction the eyes look along, from first person; null from above.
   final Direction Function()? aim;
@@ -44,6 +51,9 @@ class SelectedUnitPanel extends StatelessWidget {
 
   /// Looks at a place from above; no centre icon when this is null.
   final void Function(Position at)? onCentre;
+
+  /// Lists what is around the unit; no icon for it when this is null.
+  final VoidCallback? onSurroundings;
 
   @override
   Widget build(BuildContext context) {
@@ -66,14 +76,23 @@ class SelectedUnitPanel extends StatelessWidget {
         : UnitCard(unit: unit);
     final orders = state.orders(unit);
     final centreAt = _centreAt(state, unit);
+    final label = unitLabel(
+      l10n,
+      context.watch<NamesCubit>().state.names,
+      unit,
+    );
     final icons = [
       if (centreAt != null)
         BarIconButton(
           icon: centreIcon,
-          label: l10n.unitsCentreOn(
-            unitLabel(l10n, context.watch<NamesCubit>().state.names, unit),
-          ),
+          label: l10n.unitsCentreOn(label),
           onPressed: () => onCentre!(centreAt),
+        ),
+      if (onSurroundings case final open? when state.canAct(unit))
+        BarIconButton(
+          icon: surroundingsIcon,
+          label: l10n.surroundingsTitle(label),
+          onPressed: open,
         ),
       if (orders && unit.private?.place == UnitPlace.stored)
         DeployIconButton(unit: unit),

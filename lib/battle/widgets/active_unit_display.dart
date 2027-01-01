@@ -1,5 +1,6 @@
 import 'package:battle_protocol/battle_protocol.dart';
 import 'package:battle_team/battle/bloc/battle_bloc.dart';
+import 'package:battle_team/battle/widgets/action_icons.dart';
 import 'package:battle_team/battle/widgets/teammate_card.dart';
 import 'package:battle_team/battle/widgets/unit_card.dart';
 import 'package:battle_team/battle/widgets/unit_meter.dart';
@@ -23,7 +24,8 @@ import 'package:material_ui/material_ui.dart';
 /// HQ when it is the selection (`UnitCard`, HQ-09, decision 263). Beside the
 /// unit's name, a button centres the view on it while it is on the field, and
 /// a stored unit of the section has the one that deploys it
-/// (`DeployIconButton`). Folded, it keeps the first line and the unit's type.
+/// (`DeployIconButton`); one that can act has the button that lists what is
+/// around it. Folded, it keeps the first line and the unit's type.
 ///
 /// Holds no rule: it shows what the section's view says, and only of the
 /// section's own unit (decision 237). [panel] puts a child in the view's panel
@@ -37,6 +39,7 @@ class ActiveUnitDisplay extends StatefulWidget {
     this.playerName,
     this.guildName,
     this.onCentre,
+    this.onSurroundings,
     super.key,
   });
 
@@ -56,6 +59,10 @@ class ActiveUnitDisplay extends StatefulWidget {
   /// the selected unit's position, only for a unit on the field, and none
   /// when this is null.
   final void Function(Position at)? onCentre;
+
+  /// Lists what is around the selected unit; no button for it when this is
+  /// null.
+  final VoidCallback? onSurroundings;
 
   @override
   State<ActiveUnitDisplay> createState() => _ActiveUnitDisplayState();
@@ -177,6 +184,15 @@ class _ActiveUnitDisplayState extends State<ActiveUnitDisplay> {
                     color: Colors.white70,
                     visualDensity: VisualDensity.compact,
                     onPressed: () => widget.onCentre!(at),
+                  ),
+                if (widget.onSurroundings case final open?
+                    when state.canAct(unit))
+                  IconButton(
+                    tooltip: l10n.surroundingsTitle(label),
+                    icon: const Icon(surroundingsIcon, size: 20),
+                    color: Colors.white70,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: open,
                   ),
                 if (unit != null &&
                     state.orders(unit) &&

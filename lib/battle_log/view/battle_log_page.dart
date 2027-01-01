@@ -6,9 +6,11 @@ import 'package:battle_team/battle_log/data/battle_log_repository.dart';
 import 'package:battle_team/battle_log/model/log_column.dart';
 import 'package:battle_team/battle_log/model/log_line_texts.dart';
 import 'package:battle_team/battle_log/model/log_selection.dart';
+import 'package:battle_team/battle_log/widgets/copy_lines_button.dart';
 import 'package:battle_team/battle_log/widgets/log_line_view.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
+import 'package:battle_team/text_selection/text_selection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,7 +23,9 @@ import 'package:material_ui/material_ui.dart';
 /// it: a unit is named by the name its player gave it (decision 260).
 ///
 /// The player filters the lines by words typed in a field and orders them by
-/// any column, ascending or descending (M7.19).
+/// any column, ascending or descending (M7.19). He selects the lines he wants
+/// and copies them, to paste them in another app (`CopyableArea`), or copies
+/// all those the filter keeps with one button (`CopyLinesButton`).
 ///
 /// With a [sectionId] the battle still runs: the log holds what that section
 /// learned so far, and may be read again for the lines since (decision 249);
@@ -125,7 +129,7 @@ class BattleLogView extends StatelessWidget {
             ),
             BattleLogLoaded(log: (sectionId: _, :final lines))
                 when lines.isEmpty =>
-              Center(child: Text(l10n.battleLogEmpty)),
+              Center(child: CopyableArea(child: Text(l10n.battleLogEmpty))),
             final BattleLogLoaded loaded => _Lines(loaded, live: live),
           },
         ),
@@ -171,22 +175,26 @@ class _Lines extends StatelessWidget {
             if (live)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text(
-                  l10n.battleLogLiveNote,
-                  style: Theme.of(context).textTheme.bodySmall,
+                child: CopyableArea(
+                  child: Text(
+                    l10n.battleLogLiveNote,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
               ),
             _FilterBar(
               query: loaded.query,
               onQuery: cubit.filter,
-              sort: wide
-                  ? null
-                  : _SortMenu(
-                      names: names,
-                      sorted: loaded.column,
-                      ascending: loaded.ascending,
-                      onSort: cubit.sortBy,
-                    ),
+              buttons: [
+                if (!wide)
+                  _SortMenu(
+                    names: names,
+                    sorted: loaded.column,
+                    ascending: loaded.ascending,
+                    onSort: cubit.sortBy,
+                  ),
+                CopyLinesButton(lines: shown, texts: texts),
+              ],
             ),
             if (wide)
               LogHeaderRow(
@@ -198,13 +206,18 @@ class _Lines extends StatelessWidget {
             const Divider(height: 1),
             Expanded(
               child: shown.isEmpty
-                  ? Center(child: Text(l10n.battleLogNoMatch))
-                  : ListView.separated(
-                      itemCount: shown.length,
-                      separatorBuilder: (context, index) =>
-                          const Divider(height: 1),
-                      itemBuilder: (context, index) =>
-                          LogLineView(line: shown[index], texts: texts),
+                  ? Center(
+                      child: CopyableArea(child: Text(l10n.battleLogNoMatch)),
+                    )
+                  : CopyableArea.lazy(
+                      child: ListView.separated(
+                        itemCount: shown.length,
+                        separatorBuilder: (context, index) =>
+                            const Divider(height: 1),
+                        itemBuilder: (context, index) => CopyableBlock(
+                          child: LogLineView(line: shown[index], texts: texts),
+                        ),
+                      ),
                     ),
             ),
           ],
@@ -214,14 +227,18 @@ class _Lines extends StatelessWidget {
   }
 }
 
-/// The field the player types the words to find in, and on a phone the menu
-/// that orders the lines.
+/// The field the player types the words to find in, and the buttons beside
+/// it: what copies the lines, and on a phone the menu that orders them.
 class _FilterBar extends StatefulWidget {
-  const new({required this.query, required this.onQuery, required this.sort});
+  const new({
+    required this.query,
+    required this.onQuery,
+    required this.buttons,
+  });
 
   final String query;
   final ValueChanged<String> onQuery;
-  final Widget? sort;
+  final List<Widget> buttons;
 
   @override
   State<_FilterBar> createState() => _FilterBarState();
@@ -253,7 +270,7 @@ class _FilterBarState extends State<_FilterBar> {
             ),
           ),
         ),
-        ?widget.sort,
+        ...widget.buttons,
       ],
     ),
   );
@@ -309,7 +326,7 @@ class _Problem extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(text, textAlign: TextAlign.center),
+          CopyableArea(child: Text(text, textAlign: TextAlign.center)),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () => unawaited(context.read<BattleLogCubit>().load()),

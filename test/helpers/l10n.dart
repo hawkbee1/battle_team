@@ -9,4 +9,8 @@ extension AppLocalizationsTester on WidgetTester {
     final app = widget<MaterialApp>(find.byType(MaterialApp));
     return lookupAppLocalizations(app.locale ?? const Locale('en'));
   }
+
+  /// The texts of the Material widgets, such as the menu of a selected text.
+  MaterialLocalizations get materialL10n =>
+      MaterialLocalizations.of(element(find.byType(Scaffold).first));
 }

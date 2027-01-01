@@ -1,14 +1,18 @@
 import 'package:battle_protocol/battle_protocol.dart' show LogReply;
 import 'package:battle_rules/battle_rules.dart' show drawnUnitName;
 import 'package:battle_stats/battle_stats.dart';
+import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle_log/battle_log.dart';
 import 'package:battle_team/l10n/l10n.dart';
 import 'package:battle_team/names/names.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/clipboard.dart';
 import '../../helpers/l10n.dart';
 import '../../helpers/mocks.dart';
 import '../../helpers/names.dart';
@@ -224,6 +228,248 @@ void main() {
         expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
       });
 
+      group('copies the selected lines as they read', () {
+        /// The unit [id] of the type [type], as a line names it.
+        String unit(WidgetTester tester, String id, String type) => tester.l10n
+            .unitNamed(drawnUnitName(id), tester.l10n.unitTypeName(type));
+
+        testWidgets('each on its own line, selected with the mouse on a wide '
+            'screen', (tester) async {
+          final copied = captureClipboard(tester);
+          when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+          await pump(tester, const BattleLogPage(battleId: 'b-1'));
+          final l10n = tester.l10n;
+
+          await tester.dragSelect(
+            find.text('0:00:40'),
+            find.text(l10n.battleLogMoving('0:02:00')),
+          );
+          await tester.sendShortcut(LogicalKeyboardKey.keyC);
+
+          expect(
+            copied(),
+            equals(
+              '0:00:40 · Lou · ${unit(tester, 'soldier-2', 'soldier')}'
+              ' · ${l10n.battleLogMoving('0:01:00')}\n'
+              '0:00:50 · ${l10n.battleLogYou('Camille')}'
+              ' · ${unit(tester, 'mortar-1', 'mortar')}'
+              ' · ${l10n.battleLogOrder('move', '10, 20')}'
+              ' · ${l10n.battleLogMoving('0:02:00')}',
+            ),
+          );
+        });
+
+        testWidgets('selected with a long press on a phone', (tester) async {
+          final copied = captureClipboard(tester);
+          when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+          await pump(
+            tester,
+            const BattleLogPage(battleId: 'b-1'),
+            size: const Size(400, 800),
+          );
+          final l10n = tester.l10n;
+          final first = find.textContaining('Lou');
+          final last = find.textContaining(l10n.battleLogMoving('0:02:00'));
+
+          final finger = await tester.startGesture(
+            tester.getTopLeft(first) + const Offset(2, 8),
+          );
+          await tester.pump(kLongPressTimeout);
+          await finger.moveTo(tester.getBottomRight(last) - const Offset(2, 8));
+          await tester.pump();
+          await finger.up();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(tester.materialL10n.copyButtonLabel));
+          await tester.pumpAndSettle();
+
+          expect(
+            copied(),
+            equals(
+              '0:00:40 — Lou · ${unit(tester, 'soldier-2', 'soldier')}\n'
+              '${l10n.battleLogMoving('0:01:00')}\n'
+              '0:00:50 — ${l10n.battleLogYou('Camille')}'
+              ' · ${unit(tester, 'mortar-1', 'mortar')}\n'
+              '${l10n.battleLogOrder('move', '10, 20')}\n'
+              '${l10n.battleLogMoving('0:02:00')}',
+            ),
+          );
+        });
+      });
+
+      group('the button that copies all lines', () {
+        /// A log longer than any screen.
+        final long = (
+          sectionId: 's-blue',
+          lines: [
+            for (var second = 0; second < 500; second++)
+              LogLine(
+                at: Duration(seconds: second),
+                sectionId: second.isEven ? 's-blue' : 's-red',
+                player: second.isEven ? 'Camille' : 'Lou',
+              ),
+          ],
+        );
+
+        testWidgets('copies them all, those off the screen too, and says how '
+            'many', (tester) async {
+          final copied = captureClipboard(tester);
+          when(() => repository.read('b-1')).thenAnswer((_) async => long);
+          await pump(tester, const BattleLogPage(battleId: 'b-1'));
+
+          await tester.tap(find.byTooltip(tester.l10n.battleLogCopy));
+          await tester.pumpAndSettle();
+
+          final rows = copied()!.split('\n');
+          expect(rows, hasLength(500));
+          expect(rows.first, equals('0:00:00 · Camille (you)'));
+          expect(rows.last, equals('0:08:19 · Lou'));
+          expect(find.text(tester.l10n.battleLogCopied(500)), findsOneWidget);
+        });
+
+        testWidgets('copies only what the filter keeps, in the order of the '
+            'screen', (tester) async {
+          final copied = captureClipboard(tester);
+          when(() => repository.read('b-1')).thenAnswer((_) async => long);
+          await pump(tester, const BattleLogPage(battleId: 'b-1'));
+          await tester.enterText(find.byType(TextField), 'lou 0:08:1');
+          await tester.tap(find.text(tester.l10n.battleLogTime));
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.byTooltip(tester.l10n.battleLogCopy));
+          await tester.pumpAndSettle();
+
+          expect(
+            copied(),
+            equals(
+              '0:08:19 · Lou\n0:08:17 · Lou\n0:08:15 · Lou\n'
+              '0:08:13 · Lou\n0:08:11 · Lou',
+            ),
+          );
+        });
+
+        testWidgets('is there on a phone, in French', (tester) async {
+          final copied = captureClipboard(tester);
+          when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+          await pump(
+            tester,
+            const BattleLogPage(battleId: 'b-1'),
+            size: const Size(400, 800),
+            locale: const Locale('fr'),
+          );
+
+          await tester.tap(find.byTooltip('Copier toutes les lignes'));
+          await tester.pumpAndSettle();
+
+          expect(copied(), contains('En route, arrive à 0:02:00'));
+          expect(find.text('3 lignes copiées'), findsOneWidget);
+        });
+
+        testWidgets('works from the keyboard alone', (tester) async {
+          final copied = captureClipboard(tester);
+          when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+          await pump(tester, const BattleLogPage(battleId: 'b-1'));
+          final icon = tester.element(find.byIcon(Icons.copy_all));
+
+          for (
+            var tab = 0;
+            tab < 10 && !Focus.of(icon).hasPrimaryFocus;
+            tab++
+          ) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+          }
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+
+          expect(copied(), contains('Lou'));
+        });
+
+        testWidgets('is off while no line matches', (tester) async {
+          when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+          await pump(tester, const BattleLogPage(battleId: 'b-1'));
+          await tester.enterText(find.byType(TextField), 'nothing like it');
+          await tester.pumpAndSettle();
+
+          expect(
+            tester
+                .widget<IconButton>(
+                  find.widgetWithIcon(IconButton, Icons.copy_all),
+                )
+                .onPressed,
+            isNull,
+          );
+        });
+
+        testWidgets('says so when the clipboard refuses', (tester) async {
+          captureClipboard(tester);
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            (call) async => call.method == 'Clipboard.setData'
+                ? throw PlatformException(code: 'error')
+                : null,
+          );
+          when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+          await pump(tester, const BattleLogPage(battleId: 'b-1'));
+
+          await tester.tap(find.byTooltip(tester.l10n.battleLogCopy));
+          await tester.pumpAndSettle();
+
+          expect(find.text(tester.l10n.battleLogCopyFailed), findsOneWidget);
+          expect(find.text(tester.l10n.battleLogCopied(3)), findsNothing);
+        });
+      });
+
+      testWidgets('the message of a filter no line matches can be copied', (
+        tester,
+      ) async {
+        when(() => repository.read('b-1')).thenAnswer((_) async => _log);
+        await pump(tester, const BattleLogPage(battleId: 'b-1'));
+        await tester.enterText(find.byType(TextField), 'nothing like it');
+        await tester.pumpAndSettle();
+
+        await tester.expectCopyable(find.text(tester.l10n.battleLogNoMatch));
+      });
+
+      testWidgets('the message of an empty log can be copied', (tester) async {
+        when(() => repository.read('b-1'))
+            .thenAnswer((_) async => (sectionId: 's-1', lines: <LogLine>[]));
+        await pump(tester, const BattleLogPage(battleId: 'b-1'));
+
+        await tester.expectCopyable(find.text(tester.l10n.battleLogEmpty));
+      });
+
+      testWidgets('why a log is not shown can be copied', (tester) async {
+        when(() => repository.read('b-1'))
+            .thenThrow(const BattleLogFailure(BattleLogFailureReason.notReady));
+        await pump(tester, const BattleLogPage(battleId: 'b-1'));
+
+        await tester.expectCopyable(
+          find.text(
+            tester.l10n.battleLogProblem(BattleLogFailureReason.notReady.name),
+          ),
+        );
+      });
+
+      testWidgets('the note of a live log can be copied', (tester) async {
+        final battle = MockBattleRepository();
+        when(() => battle.battleId).thenReturn('b-1');
+        when(() => battle.requestLog(0)).thenAnswer(
+          (_) async =>
+              LogReply(from: 0, total: 3, lines: encodeLogLines(_log.lines)),
+        );
+        when(() => repository.playerNames('b-1', any()))
+            .thenAnswer((_) async => const {});
+        await pump(
+          tester,
+          RepositoryProvider<BattleRepository>.value(
+            value: battle,
+            child: const BattleLogPage(battleId: 'b-1', sectionId: 's-blue'),
+          ),
+        );
+
+        await tester.expectCopyable(find.text(tester.l10n.battleLogLiveNote));
+      });
+
       testWidgets('decision 249 a live log says what it holds, and is read '
           'again by a button, keeping the filter', (tester) async {
         final battle = MockBattleRepository();
@@ -400,6 +646,14 @@ void main() {
 
         expect(find.text(tester.l10n.battleLogsNone), findsOneWidget);
         expect(find.text(tester.l10n.battleLoadRetry), findsNothing);
+      });
+
+      testWidgets('its message can be copied', (tester) async {
+        when(() => repository.endedBattles('a-1'))
+            .thenAnswer((_) async => const []);
+        await pump(tester, const BattleLogsPage(accountId: 'a-1'));
+
+        await tester.expectCopyable(find.text(tester.l10n.battleLogsNone));
       });
 
       testWidgets('M7.18 says why it cannot list them, and looks again', (
