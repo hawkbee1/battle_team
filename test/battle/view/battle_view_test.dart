@@ -7,6 +7,7 @@ import 'package:battle_rules/battle_rules.dart'
     show drawnSectionName, drawnUnitName;
 import 'package:battle_stats/battle_stats.dart' show LogLine, encodeLogLines;
 import 'package:battle_team/alerts/bloc/alerts_bloc.dart';
+import 'package:battle_team/alerts/widgets/status_strip.dart';
 import 'package:battle_team/authentication/authentication.dart';
 import 'package:battle_team/battle/battle.dart';
 import 'package:battle_team/battle/data/map_assets.dart';
@@ -425,11 +426,11 @@ void main() {
       when(() => logs.read('b-1'))
           .thenAnswer((_) async => (sectionId: 's-1', lines: <LogLine>[]));
       await pump(tester, logs: logs);
-      expect(find.text(tester.l10n.battleLogOpen), findsNothing);
+      expect(find.byTooltip(tester.l10n.battleLogOpen), findsNothing);
 
       await show(tester, _playing.copyWith(ended: true, battleId: () => 'b-1'));
       expect(find.textContaining(tester.l10n.battleLogEnded), findsOneWidget);
-      await tester.tap(find.text(tester.l10n.battleLogOpen));
+      await tester.tap(find.byTooltip(tester.l10n.battleLogOpen));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
@@ -457,7 +458,7 @@ void main() {
       await pump(tester, logs: logs, repository: repository);
 
       await show(tester, _playing.copyWith(battleId: () => 'b-1'));
-      await tester.tap(find.text(tester.l10n.battleLogOpen));
+      await tester.tap(find.byTooltip(tester.l10n.battleLogOpen));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
@@ -550,6 +551,33 @@ void main() {
       await tester.pump();
       expect(find.textContaining('Drag to pan'), findsOneWidget);
       expect(find.text(tester.l10n.shopUnits), findsNothing);
+    });
+
+    testWidgets('the toolbar holds the battle log, in sight whatever lies '
+        'over the map', (tester) async {
+      await pump(tester);
+      expect(find.byTooltip(tester.l10n.battleLogOpen), findsNothing);
+
+      await show(tester, _playing.copyWith(battleId: () => 'b-1'));
+      snapshots.add(
+        const BattleSnapshot(
+          units: {},
+          relics: [RelicView(relicId: 'relic-1', position: Position(0, 0, 0))],
+          section: SectionPrivate(money: 0, xp: 0),
+          team: 'blue',
+          sectionId: 's-blue',
+        ),
+      );
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump();
+      final log = tester.getRect(find.byTooltip(tester.l10n.battleLogOpen));
+      final strip = tester.getRect(find.byType(StatusStrip));
+      expect(strip.isEmpty, isFalse);
+      expect(log.overlaps(strip), isFalse);
+
+      await tester.tap(find.byTooltip('Hide the status'));
+      await tester.pump();
+      expect(find.byTooltip(tester.l10n.battleLogOpen), findsOneWidget);
     });
 
     testWidgets('the toolbar is on the right of a wide screen, and the '

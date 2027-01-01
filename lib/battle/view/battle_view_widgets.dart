@@ -14,7 +14,7 @@ class _Header extends StatelessWidget {
     final section = state.sectionId;
     // Announced as it changes: the connection lost, back, stopped, the
     // battle over.
-    final text = Semantics(
+    final status = Semantics(
       liveRegion: true,
       child: Text(
         [
@@ -27,23 +27,6 @@ class _Header extends StatelessWidget {
         ].join('\n'),
       ),
     );
-    // The battle's log (M7.18, decision 249): the whole log once it has
-    // ended, the section's so far, cut to what it learned, while it runs.
-    final status = state.battleId == null
-        ? text
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              text,
-              const SizedBox(height: 8),
-              FilledButton.tonalIcon(
-                onPressed: () => openBattleLog(context, state),
-                icon: const Icon(Icons.receipt_long),
-                label: Text(l10n.battleLogOpen),
-              ),
-            ],
-          );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -154,10 +137,11 @@ enum _Overlay {
   };
 }
 
-/// The toolbar: masks or shows each overlay, the map's credits (its data is
-/// under licences that ask for an attribution, Q-MAP-22), the switch to
-/// another battle and the log-out (M7 Issue 12). Along the right of a desktop
-/// or a browser; a phone's menu holds the same.
+/// The toolbar: masks or shows each overlay, the battle's log (M7.18, decision
+/// 249), the map's credits (its data is under licences that ask for an
+/// attribution, Q-MAP-22), the settings, the switch to another battle and the
+/// log-out (M7 Issue 12). Along the right of a desktop or a browser; a phone's
+/// menu holds the same.
 class _Toolbar extends StatelessWidget {
   const new({
     required this.hidden,
@@ -177,6 +161,10 @@ class _Toolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // The log has nothing to open before the battle is known.
+    final hasLog = context.select<BattleBloc, bool>(
+      (battle) => battle.state.battleId != null,
+    );
     final buttons = [
       for (final overlay in _Overlay.values)
         IconButton(
@@ -192,6 +180,13 @@ class _Toolbar extends StatelessWidget {
                 ? Colors.white38
                 : Colors.white,
           ),
+        ),
+      if (hasLog)
+        IconButton(
+          tooltip: l10n.battleLogOpen,
+          onPressed: () =>
+              openBattleLog(context, context.read<BattleBloc>().state),
+          icon: const Icon(Icons.receipt_long),
         ),
       IconButton(
         tooltip: l10n.battleCredits,
